@@ -92,9 +92,9 @@ const startText = iso => `${slash(iso).slice(5)} 開始`;
 const cards = new Map();
 const expanded = { long: false, short: false };
 
-// 還沒投的硬幣：一枚金幣懸在投幣孔上方，和小豬背上的圖一樣。
+// 還沒投的是一枚金幣懸在投幣孔上方；投過的換成一隻小豬，形狀和顏色都不同才分得清楚。
 function insertCoin() {
-  return svg("svg", { viewBox: "0 0 36 36", "aria-hidden": "true" },
+  return svg("svg", { class: "insert", viewBox: "0 0 36 36", "aria-hidden": "true" },
     svg("g", { class: "drop" }, svg("use", { href: "#gold", x: 6, y: 0, width: 24, height: 24 })),
     svg("rect", { x: 5, y: 28, width: 26, height: 4.5, rx: 2.25, fill: "#b85656" }));
 }
@@ -123,8 +123,8 @@ function makeCard(zone, bank) {
   box.type = "checkbox";
   box.setAttribute("aria-label", `把 ${bank.account} 放進撲滿`);
   box.addEventListener("change", () => toggle(bank, box));
-  const coin = el("label", "coin", box, insertCoin(), token(bank));
-  coin.title = "放進撲滿";
+  const coin = el("label", "coin", box, insertCoin(),
+    svg("svg", { class: "kept", viewBox: "0 0 304 226", "aria-hidden": "true" }, svg("use", { href: "#piglet" })));
   return el("li", "bank",
     el("div", "main", el("p", "place num"), mark, el("div", "name", el("h3", "", open), el("p")), el("div", "view num"), coin),
     more);
@@ -163,7 +163,7 @@ function fillCard(card, zone, { bank, offer, total }, place) {
   const owned = Boolean(mine[bank.id]);
   card.classList.toggle("in", owned);
   card.querySelector(".coin input").checked = owned;
-  if (owned) paint(card.querySelector(".token"), bank);
+  card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
   card.querySelector(".place").textContent = offer ? place : "–";
 
   const info = card.querySelector(".name p");
@@ -483,8 +483,8 @@ function showTotal(target) {
   const write = value => {
     shownTotal = value;
     $("total").textContent = number.format(value);
+    $("undo-total").textContent = `每月 ${number.format(value)} 元`;
     $("total").parentElement.classList.toggle("long", value >= 1e6);
-    $("mini-total").textContent = `每月 ${number.format(value)} 元`;
   };
   goalTotal = target;
   cancelAnimationFrame(counting);
@@ -499,24 +499,25 @@ function showTotal(target) {
   counting = requestAnimationFrame(step);
 }
 
+const isPigAway = () => $("pig").getBoundingClientRect().bottom < 80;
 let resting = 0;
 // 硬幣拋進豬背，落進肚子。要在更新畫面之前呼叫，肚子裡的硬幣才會等它落下再動。
 function saveCoin(bank, from) {
   if (calm.matches) return;
-  const pig = $("pig");
-  const away = pig.getBoundingClientRect().bottom < 80;
-  $("mini").classList.toggle("show", away);
-  const picture = (away ? $("mini").querySelector("svg") : pig).getBoundingClientRect();
+  // 大的小豬不在畫面上時，投給訊息條上的小小豬；訊息條沒出現（例如在改金額）就不演。
+  const away = isPigAway();
+  if (away && !$("undo").checkVisibility()) return;
+  const picture = (away ? $("undo").querySelector("svg") : $("pig")).getBoundingClientRect();
   const x = picture.left + picture.width * SLOT.x / 320;
   const y = picture.top + picture.height * SLOT.y / 236;
-  const size = away ? .6 : 1;
-  // 小豬在畫面上時，硬幣跟著頁面捲動，才會落在豬背上；右下角的小小豬則固定不動。
+  const size = away ? .7 : 1;
+  // 大的小豬跟著頁面捲動，硬幣也要跟著，才會落在豬背上；訊息條則固定不動。
   const [dx, dy] = away ? [0, 0] : [scrollX, scrollY];
-  const at = (left, top, extra = "") => `translate(${left + dx - 17}px, ${top + dy - 17}px) ${extra}`;
+  const at = (left, top, extra) => `translate(${left + dx - 17}px, ${top + dy - 17}px) ${extra}`;
 
   const coin = token(bank);
   coin.classList.add("coin-fly");
-  if (!away) coin.style.position = "absolute";
+  if (away) coin.style.position = "fixed";
   paint(coin, bank);
   document.body.append(coin);
   const toss = coin.animate([
@@ -560,7 +561,6 @@ function saveCoin(bank, from) {
   clearTimeout(resting);
   resting = setTimeout(() => {
     art.classList.remove("saving");
-    $("mini").classList.remove("show");
     // 分頁在背景時動畫會暫停，最後一定要停在正確的金額。
     showTotal(goalTotal);
   }, land + 2800);
@@ -570,13 +570,28 @@ function toggle(bank, box) {
   const from = box.getBoundingClientRect();
   const zone = box.closest("section").id;
   const added = box.checked;
+  const before = mine[bank.id];
+  const place = jarOrder.indexOf(bank.id);
   if (added) {
     mine[bank.id] = { view: "existing", amount: null };
     jarOrder.unshift(bank.id);
   }
   else delete mine[bank.id];
+  offerUndo(`${bank.account} ${added ? "投進小豬了" : "拿出來了"}`, () => {
+    // 連同之前填的金額一起放回原本的位置。
+    if (before) {
+      mine[bank.id] = before;
+      jarOrder.splice(place, 0, bank.id);
+    } else delete mine[bank.id];
+    changed();
+    $("said").textContent = `已復原，${bank.account} ${before ? "在" : "不在"}撲滿裡`;
+    [...cards.values()].find(c => c.isConnected && !c.hidden && c.contains(box))?.querySelector(".coin input").focus({ preventScroll: true });
+  });
   if (added) saveCoin(bank, from);
   changed();
+  // 卡片正在換位置，這時候再點會按到別家。
+  document.body.classList.add("moving");
+  setTimeout(() => document.body.classList.remove("moving"), 700);
   const o = added && chosen(bank);
   $("said").textContent = !added ? `已從撲滿拿出 ${bank.account}`
     : o ? `${bank.account} 已放進撲滿，改看舊戶 ${headline(o)}` : `${bank.account} 目前沒有舊戶優惠。剛開戶的話，在撲滿下方改選新戶方案`;
@@ -585,6 +600,21 @@ function toggle(bank, box) {
   if (!card) return;
   card.querySelector(".coin input").focus({ preventScroll: true });
   card.scrollIntoView({ block: "nearest" });
+}
+
+let undo = null, undoTimer = 0;
+function offerUndo(text, action) {
+  undo = action;
+  $("undo-text").textContent = text;
+  $("undo").classList.toggle("with-pig", isPigAway());
+  $("undo").hidden = false;
+  clearTimeout(undoTimer);
+  const close = () => {
+    // 正要按的時候不收起來。
+    if ($("undo").matches(":hover, :focus-within")) undoTimer = setTimeout(close, 2000);
+    else $("undo").hidden = true;
+  };
+  undoTimer = setTimeout(close, 4000);
 }
 
 // 重新排名後，讓每張卡從原本的位置滑到新位置。
@@ -603,6 +633,10 @@ function changed() {
 
 if (banks.length) {
   $("more-jars").addEventListener("click", showAllJars);
+  $("undo-button").addEventListener("click", () => {
+    $("undo").hidden = true;
+    undo();
+  });
   for (const zone of ["long", "short"]) {
     $(zone).querySelector(".show-all").addEventListener("click", () => { expanded[zone] = true; renderRanking(); });
   }

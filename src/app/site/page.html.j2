@@ -41,7 +41,6 @@
     .total small { font-size: 1.1rem; }
 
     .pig { display: block; width: 100%; height: auto; overflow: visible; }
-    /* 小小豬是複製出來的，所以這些樣式不能依賴外層的 .pig。 */
     .skin { fill: var(--skin); }
     .shade { fill: var(--blush); }
     .dark { fill: var(--nose); }
@@ -70,14 +69,25 @@
     @keyframes seen { 0%, 99% { opacity: 1; } }
     @keyframes hidden { 0%, 99% { opacity: 0; } }
 
-    /* 小豬捲出畫面時，右下角的小小豬接住硬幣。 */
-    .mini {
-      position: fixed; z-index: 4; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
-      display: flex; align-items: center; gap: 10px; padding: 10px 18px 8px 10px; border-radius: 20px; background: var(--sun);
-      box-shadow: 0 6px 24px rgb(90 66 0 / .28); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .25s;
+    /* 點完硬幣的回應：剛才做了什麼，按錯可以復原。 */
+    .undo {
+      position: fixed; z-index: 5; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+      display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 28px); padding: 4px 6px 4px 20px;
+      border-radius: 16px; background: var(--ink); color: #fff; box-shadow: 0 6px 24px rgb(90 66 0 / .35);
     }
-    .mini.show { opacity: 1; }
-    .mini svg { width: 92px; overflow: visible; }
+    .undo { animation: seen-in .2s ease-out; }
+    @keyframes seen-in { from { opacity: 0; } }
+    /* 大的小豬捲出畫面時，改由小小豬從訊息條上緣探出頭來接硬幣。它是複製出來的，所以小豬的樣式不能依賴外層的 .pig。 */
+    .undo.with-pig { width: min(400px, calc(100% - 28px)); padding: 8px 6px 8px 12px; gap: 12px; }
+    .undo .pig { display: none; }
+    .undo.with-pig .pig { display: block; flex: none; width: 104px; margin: -46px 0 -2px; }
+    .undo-words { flex: 1; min-width: 0; line-height: 1.4; }
+    .undo-words p:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #undo-total { display: none; color: var(--sun); font-size: 1.25rem; }
+    .with-pig #undo-total { display: block; }
+    .undo button { flex: none; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--sun); }
+    .undo button:focus-visible { outline-color: var(--sun); outline-offset: -4px; border-radius: 12px; }
+    .moving .coin { pointer-events: none; }
 
     .token {
       flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 4px solid var(--color);
@@ -85,7 +95,7 @@
       font-size: .85rem; font-weight: 700; line-height: 1;
     }
     .token img { width: 18px; height: 18px; object-fit: contain; }
-    .coin-fly { position: fixed; z-index: 5; top: 0; left: 0; pointer-events: none; }
+    .coin-fly { position: absolute; z-index: 5; top: 0; left: 0; pointer-events: none; }
 
     main { display: grid; gap: 36px; padding-top: 28px; }
     main > * { min-width: 0; }
@@ -151,7 +161,7 @@
     .zone-head h2 { font-size: 1.35rem; line-height: 1.35; }
     .ranking { display: grid; gap: 10px; }
     .bank { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); transition: background .3s; }
-    .bank.in { background: #fff6d2; }
+    .bank.in { border-color: #e9b000; background: #ffe797; box-shadow: inset 0 0 0 1px #e9b000; }
     .main {
       display: grid; align-items: center; gap: 0 16px; min-height: 76px; padding: 8px 14px 8px 18px;
       grid-template: "place mark name rate gain coin" / 24px 42px minmax(0, 1fr) auto 150px 48px;
@@ -186,8 +196,9 @@
     .coin svg { width: 36px; height: 36px; overflow: visible; }
     .coin .drop { transition: transform .25s; }
     .coin:hover .drop { transform: translateY(5px); }
-    .coin .token, .coin input:checked ~ svg { display: none; }
-    .coin input:checked ~ .token { display: grid; }
+    .coin .kept, .coin input:checked ~ .insert { display: none; }
+    .coin input:checked ~ .kept { display: block; width: 46px; height: 36px; animation: pop .35s ease-out; }
+    @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.12); } }
     .coin input:focus-visible ~ * { outline: 3px solid var(--money); outline-offset: 3px; border-radius: 50%; }
 
     .more { padding: 14px 20px 18px 58px; border-top: 1px solid var(--line); font-size: .94rem; }
@@ -265,6 +276,14 @@
       <defs>
         <clipPath id="belly"><ellipse cx="130" cy="126" rx="88" ry="72"/></clipPath>
         <clipPath id="round"><circle r="29"/></clipPath>
+        <symbol id="piglet" viewBox="8 0 304 226">
+          <path class="stroke" style="stroke: #ee7f79; stroke-width: 10" d="M36 112c-16 4-26-6-20-15"/>
+          <g fill="#ee7f79"><rect x="104" y="180" width="32" height="42" rx="12"/><rect x="204" y="178" width="32" height="44" rx="12"/><path d="M246 66c2-18 14-30 30-32 5-1 8 3 7 8-2 16-9 28-20 36Z"/></g>
+          <g fill="#ff9d96"><rect x="64" y="180" width="36" height="43" rx="12"/><rect x="168" y="180" width="36" height="43" rx="12"/><path d="M28 126C28 72 78 40 140 40c30 0 52 6 72 14 40 0 74 26 78 62 0 12-2 24-8 34-12 38-62 58-142 58-66 0-112-30-112-82Z"/><path d="M200 66c-6-16-1-32 13-40 5-3 10-1 11 4 4 15 3 27-4 37Z"/></g>
+          <ellipse cx="288" cy="124" rx="20" ry="25" fill="#ee7f79"/>
+          <path d="M232 108q11-15 22 0" fill="none" stroke="#4a2b28" stroke-width="9" stroke-linecap="round"/>
+          <path d="M98 58h64" stroke="#a84a4a" stroke-width="12" stroke-linecap="round"/>
+        </symbol>
         <symbol id="gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffd95a" stroke="#8a5f00" stroke-width="1.6"/><path d="M12 6.5v11M14.8 9c-.6-1-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.600 5.800 4.500 0 1.400-1.300 2.200-3 2.200-1.400 0-2.500-.5-3.100-1.600" fill="none" stroke="#8a5f00" stroke-width="1.5" stroke-linecap="round"/></symbol>
       </defs>
       <ellipse cx="156" cy="224" rx="104" ry="7" fill="#d9a520" opacity=".45"/>
@@ -315,9 +334,10 @@
   </section>
   <noscript>請開啟瀏覽器的 JavaScript 才能看到排名。</noscript>
   <p class="spoken" id="said" role="status"></p>
-  <div class="mini num" id="mini" aria-hidden="true">
-    <svg class="pig" viewBox="0 0 320 236"><use href="#pig-art"/></svg>
-    <span id="mini-total"></span>
+  <div class="undo" id="undo" hidden>
+    <svg class="pig" viewBox="0 0 320 236" aria-hidden="true"><use href="#pig-art"/></svg>
+    <div class="undo-words num"><p id="undo-text"></p><p id="undo-total" aria-hidden="true"></p></div>
+    <button type="button" id="undo-button">復原</button>
   </div>
   {% else %}
   <p class="jars">目前沒有可以排名的優惠。</p>
