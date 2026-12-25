@@ -836,7 +836,7 @@ function setSkipped(bank, skipped) {
   save();
   renderSplit();
   (skipped ? spares.get(bank.id) : envelopes.get(bank.id)?.querySelector(".seal"))?.focus({ preventScroll: true });
-  $("said").textContent = `${bank.account} ${skipped ? "拿掉" : "加回來"}了，每月約領 ${$("split-earn").textContent} 元`;
+  $("said").textContent = `${bank.account} ${skipped ? "拿掉" : "加回來"}了，${$("split-when").textContent} ${$("split-earn").textContent} 元`;
 }
 function makeEnvelope(bank) {
   const seal = el("button", "seal", el("span", "drawing"), token(bank));
@@ -917,6 +917,8 @@ function renderSplit() {
   $("spares").hidden = !unused.length;
   $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : unused.length ? unused.some(id => plan.skip.includes(id)) ? "拿掉的，按一下加回來" : "舊戶分不到錢，按一下改回新戶" : ids.length ? "不想開的，按信封拿掉" : "";
   $("split-earn").textContent = plan.total > 0 ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
+  // 有不到 3 個月就結束的，之後會變少，不能寫成每個月都有。
+  $("split-when").textContent = ids.some(id => lengthOf(puts[id].offer, TODAY) < LONG_DAYS) ? "第一個月約領" : "每月約領";
   $("split-homes").textContent = !ids.length ? "" : count ? `開 ${count} 家` : "不用開戶";
   $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}沒有優惠可以放` : "";
   const used = Object.keys(puts);

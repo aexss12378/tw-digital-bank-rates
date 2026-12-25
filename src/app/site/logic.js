@@ -20,10 +20,14 @@ function dayInMonth(iso, by, day) {
   return isoOf(Date.UTC(year, month - 1 + by, Math.min(day, last)) / 864e5);
 }
 const dateOf = iso => Number(iso.slice(8));
-// 跳過週末。國定假日沒有算進去，所以連假時會早幾天，提醒寧可早不要晚。
+// 落在星期一到五的放假日，來自人事行政總處的辦公日曆表：https://data.gov.tw/dataset/14718
+// 每年公布下一年的之後要補上；還沒補的年份只跳過週末，到期日會早幾天，不會晚。
+const HOLIDAYS = new Set(`2026-12-25
+  2027-01-01 2027-02-04 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-03-01 2027-04-05 2027-04-06
+  2027-04-30 2027-06-09 2027-09-15 2027-09-28 2027-10-11 2027-10-25 2027-12-24 2027-12-31`.split(/\s+/));
 function nextWorkday(iso) {
   let n = dayNumber(iso) + 1;
-  while ([0, 6].includes(new Date(n * 864e5).getUTCDay())) n++;
+  while ([0, 6].includes(new Date(n * 864e5).getUTCDay()) || HOLIDAYS.has(isoOf(n))) n++;
   return isoOf(n);
 }
 /* 有天數限制的優惠，照官網的規則算。joined 是開戶（或完成條件）那天。 */

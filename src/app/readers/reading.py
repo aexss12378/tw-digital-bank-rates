@@ -264,6 +264,7 @@ def _describe(offer: ReadOffer) -> str:
 def compare_readings(first: Reading, second: Reading) -> list[str]:
     """兩次分開讀的結果哪裡不同。原文對得上、卻漏看或看錯條件時，只有這樣才找得到。"""
     fields = {
+        "audience": "適用對象",
         "tiers": "利率或額度",
         "start_date": "開始日",
         "end_date": "到期日",
@@ -281,12 +282,28 @@ def compare_readings(first: Reading, second: Reading) -> list[str]:
         return getattr(offer, field)
 
     def differences(a: ReadOffer, b: ReadOffer) -> list[str]:
-        return [name for field, name in fields.items() if value(a, field) != value(b, field)]
+        found = [name for field, name in fields.items() if value(a, field) != value(b, field)]
+        # 到次月 20 日或次月底的，天數只是大約值，日期由規則算。
+        if (
+            a.benefit_ends
+            == b.benefit_ends
+            in (
+                BenefitEnds.next_month_20th,
+                BenefitEnds.next_month_end,
+            )
+        ):
+            found = [name for name in found if name != fields["benefit_days"]]
+        return found
 
     found: list[str] = []
     rest = list(second.offers)
-    for offer in first.offers:
-        same = [other for other in rest if _describe(other) == _describe(offer)]
+    # 對象和利率都找得到的先配對，剩下的才放寬。
+    exact = {_describe(o) for o in second.offers}
+    for offer in sorted(first.offers, key=lambda o: _describe(o) not in exact):
+        # 先找對象也一樣的；沒有才找利率一樣的，免得同一個優惠被當成兩個。
+        rate = max(value(offer, "tiers"))[0]
+        close = [o for o in rest if max(value(o, "tiers"))[0] == rate]
+        same = [o for o in close if o.audience == offer.audience] or close
         if not same:
             found.append(f"「{offer.label}」（{_describe(offer)}）第二次沒有讀到")
             continue

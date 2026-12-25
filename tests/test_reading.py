@@ -258,6 +258,10 @@ def test_two_readings_are_compared_field_by_field() -> None:
     assert "到期日、起算日不同" in text
     assert "第二次沒有讀到" in differ([base, old], [base])[0]
     assert "第二次多讀到" in differ([base], [base, old])[0]
+    # 對象不同只算一項，不會同時說「沒讀到」和「多讀到」。
+    assert differ([base], [make_offer(audience="all")]) == ["「新戶」的適用對象不同"]
+    rule = {"benefit_starts": "next_day", "benefit_ends": "next_month_end"}
+    assert differ([make_offer(benefit_days=28, **rule)], [make_offer(**rule)]) == []
     assert "官網沒寫清楚" in differ([base], [make_offer(unclear="前後不同")])[0]
 
 
