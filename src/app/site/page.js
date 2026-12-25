@@ -266,9 +266,12 @@ function fillCard(card, zone, { bank, offer, total }, place) {
   const rate = card.querySelector(".rate");
   rate.classList.toggle("soon", !offer);
   rate.replaceChildren(...(!shown ? [] : [shown.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(shown)), el("small", "", "%")]));
-  card.querySelector(".gain").textContent = !offer
-    ? next ? startText(next) : group.length ? "已到期" : `沒有${view === "new" ? "新戶" : "舊戶"}優惠`
-    : zone === "long" ? `約 ${yuan(total)}` : `${offer.days ? `${offer.days} 天` : ""}共 ${yuan(total)}`;
+  // 手機窄，只留「200 萬領 10,347」。
+  card.querySelector(".gain").replaceChildren(...(!offer
+    ? [next ? startText(next) : group.length ? "已到期" : `沒有${view === "new" ? "新戶" : "舊戶"}優惠`]
+    : zone === "long"
+      ? [el("span", "wide", "存 "), `${wan(usualAmount(offer)).replace(/萬元$/, "萬")}領 ${number.format(Math.round(total))}`, el("span", "wide", " 元")]
+      : [`${offer.days ? `${offer.days} 天` : ""}共 ${yuan(total)}`]));
 
   // 每個方案只寫在自己那一區；還沒開始的寫在第一區，這家不在第一區時才寫在短期。
   const inLong = Boolean(bestLong(bank, view, TODAY));

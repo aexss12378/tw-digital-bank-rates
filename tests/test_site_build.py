@@ -458,6 +458,30 @@ def test_default_amount_is_the_suggested_one() -> None:
     assert total == pytest.approx(493.15, abs=0.01)
 
 
+def test_long_offers_are_ranked_by_interest_on_the_suggested_amount() -> None:
+    rows = _run_logic("""(() => {
+      const bank = (id, ...offers) => ({ id, offers });
+      const banks = [
+        bank("small", flat(3, 100000)),
+        bank("large", flat(2, 2000000)),
+        bank("no_cap", flat(1.5, null)),
+        // 5 萬元以內利率較高、其餘一樣的方案，不能因為建議金額小就輸給另一個。
+        bank("two", offer({ id: "better",
+            tiers: [{ rate: 3, up_to: 50000 }, { rate: 1, up_to: null }] }),
+          flat(1, null, { id: "worse" })),
+      ];
+      return rank(banks, () => "new", today).long.map(
+        row => [row.bank.id, row.offer.id ?? null, row.total]);
+    })()""")
+    assert [(row[0], row[2]) for row in rows] == [
+        ("large", 10000),
+        ("no_cap", 1125),
+        ("small", 750),
+        ("two", 375),
+    ]
+    assert rows[-1][1] == "better"
+
+
 def test_same_interest_ranks_offers_without_tasks_first() -> None:
     order = _run_logic("""(() => {
       const bank = (id, ...offers) => ({ id, offers });

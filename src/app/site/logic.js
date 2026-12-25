@@ -53,7 +53,7 @@ const lengthOf = (o, today) => o.days ?? (o.end ? daysUntil(o.end, today) + 1 : 
 // 有天數限制的優惠，活動截止日其實是最晚加入的日子。
 const joinBy = o => o.join_by ?? (o.days ? o.end : null);
 const isLong = (o, today) => lengthOf(o, today) >= LONG_DAYS;
-const quarterTotal = o => yearly(o, EXAMPLE) / 4;
+const quarterTotal = (o, amount = usualAmount(o)) => yearly(o, amount) / 4;
 const wholeTotal = (o, today) => yearly(o, usualAmount(o)) * lengthOf(o, today) / YEAR;
 // 只有幾天的優惠，一個月最多就是領完那幾天。
 const monthly = (o, amount, today) => yearly(o, amount) * Math.min(YEAR / 12, lengthOf(o, today)) / YEAR;
@@ -63,8 +63,9 @@ const forView = (bank, view) => bank.offers.filter(o => o.audience !== (view ===
 const compare = (a, totalA, b, totalB) => Math.round(totalB) - Math.round(totalA) || needsTask(a) - needsTask(b) || totalB - totalA;
 const best = (offers, score) => offers.reduce((a, b) => (a && compare(a, score(a), b, score(b)) <= 0 ? a : b), null);
 
+// 同一家的方案用同一筆錢比，才不會因為建議金額小，就漏掉利率比較高的方案。
 function bestLong(bank, view, today) {
-  return best(forView(bank, view).filter(o => isJoinable(o, today) && isLong(o, today)), quarterTotal);
+  return best(forView(bank, view).filter(o => isJoinable(o, today) && isLong(o, today)), o => quarterTotal(o, EXAMPLE));
 }
 function bestShort(bank, view, today) {
   return best(forView(bank, view).filter(o => isJoinable(o, today) && !isLong(o, today)), o => wholeTotal(o, today));
