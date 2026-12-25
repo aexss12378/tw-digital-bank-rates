@@ -254,6 +254,19 @@ def test_coins_stay_inside_the_belly_and_never_overlap(radii: list[int]) -> None
             assert math.hypot(a["x"] - b["x"], a["y"] - b["y"]) >= a["r"] + b["r"]
 
 
+def test_card_shows_who_can_use_the_offer_and_until_when() -> None:
+    facts = _run_logic("""[
+      flat(3.5, null, { audience: "new", end: "2027-04-01" }),
+      flat(2, null, { audience: "existing", end: "2027-12-31", days: 180 }),
+      flat(10, null, { audience: "new", end: "2027-04-30", join_by: "2027-03-31" }),
+      flat(1.5, null, { end: "2027-06-30" }), flat(1, null),
+      flat(1, null, { end: "2028-01-31" }),
+    ].map(o => keyFacts(o, today).join("・"))""")
+    assert facts == [
+        "新戶・到 4/1", "舊戶", "新戶・3/31 前加入", "到 6/30", "", "到 2028/1/31",
+    ]  # fmt: skip
+
+
 def test_accounts_that_need_attention_come_first() -> None:
     order = _run_logic("""careFirst([
       { id: "small", usable: true, cap: null, amount: 1, left: null, earn: 10 },

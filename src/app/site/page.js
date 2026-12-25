@@ -168,8 +168,8 @@ function fillCard(card, zone, { bank, offer, total }, place) {
 
   const info = card.querySelector(".name p");
   info.className = `num ${offer?.review || offer?.audience === "unclear" ? "warn" : "muted"}`;
-  info.textContent = !offer ? "" : offer.review ? "待人工確認"
-    : [AUDIENCE[offer.audience], joinBy(offer) ? `${slash(joinBy(offer))} 前加入` : offer.end && `到 ${slash(offer.end)}`].filter(Boolean).join("・");
+  const facts = !offer ? [] : offer.review ? ["待人工確認"] : keyFacts(offer, TODAY);
+  info.replaceChildren(...facts.flatMap(fact => [el("span", "", fact), " "]));
 
   if (offer) {
     const cap = capOf(offer);

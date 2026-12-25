@@ -133,6 +133,18 @@ function placeCoins(radii, { x: cx, y: cy, rx, ry }) {
   return [];
 }
 
+// 卡片上只寫會影響要不要選的事：誰能用、到什麼時候。新舊戶都能用就不必寫。
+// 一年內的日期不寫年份，才放得進手機的卡片。
+const shortDate = (iso, today) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return `${daysUntil(iso, today) >= 365 ? `${year}/` : ""}${month}/${day}`;
+};
+const keyFacts = (o, today) => [
+  { new: "新戶", existing: "舊戶", unclear: "適用對象待確認" }[o.audience],
+  // 一年後才截止加入，現在不必趕，點開才寫。
+  joinBy(o) ? daysUntil(joinBy(o), today) < 365 && `${shortDate(joinBy(o), today)} 前加入` : o.end && `到 ${shortDate(o.end, today)}`,
+].filter(Boolean);
+
 // 清單順序：已到期、存超過、快到期的在前，再依每月領多少。
 const needsCare = (x, warnDays) => !x.usable || Boolean(x.cap && x.amount > x.cap) || (x.left !== null && x.left <= warnDays);
 const careFirst = (list, warnDays) => [...list].sort((a, b) => needsCare(b, warnDays) - needsCare(a, warnDays) || b.earn - a.earn);
