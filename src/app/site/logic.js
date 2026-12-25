@@ -223,6 +223,51 @@ function mainRule(o) {
 const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.need ?? null, o.tasks ?? []]);
 const isNextRound = (later, now, today) => isFuture(later, today) && isOpen(now, today) && sameTerms(later) === sameTerms(now);
 
+/* 優惠日曆 */
+const isoOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
+// 一頁 5 週；第 0 頁從今天那一週的星期日開始。
+const fiveWeeks = (today, page) => {
+  const n = dayNumber(today);
+  const sunday = n - (n + 4) % 7 + page * 35;
+  return Array.from({ length: 35 }, (_, i) => isoOf(sunday + i));
+};
+// 有事的那幾頁，加上第 0 頁；翻頁時才不會停在空白頁。
+const pagesWith = (events, today) => {
+  const first = dayNumber(fiveWeeks(today, 0)[0]);
+  return [...new Set([0, ...events.map(day => Math.floor((dayNumber(day.date) - first) / 35))])].sort((a, b) => a - b);
+};
+// 這筆錢最後一天領得到高利率是哪天。有天數限制的從開始領那天算起，還沒填就不知道。
+const lastDay = (o, started) => !o.days ? o.end : started ? isoOf(dayNumber(started) + o.days - 1) : null;
+
+// 日曆上的事，依日期排好：due 是自己的錢到期，join 是別家最後能加入的日子，start 是新優惠開始。
+// deposits 是投進小豬的帳戶 [{id, date, amount}]，包括不知道哪天到期的。
+function calendarEvents(banks, deposits, viewOf, today) {
+  const days = new Map();
+  const add = (date, kind, item) => {
+    if (!date || daysUntil(date, today) < 0) return;
+    if (!days.has(date)) days.set(date, { date, due: [], join: [], start: [] });
+    const list = days.get(date)[kind];
+    // 同一家同一天有好幾個方案時，只寫利率最高的。
+    const same = list.findIndex(x => x.id === item.id);
+    if (same < 0) list.push(item);
+    else if (item.rate > list[same].rate) list[same] = item;
+  };
+  for (const { id, date, amount } of deposits) if (amount > 0) add(date, "due", { id, amount });
+  const owned = new Set(deposits.map(x => x.id));
+  for (const bank of banks) {
+    for (const o of forView(bank, viewOf(bank)).filter(o => !o.restricted)) {
+      const item = { id: bank.id, rate: topRate(o) };
+      if (!owned.has(bank.id) && isJoinable(o, today)) add(joinBy(o), "join", item);
+      if (isFuture(o, today)) add(o.start, "start", item);
+    }
+  }
+  for (const day of days.values()) {
+    day.due.sort((a, b) => b.amount - a.amount);
+    for (const kind of ["join", "start"]) day[kind].sort((a, b) => b.rate - a.rate);
+  }
+  return [...days.values()].sort((a, b) => daysUntil(a.date, b.date));
+}
+
 // 清單順序：已到期、存超過、快到期的在前，再依每月領多少。
 const needsCare = (x, warnDays) => !x.usable || Boolean(x.cap && x.amount > x.cap) || (x.left !== null && x.left <= warnDays);
 const careFirst = (list, warnDays) => [...list].sort((a, b) => needsCare(b, warnDays) - needsCare(a, warnDays) || b.earn - a.earn);

@@ -644,6 +644,7 @@ function renderJars() {
   $("more-jars").hidden = !hidden;
   $("more-jars").textContent = `還有 ${hidden} 家`;
   renderEarners(owned);
+  renderAgenda(owned);
   renderPig(Object.keys(mine).map(id => owned[jarOrder.indexOf(id)]));
 }
 
@@ -676,6 +677,133 @@ function renderEarners(owned) {
   $("earners").hidden = parts.length < 2;
   // 金額上萬時一排放不進手機，改成圖示在上、金額在下。
   $("earners").classList.toggle("tall", parts.reduce((sum, part) => sum + part.earn, 0) >= 1e4);
+}
+
+/* 優惠日曆 */
+const AGENDA_TOP = 3;
+let agendaPage = 0;
+let agenda = [];
+function renderAgenda(owned) {
+  agenda = calendarEvents(banks, owned.map(({ bank, o, usable, amount }) =>
+    ({ id: bank.id, amount, date: usable ? lastDay(o, mine[bank.id].start) : null })), viewOf, TODAY);
+  $("agenda").hidden = !agenda.length;
+  drawAgenda();
+}
+
+const agendaIcon = id => {
+  const bank = byId.get(id);
+  if (!bank.icon) return el("span", "face", bank.account[0]);
+  const image = el("img", "face");
+  image.src = `icons/${bank.icon}`;
+  image.alt = "";
+  return image;
+};
+// 好幾家疊在一起，第一家在最上面。
+const stackOf = items => el("span", "stack", ...[...new Set(items.map(x => x.id))].slice(0, 3).reverse().map(agendaIcon));
+const namesOf = items => items.length > 1 ? `${items.length} 家` : byId.get(items[0].id).account;
+
+function drawAgenda() {
+  const days = fiveWeeks(TODAY, agendaPage);
+  const events = new Map(agenda.map(day => [day.date, day]));
+  const due = agenda.find(day => day.due.length);
+  const join = agenda.find(day => day.join.length);
+  const wait = date => ["今天", "明天"][daysUntil(date, TODAY)] ?? `${daysUntil(date, TODAY)} 天後`;
+  const next = (date, items, what) => [`${wait(date)}，`, el("span", "whole", stackOf(items), namesOf(items)), ` ${what}`];
+  $("agenda-title").replaceChildren(...(agendaPage ? [`${shortDate(days[0], TODAY)} 到 ${shortDate(days.at(-1), TODAY)}`]
+    : due ? next(due.date, due.due, "到期")
+    : join ? next(join.date, join.join, "截止加入") : ["優惠日曆"]));
+  $("agenda-back").disabled = agendaTurn(-1) === undefined;
+  $("agenda-next").disabled = agendaTurn(1) === undefined;
+  $("agenda-days").replaceChildren(...days.map((date, i) => {
+    const event = events.get(date);
+    const [, month, number] = date.split("-").map(Number);
+    const first = number === 1;
+    const plain = () => el("span", "", first ? el("small", "", `${month}月`) : null, String(number));
+    const state = `${date < TODAY ? " past" : ""}${date === TODAY ? " today" : ""}`;
+    if (!event) return el("span", `cell${state}`, plain());
+    // 自己的錢放圖示，別家只放綠點；自己還沒有到期日時，改放別家的圖示。
+    const others = [...event.join, ...event.start];
+    const shown = due ? event.due : others;
+    const node = el("button", `cell${state}`,
+      shown.length ? stackOf(shown) : plain(),
+      shown.length ? el("span", "date", first ? `${month}/1` : String(number)) : null,
+      due && others.length ? el("span", "other") : null);
+    node.type = "button";
+    node.setAttribute("aria-haspopup", "dialog");
+    node.setAttribute("aria-label", [`${month} 月 ${number} 日`, event.due.length && `${namesOf(event.due)} 到期`,
+      event.join.length && `${namesOf(event.join)} 截止加入`, event.start.length && `${namesOf(event.start)} 開始`].filter(Boolean).join("，"));
+    node.addEventListener("click", () => openDay(event, i, node));
+    return node;
+  }));
+}
+
+// 從那一格長出泡泡，列出當天每一家。上面三週往下長，下面兩週往上長，才不會離日期太遠。
+function openDay({ date, due, join, start }, at, cell) {
+  const day = shortDate(date, TODAY);
+  const part = (title, items, value) => {
+    if (!items.length) return [];
+    const rows = items.map(item => el("li", "", agendaIcon(item.id), el("span", "", byId.get(item.id).account), value(item)));
+    const list = el("ul", "", ...rows);
+    // 只多一家時直接列出，不必為它放一個按鈕。
+    if (rows.length > AGENDA_TOP + 1) {
+      rows.slice(AGENDA_TOP).forEach(row => { row.hidden = true; });
+      const all = el("button", "act", `還有 ${rows.length - AGENDA_TOP} 家`);
+      all.type = "button";
+      all.addEventListener("click", () => {
+        rows.forEach(row => { row.hidden = false; });
+        all.parentElement.remove();
+        pin.focus({ preventScroll: true });
+      });
+      list.append(el("li", "", all));
+    }
+    return [el("p", "", title), list];
+  };
+  const rate = item => el("strong", "", `${percent(item.rate)}%`);
+  const pin = el("button", "pin", String(Number(date.slice(8))));
+  pin.type = "button";
+  pin.setAttribute("aria-label", "關閉");
+  const veil = el("div", "veil");
+  const bubble = el("div", `bubble num ${at >= 21 ? "up" : "down"}`, pin,
+    ...part(`${day} 到期，記得搬錢`, due, item => el("span", "", wan(item.amount))),
+    ...part(`${day} 前加入`, join, rate), ...part(`${day} 開始`, start, rate));
+  bubble.setAttribute("role", "dialog");
+  bubble.setAttribute("aria-label", cell.getAttribute("aria-label"));
+  bubble.style.setProperty("--column", at % 7);
+  bubble.style.setProperty("--row", Math.floor(at / 7));
+  const remove = () => {
+    veil.remove();
+    bubble.remove();
+    cell.classList.remove("opened");
+  };
+  const close = () => {
+    remove();
+    cell.focus({ preventScroll: true });
+  };
+  veil.addEventListener("click", close);
+  pin.addEventListener("click", close);
+  bubble.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
+  // 用鍵盤離開泡泡時收起來，焦點才不會跑到被蓋住的日期上。
+  bubble.addEventListener("focusout", event => {
+    if (event.relatedTarget && !bubble.contains(event.relatedTarget)) remove();
+  });
+  cell.classList.add("opened");
+  $("agenda").append(veil);
+  $("agenda-days").append(bubble);
+  pin.focus({ preventScroll: true });
+  bubble.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+}
+
+// 往前或往後最近、有事的那一頁。
+function agendaTurn(by) {
+  const pages = pagesWith(agenda, TODAY);
+  return by < 0 ? pages.findLast(page => page < agendaPage) : pages.find(page => page > agendaPage);
+}
+function turnAgenda(by) {
+  agendaPage = agendaTurn(by);
+  drawAgenda();
+  // 翻到底時按鈕不能再按，把鍵盤留在另一個按鈕上。
+  const [same, other] = by < 0 ? ["agenda-back", "agenda-next"] : ["agenda-next", "agenda-back"];
+  $($(same).disabled ? other : same).focus({ preventScroll: true });
 }
 
 /* 存錢 */
@@ -849,8 +977,16 @@ function changed() {
   }
 }
 
+// 螢幕夠寬時日曆放在小豬右邊，不夠寬就放在存摺下面。寬度要和 CSS 的一樣。
+const roomy = matchMedia("(min-width: 1100px)");
+const placeAgenda = () => roomy.matches ? document.querySelector(".hero .wrap").append($("agenda")) : $("jars").after($("agenda"));
+
 if (banks.length) {
+  placeAgenda();
+  roomy.addEventListener("change", placeAgenda);
   $("more-jars").addEventListener("click", showAllJars);
+  $("agenda-back").addEventListener("click", () => turnAgenda(-1));
+  $("agenda-next").addEventListener("click", () => turnAgenda(1));
   $("undo-button").addEventListener("click", () => {
     $("undo").hidden = true;
     undo();

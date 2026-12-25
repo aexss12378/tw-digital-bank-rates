@@ -550,3 +550,71 @@ def test_choices_are_separated_from_what_is_required() -> None:
         {"required": [], "title": "5 選 2", "note": "每月完成", "options": ["換匯"]},
         None,
     ]
+
+
+def test_offer_calendar_starts_this_week_and_shows_five_weeks() -> None:
+    pages = _run_logic("[fiveWeeks(today, 0), fiveWeeks(today, 1), fiveWeeks('2026-12-27', 0)]")
+    assert isinstance(pages, list)
+    assert [(page[0], page[-1], len(page)) for page in pages] == [
+        ("2026-12-20", "2027-01-23", 35),
+        ("2027-01-24", "2027-02-27", 35),
+        # 星期日當天就是第一格。
+        ("2026-12-27", "2027-01-30", 35),
+    ]
+
+
+def test_my_money_is_due_by_the_day_i_started_not_the_campaign_end() -> None:
+    days = _run_logic("""[
+        lastDay(flat(12, null, { days: 30, end: "2027-03-31" }), "2026-12-09"),
+        lastDay(flat(12, null, { days: 30, end: "2027-03-31" }), undefined),
+        lastDay(flat(8, null, { end: "2026-12-30" }), undefined),
+        daysRemaining(flat(12, null, { days: 30 }), "2026-12-09", today),
+    ]""")
+    # 12/25 再過 13 天就是 1/7，和存摺寫的剩餘天數一致。
+    assert days == ["2027-01-07", None, "2026-12-30", 13]
+
+
+def test_offer_calendar_lists_only_dates_that_need_action() -> None:
+    events = _run_logic("""calendarEvents([
+        { id: "mine", offers: [
+            flat(2, null, { join_by: "2026-12-28" }),
+            flat(3, null, { audience: "existing", start: "2027-01-01" }),
+        ] },
+        { id: "unknown", offers: [flat(9, null, { days: 30, end: "2026-12-31" })] },
+        { id: "many", offers: [
+            flat(5, null, { join_by: "2026-12-31", end: "2027-03-31" }),
+            flat(10, null, { days: 30, end: "2026-12-31" }),
+        ] },
+        { id: "low", offers: [flat(1, null, { join_by: "2026-12-31" })] },
+        { id: "ends", offers: [flat(2, null, { end: "2026-12-31" })] },
+        { id: "closed", offers: [flat(2, null, { join_by: "2026-12-24", end: "2026-12-31" })] },
+        { id: "staff", offers: [flat(9, null, { join_by: "2026-12-31", restricted: true })] },
+        { id: "soon", offers: [flat(4, null, { start: "2027-01-01" })] },
+    ], [
+        { id: "mine", date: "2026-12-31", amount: 50000 },
+        { id: "unknown", date: null, amount: 1000 },
+        { id: "empty", date: "2026-12-30", amount: 0 },
+        { id: "gone", date: "2026-12-24", amount: 1000 },
+    ], bank => bank.id === "mine" ? "existing" : "new", today)""")
+    assert events == [
+        {
+            "date": "2026-12-31",
+            "due": [{"id": "mine", "amount": 50000}],
+            # 同一家只列利率最高的；自己的、只寫結束日的、已截止的、限身分的都不列。
+            "join": [{"id": "many", "rate": 10}, {"id": "low", "rate": 1}],
+            "start": [],
+        },
+        {
+            "date": "2027-01-01",
+            "due": [],
+            "join": [],
+            # 自己那家的新優惠也要提醒。
+            "start": [{"id": "soon", "rate": 4}, {"id": "mine", "rate": 3}],
+        },
+    ]
+
+
+def test_offer_calendar_skips_pages_without_dates() -> None:
+    dates = "['2027-01-23', '2027-02-28', '2027-03-31', '2027-12-31'].map(date => ({ date }))"
+    assert _run_logic(f"pagesWith({dates}, today)") == [0, 2, 10]
+    assert _run_logic("pagesWith([], today)") == [0]
