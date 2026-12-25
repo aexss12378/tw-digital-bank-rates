@@ -797,7 +797,9 @@ def test_every_button_on_the_page_does_something() -> None:
         wired = f'$("{name[1]}").addEventListener("click"' if name else None
         if wired is None:
             wired = next(value for mark, value in handled.items() if mark in button)
-        assert wired in code, button
+        # 要按第二次才做的按鈕，由 sureFirst 加上動作。
+        twice = f'sureFirst($("{name[1]}"), ' if name else wired
+        assert wired in code or twice in code, button
 
 
 def test_best_answer_opens_the_fewest_accounts_that_earn_almost_the_most() -> None:

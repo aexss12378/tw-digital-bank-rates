@@ -12,7 +12,7 @@ Use the AI agent you already have (an assistant that can read and write files an
 - **On a phone**: three tabs at the bottom keep the rankings, the split, and your accounts apart.
 - **Rates you can actually get**: the passbook remembers where you count as a new customer, and switches to existing-customer rates when that offer ends.
 
-No API key is needed. It uses your own agent and its plan. Your accounts and amounts stay on your own computer (`.tw-digital-bank-rates` in your home folder) and are never uploaded. The online demo keeps them in your browser.
+No API key is needed. It uses your own agent and its plan. Your accounts and amounts stay in your own browser and are never uploaded. Clearing browsing data, switching browsers or moving the folder can lose them, so keep a backup with 下載備份 (download backup) at the bottom of the page and bring it back with 還原 (restore).
 
 The web page itself is in Traditional Chinese only.
 
@@ -106,7 +106,7 @@ Your agent runs these for you, but you can also run them yourself:
 |---|---|
 | `uv run rates prepare` | Downloads the pages and lists the files for the agent to read |
 | `uv run rates finish` | Checks what the agent read and builds the page |
-| `uv run rates open` | Opens the page and saves your changes to a file on your computer. Changes are only saved to the file when you open the page this way |
+| `uv run rates open` | Opens the page. Your changes are saved in the browser; use 下載備份 (download backup) and 還原 (restore) at the bottom of the page to keep a copy |
 
 ## License
 

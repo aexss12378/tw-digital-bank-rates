@@ -173,8 +173,22 @@ function afterNew(bank, today) {
   return bestLong(easy, "existing", today) ?? bestShort(easy, "existing", today);
 }
 
-// 小程式不在時，修改先留在瀏覽器。waiting 是留著的那份，比檔案新才用；savedAt 是檔案最後存的時間。
-const keepWaiting = (waiting, savedAt) => Number(waiting?.at) > savedAt && Boolean(waiting.record);
+// 瀏覽器裡的和舊版檔案裡的，用最後修改時間比較新的那份。
+const newerRecord = (inBrowser, moved) => Number(moved?.at) > (Number(inBrowser.at) || 0) ? moved : inBrowser;
+
+// 讀備份檔。格式不對就回傳 null，不拿來換掉現有的紀錄。
+function readBackup(text) {
+  const isMap = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  const isIds = value => Array.isArray(value) && value.every(id => typeof id === "string");
+  const isAmount = value => value == null || (Number.isFinite(value) && value >= 0);
+  let saved;
+  try { saved = JSON.parse(text); } catch { return null; }
+  if (!isMap(saved) || !isMap(saved.accounts) || !isIds(saved.past)) return null;
+  if (!Object.values(saved.accounts).every(account => isMap(account) && isAmount(account.amount))) return null;
+  const plan = saved.plan ?? null;
+  if (plan !== null && !(isMap(plan) && isAmount(plan.total) && ["banks", "fresh", "skip"].every(key => isIds(plan[key] ?? [])))) return null;
+  return { accounts: saved.accounts, past: saved.past, plan };
+}
 
 /* 把一筆錢分到各家 */
 // 這家可以拿來分的方案。已經在用的優先；其餘先看不用做任務的。taskToo 是 false 時，要做任務的一律不看。

@@ -45,95 +45,59 @@ function svg(tag, attributes, ...children) {
 
 // mine：投進小豬的帳戶，例如 {richart: {view, amount, offer, start, until}}。until 是新戶身分的最後一天。
 // amount 是 null 代表存滿；offer 是選定的方案；start 是有天數限制的優惠開始領的日子。
-// 用 rates open 打開時，紀錄在 #record，由本機小程式存進檔案（local_page.py）；
-// 其他方式打開時，存在瀏覽器裡。
-const inFile = $("record");
+// 紀錄存在瀏覽器裡，at 是最後修改的時間。同一個瀏覽器裡的其他網頁檔可能共用儲存空間，所以用專案名稱當 key。
+const RECORD = "tw-digital-bank-rates";
 function fromBrowser(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
-// 小程式不在時留在瀏覽器的修改，存進檔案後就刪掉。
-const WAITING = "waiting";
-const waiting = inFile && fromBrowser(WAITING);
-const kept = !inFile ? {} : keepWaiting(waiting, Number(inFile.dataset.at)) ? waiting.record : JSON.parse(inFile.textContent);
-function dropWaiting() {
-  try { localStorage.removeItem(WAITING); } catch {}
-}
-if (waiting && kept !== waiting.record) dropWaiting();
-let mine = (inFile ? kept.accounts : fromBrowser("jars")) || {};
+// 沒有的話，看以前分成三份存的（at 當作 0）；MOVED 是舊版存在檔案裡的紀錄（move.js），比較新才用。
+const kept = newerRecord(
+  fromBrowser(RECORD) ?? { at: 0, accounts: fromBrowser("jars"), past: fromBrowser("past"), plan: fromBrowser("plan") },
+  typeof MOVED === "object" ? MOVED : null);
+let mine = kept.accounts || {};
 // past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
-let past = (inFile ? kept.past : fromBrowser("past")) || [];
+let past = kept.past || [];
 // plan：分錢用的。total 是總共多少錢，skip 是不想開的，banks 是自己說已經有的，其中 fresh 還是新戶。
-const plan = { total: null, banks: [], fresh: [], skip: [],
-  ...(inFile ? kept.plan : fromBrowser("plan")) };
-let clearing = false;
-function save() {
-  if (clearing) return;
-  if (inFile) return void saveToFile();
-  try {
-    localStorage.setItem("jars", JSON.stringify(mine));
-    localStorage.setItem("past", JSON.stringify(past));
-    localStorage.setItem("plan", JSON.stringify(plan));
-  } catch {}
-}
-// 一次只送一份，送出時又有新的修改就再送一次。rev 是檔案內容的指紋，別的分頁改過就會不同。
-let rev = inFile?.dataset.rev, sending = false, again = false, unsaved = false;
+const plan = { total: null, banks: [], fresh: [], skip: [], ...kept.plan };
+const recordText = () => JSON.stringify({ accounts: mine, past, plan });
+let savedText = recordText(), savedAt = fromBrowser(RECORD)?.at ?? 0, leaving = false;
 function warn(text) {
   $("unsaved").textContent = text;
   $("unsaved").hidden = !text;
 }
-function saveLater(record) {
-  unsaved = true;
+function reload() {
+  leaving = true;
+  location.reload();
+}
+// 別的分頁改過，就重新載入，不拿舊的蓋掉新的。
+const changedElsewhere = () => (fromBrowser(RECORD)?.at ?? 0) !== savedAt;
+function write(record) {
+  const at = Math.max(Date.now(), savedAt + 1);
   try {
-    localStorage.setItem(WAITING, JSON.stringify({ at: Date.now(), record }));
+    localStorage.setItem(RECORD, JSON.stringify({ at, ...record }));
+    savedAt = at;
     warn("");
-  } catch { warn("這次的修改存不了，關掉網頁就會不見"); }
-}
-async function saveToFile() {
-  if (sending) { again = true; return; }
-  sending = true;
-  again = false;
-  const record = { accounts: mine, past, plan }, body = JSON.stringify(record);
-  try {
-    const answer = await fetch("record", {
-      method: "PUT", keepalive: true, headers: { "Content-Type": "application/json", "If-Match": rev },
-      body,
-    });
-    if (answer.status === 409) { sending = false; if (!clearing) location.reload(); return; }
-    if (!answer.ok) throw new Error(answer.status);
-    rev = await answer.text();
-    unsaved = false;
-    dropWaiting();
-    warn("");
-  } catch { saveLater(JSON.parse(body)); }
-  sending = false;
-  if (again) save();
-}
-// 告訴小程式網頁還開著；沒存到的重存，回到這個分頁時看看別的分頁有沒有改過。
-async function checkIn(back) {
-  if (sending || clearing) return;
-  if (unsaved) return save();
-  const before = rev;
-  try {
-    const latest = await (await fetch("rev")).text();
-    if (back && !sending && rev === before && latest !== rev) location.reload();
-  } catch { /* 沒有修改，連不上也沒關係。 */ }
-}
-if (inFile) {
-  setInterval(checkIn, 60000, false);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkIn(true); });
-}
-async function clearAll() {
-  clearing = true;
-  try {
-    if (inFile) {
-      if (!(await fetch("record", { method: "DELETE" })).ok) throw new Error();
-      dropWaiting();
-    } else for (const key of ["jars", "past", "plan"]) localStorage.removeItem(key);
-    location.reload();
+    return true;
   } catch {
-    clearing = false;
-    warn("現在還不能清除，請你的 AI agent 重新打開網頁再試一次");
+    warn("這個瀏覽器不能存資料，關掉網頁後修改就會不見");
+    return false;
   }
+}
+function save() {
+  const text = recordText();
+  // 沒有修改就不動時間，才比得出哪一份比較新。
+  if (leaving || text === savedText) return;
+  if (changedElsewhere()) return reload();
+  if (write(JSON.parse(text))) savedText = text;
+}
+// 剛從檔案搬過來的，馬上存進瀏覽器。
+if (kept.at > savedAt) write(JSON.parse(savedText));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !leaving && changedElsewhere()) reload(); });
+// 換成另一份紀錄（還原或清除），再重新載入。
+function replaceAll(record) {
+  if (!write(record)) return;
+  try { for (const key of ["jars", "past", "plan"]) localStorage.removeItem(key); } catch {}
+  reload();
 }
 function setPast(id, isPast) {
   past = past.filter(item => item !== id);
@@ -1345,16 +1309,33 @@ function changed(still = null) {
 const roomy = matchMedia("(min-width: 1100px)");
 const placeAgenda = () => roomy.matches ? document.querySelector(".hero .wrap").append($("agenda")) : $("jars").after($("agenda"));
 
-if (inFile) $("kept-in").textContent = "你的紀錄存在這台電腦的檔案裡（個人資料夾的 .tw-digital-bank-rates），不會上傳。換手機看不到。";
-$("clear").addEventListener("click", event => {
-  // 按第二次才清除，清掉就找不回來了。
-  if (event.target.dataset.sure) return void clearAll();
-  event.target.dataset.sure = "yes";
-  event.target.textContent = "確定清除？無法復原";
+// 會換掉現有紀錄的按鈕，要按第二次才做；還沒有紀錄就直接做。
+function sureFirst(button, question, act) {
+  const text = button.textContent;
+  let sure = false;
+  const reset = () => { sure = false; button.textContent = text; };
+  button.addEventListener("click", () => {
+    if (sure || !(Object.keys(mine).length || past.length || plan.total || plan.banks.length)) { reset(); return void act(); }
+    sure = true;
+    button.textContent = question;
+  });
+  button.addEventListener("blur", reset);
+}
+sureFirst($("clear"), "確定清除？無法復原", () => replaceAll({ accounts: {}, past: [], plan: null }));
+$("backup").addEventListener("click", () => {
+  const link = el("a");
+  link.href = URL.createObjectURL(new Blob([recordText()], { type: "application/json" }));
+  link.download = `數位帳戶紀錄-${TODAY}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 });
-$("clear").addEventListener("blur", event => {
-  delete event.target.dataset.sure;
-  event.target.textContent = "清除我的資料";
+sureFirst($("restore"), "會換掉現在的紀錄，確定？", () => $("backup-file").click());
+$("backup-file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  const record = file && readBackup(await file.text());
+  if (record) replaceAll(record);
+  else if (file) warn("這不是這個網頁的備份檔，紀錄沒有改變");
 });
 
 if (banks.length) {

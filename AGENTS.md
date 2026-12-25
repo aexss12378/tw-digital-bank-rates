@@ -37,7 +37,7 @@ uv run rates open      # 打開網頁
 
 還沒有 agent 讀取結果時，Richart 會退回 `parsers/banks/` 裡的規則 parser；其他銀行沒有設定規則 parser。
 
-使用者在網頁上的紀錄由 `local_page.py`（只在本機執行的小程式）存到個人資料夾的 `.tw-digital-bank-rates/my-accounts.json`，讀寫在 `records.py`。這是私人資料，agent 不要讀取；測試時用環境變數 `RATES_HOME` 換到別的資料夾。
+使用者在網頁上的紀錄存在瀏覽器的 localStorage（`site/page.js`），可以下載備份和還原。舊版存在個人資料夾的 `.tw-digital-bank-rates/my-accounts.json`，`rates open` 會用 `records.py` 放一份 `docs/move.js`，讓網頁搬進瀏覽器。這些都是私人資料，agent 不要讀取；測試時用環境變數 `RATES_HOME` 換到別的資料夾。
 
 `data/`、`docs/` 的內容都是在各自電腦上產生的，不放進 git，更新工具時才不會衝突。
 

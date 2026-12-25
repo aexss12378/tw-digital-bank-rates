@@ -198,10 +198,41 @@ def test_split_handles_tiny_odd_and_huge_amounts() -> None:
     ]
 
 
-def test_changes_kept_in_the_browser_are_used_only_when_newer_than_the_file() -> None:
+def test_the_newer_record_wins_when_moving_from_the_old_file() -> None:
     result = _run_logic("""[
-      keepWaiting({ at: 200, record: {} }, 100), keepWaiting({ at: 100, record: {} }, 100),
-      keepWaiting({ at: 50, record: {} }, 100), keepWaiting({ at: 200, record: {} }, 0),
-      keepWaiting({ at: 200 }, 100), keepWaiting(null, 0), keepWaiting({ at: "x", record: {} }, 0),
+      newerRecord({ at: 0 }, { at: 5, from: "file" }), newerRecord({ at: 9 }, { at: 5 }),
+      newerRecord({ at: 5 }, { at: 5, from: "file" }), newerRecord({ at: 9 }, null),
+      newerRecord({}, { at: 5, from: "file" }), newerRecord({ at: 9 }, { at: "x" }),
     ]""")
-    assert result == [True, False, False, True, False, False, False]
+    assert result == [
+        {"at": 5, "from": "file"},
+        {"at": 9},
+        {"at": 5},
+        {"at": 9},
+        {"at": 5, "from": "file"},
+        {"at": 9},
+    ]
+
+
+def test_backup_file_is_checked_before_it_replaces_anything() -> None:
+    good = {
+        "accounts": {"yuanta": {"view": "new", "amount": 50000}, "ubot": {"amount": None}},
+        "past": ["ubot"],
+        "plan": {"total": 800000, "banks": ["yuanta"], "fresh": [], "skip": []},
+    }
+    bad = [
+        "",
+        "{壞掉",
+        "null",
+        "[]",
+        "{}",
+        '{"accounts": [], "past": []}',
+        '{"accounts": {"yuanta": null}, "past": []}',
+        '{"accounts": {"yuanta": {"amount": -1}}, "past": []}',
+        '{"accounts": {"yuanta": {"amount": "5"}}, "past": []}',
+        '{"accounts": {}, "past": [1]}',
+        '{"accounts": {}, "past": [], "plan": {"banks": "yuanta"}}',
+    ]
+    texts = json.dumps([json.dumps(good), *bad])
+    result = _run_logic(f"{texts}.map(readBackup)")
+    assert result == [good] + [None] * len(bad)

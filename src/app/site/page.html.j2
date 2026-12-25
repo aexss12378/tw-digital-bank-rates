@@ -448,7 +448,7 @@
     footer { margin-block: 32px 56px; font-size: .9rem; }
     summary { cursor: pointer; }
     footer p { margin-top: 8px; }
-    .clear { min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+    .clear { min-height: 44px; margin: 8px 16px 0 0; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
     .unsaved { position: fixed; z-index: 30; top: 12px; left: 50%; width: min(440px, calc(100% - 28px)); padding: 12px 16px; border-radius: 12px; background: #8c2f14; color: #fff; transform: translateX(-50%); }
 
     @media (min-width: 701px) {
@@ -685,7 +685,10 @@
       <p>CP 值是存建議金額時，平均每一元能領多少利息；一樣高時，不用做任務的排前面。</p>
       <p>泳圈裡是我們建議存的金額，不是銀行說的：存到利率還有 {{ coin_rates.gold }}% 的地方就停；都不到的，存到利率最高的那段。銀行規定要放更多錢才給優惠時，就用銀行規定的金額。</p>
       <p>沒有建議金額的帳戶（沒有上限，或上限大到很難存滿），先以 30 萬元計算。</p>
-      <p id="kept-in">你的紀錄只存在這個瀏覽器，不會上傳。換手機看不到，清除瀏覽資料就會消失。</p>
+      <p>你的紀錄只存在這個瀏覽器，不會上傳。清除瀏覽資料就會消失，記得下載備份。</p>
+      <button type="button" class="clear" id="backup">下載備份</button>
+      <button type="button" class="clear" id="restore">還原</button>
+      <input type="file" id="backup-file" accept=".json,application/json" aria-label="選擇備份檔" hidden>
       <button type="button" class="clear" id="clear">清除我的資料</button>
       {% if missing_names %}<p>{{ missing_names|join("、") }}暫時沒有利率資料。</p>{% endif %}
       <p>本站與各銀行無關，商標屬於各銀行。</p>
@@ -707,28 +710,10 @@
 {% endif %}
 
 <p class="unsaved" id="unsaved" role="alert" hidden></p>
-<!-- record -->
 <script type="application/json" id="data">{{ page_data|tojson }}</script>
 {% if not demo %}
+{# 舊版把紀錄存在檔案裡，rates open 會放一份 move.js 搬進瀏覽器。平常沒有這個檔案。 #}
 <script src="move.js"></script>
-<script>
-// 第一次用 rates open 時，把以前存在瀏覽器裡的紀錄送去存成檔案。平常沒有 move.js。
-if (typeof MOVE_TO === "string" && location.protocol === "file:") {
-  const form = document.createElement("form");
-  form.method = "post";
-  form.action = MOVE_TO;
-  for (const key of ["jars", "past", "plan"]) {
-    const field = document.createElement("input");
-    field.type = "hidden";
-    field.name = key;
-    try { field.value = localStorage.getItem(key) || ""; } catch {}
-    form.append(field);
-  }
-  document.body.append(form);
-  addEventListener("pagehide", () => { for (const key of ["jars", "past", "plan"]) localStorage.removeItem(key); });
-  form.submit();
-}
-</script>
 {% endif %}
 <script>
 {% include "logic.js" %}

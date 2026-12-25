@@ -12,7 +12,6 @@ from app.commands.build_site_cmd import cmd_build_site
 from app.commands.diff import cmd_diff
 from app.commands.extract import cmd_extract
 from app.commands.fetch import cmd_fetch
-from app.local_page import page_to_open
 from app.models import DashboardPayload
 from app.paths import (
     DEFAULT_BROWSER_DIR,
@@ -23,6 +22,7 @@ from app.paths import (
     source_html_path,
 )
 from app.readers.page_text import page_text
+from app.records import prepare_move, stop_old_program
 
 # 文字比這更少的網頁，內容多半要靠瀏覽器執行 JavaScript 才會出現。
 MIN_PAGE_TEXT_LENGTH = 100
@@ -108,9 +108,8 @@ def cmd_open(args: argparse.Namespace) -> int:
     if not index.exists():
         print("還沒有網頁，請先執行 uv run rates finish")
         return 1
-    url, in_file = page_to_open(index.parent)
+    stop_old_program()
+    prepare_move(index.parent)
     print(index)
-    if not in_file:
-        print("存檔的小程式沒有啟動，這次的紀錄只會存在瀏覽器裡。")
-    webbrowser.open(url)
+    webbrowser.open(index.as_uri())
     return 0
