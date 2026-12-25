@@ -159,6 +159,9 @@ const keyFacts = (o, today) => [
   joinBy(o) ? daysUntil(joinBy(o), today) < 365 && `${shortDate(joinBy(o), today)} 前加入` : o.end && `到 ${shortDate(o.end, today)}`,
 ].filter(Boolean);
 
+// 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
+const needsTask = o => (o.tasks ?? []).some(task => /推薦/.test(task) || !/開立|開戶|會員$|存入口袋|轉入.*子帳戶$/.test(task));
+
 // 清單順序：已到期、存超過、快到期的在前，再依每月領多少。
 const needsCare = (x, warnDays) => !x.usable || Boolean(x.cap && x.amount > x.cap) || (x.left !== null && x.left <= warnDays);
 const careFirst = (list, warnDays) => [...list].sort((a, b) => needsCare(b, warnDays) - needsCare(a, warnDays) || b.earn - a.earn);

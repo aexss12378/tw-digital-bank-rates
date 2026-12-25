@@ -86,7 +86,7 @@ function token(bank) {
 const paint = (node, bank) => node.style.setProperty("--color", `var(--c-${bank.id})`);
 
 const nextStart = offers => offers.filter(o => isFuture(o, TODAY)).map(o => o.start).sort()[0];
-const startText = iso => `${slash(iso).slice(5)} 開始`;
+const startText = iso => `${shortDate(iso, TODAY)} 開始`;
 
 /* 排名 */
 const cards = new Map();
@@ -108,7 +108,7 @@ function makeCard(zone, bank) {
     mark.src = `icons/${bank.icon}`;
     mark.alt = "";
   }
-  const open = el("button", "open", bank.account.includes(bank.name) ? null : el("span", "bank-name", `${bank.name} `), bank.account);
+  const open = el("button", "open", !bank.own_name || bank.account.includes(bank.name) ? null : el("span", "bank-name", `${bank.name} `), bank.account);
   open.type = "button";
   open.setAttribute("aria-expanded", "false");
   open.setAttribute("aria-controls", id);
@@ -126,16 +126,18 @@ function makeCard(zone, bank) {
   const coin = el("label", "coin", box, insertCoin(),
     svg("svg", { class: "kept", viewBox: "0 0 304 226", "aria-hidden": "true" }, svg("use", { href: "#piglet" })));
   return el("li", "bank",
-    el("div", "main", el("p", "place num"), mark, el("div", "name", el("h3", "", open), el("p")), el("div", "view num"), coin),
+    el("div", "main", el("p", "place num"), mark, el("div", "facts",
+      el("div", "line", el("h3", "", open), el("p", "rate num")),
+      el("div", "line", el("p", "who-can num"), el("p", "gain num"))), coin),
     more);
 }
 
 function tierRows(o) {
-  const list = el("dl", "tiers num");
+  const list = el("div", "tiers");
   let from = 0;
   for (const { rate, up_to } of o.tiers) {
     const range = !up_to ? (from ? `超過 ${wan(from)}` : "沒有寫上限") : from ? `${wan(from)}到 ${wan(up_to)}` : `${wan(up_to)}以內`;
-    list.append(el("dt", "", range), el("dd", "", `${percent(rate)}%`));
+    list.append(el("span", "", range), el("strong", "", `${percent(rate)}%`));
     from = up_to;
   }
   return list;
@@ -147,18 +149,25 @@ function offerDetail(o, showTitle) {
   if (o.review) box.append(el("p", "warn", "資料待人工確認"));
   const date = isEnded(o, TODAY) ? "已到期" : isFuture(o, TODAY) ? `${slash(o.start)} 開始`
     : joinBy(o) === o.end && o.end ? `${slash(o.end)} 前加入` : o.end ? `活動到 ${slash(o.end)}` : "到期日未標示";
-  if (o.restricted) box.append(el("p", "warn", "限特定身分"));
-  if (o.join_by && o.join_by !== o.end && !isEnded(o, TODAY)) {
-    box.append(el("p", "num", daysUntil(o.join_by, TODAY) < 0 ? "已截止加入" : `最晚 ${slash(o.join_by)} 加入`));
+  const join = o.join_by && o.join_by !== o.end && !isEnded(o, TODAY)
+    ? daysUntil(o.join_by, TODAY) < 0 ? "已截止加入" : `${slash(o.join_by)} 前加入` : null;
+  const table = el("dl", "terms num");
+  const row = (name, ...content) => table.append(el("dt", "", name), el("dd", "", ...content));
+  row("利率", tierRows(o));
+  row("資格", o.restricted ? el("span", "warn", "限特定身分　") : null, [AUDIENCE[o.audience], o.rule].filter(Boolean).join("・"));
+  row("期限", [join, date].filter(Boolean).join("・"));
+  if (o.period || o.days) row("可領", o.period || `${o.days} 天`);
+  if (o.tasks.length) {
+    // 「以下 5 選 1」是說明，不是其中一件事。
+    const lead = /選 ?\d/.test(o.tasks[0]) ? o.tasks[0] : null;
+    row("要做", lead, el("ul", "", ...o.tasks.slice(lead ? 1 : 0).map(task => el("li", "", task))));
   }
-  box.append(el("p", "num", [date, AUDIENCE[o.audience], o.rule].filter(Boolean).join("・")), tierRows(o));
-  if (o.period || o.days) box.append(el("p", "muted num", `可領：${o.period || `${o.days} 天`}`));
-  if (o.tasks.length) box.append(el("ul", "", ...o.tasks.map(task => el("li", "", task))));
+  box.append(table);
   // 讓人自己對得回官網：原文、出處、哪天查的。
-  const source = el("a", "", new URL(o.url).hostname.replace(/^www\./, ""));
+  const source = el("a", "button", "前往官網");
   Object.assign(source, { href: o.url, target: "_blank", rel: "noreferrer" });
   box.append(el("div", "source num", o.quote ? el("q", "", o.quote) : null,
-    el("p", "muted", "官網 ", source, ` ${slash(o.checked)} 查閱`)));
+    el("div", "from", el("p", "muted", el("span", "", new URL(o.url).hostname.replace(/^www\./, "")), " ", el("span", "", `${slash(o.checked)} 查閱`)), source)));
   return box;
 }
 
@@ -171,35 +180,33 @@ function fillCard(card, zone, { bank, offer, total }, place) {
   card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
   card.querySelector(".place").textContent = offer ? place : "–";
 
-  const info = card.querySelector(".name p");
-  info.className = `num ${offer?.review || offer?.audience === "unclear" ? "warn" : "muted"}`;
-  const facts = !offer ? [] : offer.review ? ["待人工確認"] : keyFacts(offer, TODAY);
-  info.replaceChildren(...facts.flatMap(fact => [el("span", "", fact), " "]));
+  const next = nextStart(group);
+  const soon = offer ? null : group.find(o => o.start === next && isFuture(o, TODAY));
+  const info = card.querySelector(".who-can");
+  info.className = `who-can num ${offer?.review || offer?.audience === "unclear" ? "warn" : "muted"}`;
+  const facts = offer?.review ? ["待人工確認"] : offer || soon ? keyFacts(offer ?? soon, TODAY) : [];
+  info.replaceChildren(...facts.flatMap(fact => {
+      // 手機窄，「12/31 前加入」只留「12/31 前」。
+      const join = fact.endsWith("加入");
+      return [el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null), " "];
+    }),
+    ...(needsTask(offer ?? soon ?? {}) ? [el("span", "task", "要做任務")] : []));
 
-  if (offer) {
-    const cap = capOf(offer);
-    const many = offer.tiers.length > 1;
-    card.querySelector(".view").replaceChildren(
-      el("p", "rate", many ? el("small", "", "最高 ") : null, percent(topRate(offer)), el("small", "", "%")),
-      zone === "short"
-        ? el("p", "gain", el("small", offer.days ? "" : "left", `${offer.days ? "" : "剩 "}${lengthOf(offer, TODAY)} 天`), `共 ${yuan(total)}`)
-        : el("p", "gain", `約 ${yuan(total)}`, el("small", "cap", cap ? `上限 ${wan(cap)}` : many ? "分段計息" : "沒有寫上限")));
-  } else {
-    const next = nextStart(group);
-    const why = next ? startText(next) : group.length ? "已到期" : `沒有${view === "new" ? "新戶" : "舊戶"}優惠`;
-    card.querySelector(".view").replaceChildren(el("p", "none", why));
-  }
+  // 還沒開始的也寫出利率，才知道值不值得等。
+  const shown = offer ?? soon;
+  const rate = card.querySelector(".rate");
+  rate.classList.toggle("soon", !offer);
+  rate.replaceChildren(...(!shown ? [] : [shown.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(shown)), el("small", "", "%")]));
+  card.querySelector(".gain").textContent = !offer
+    ? next ? startText(next) : group.length ? "已到期" : `沒有${view === "new" ? "新戶" : "舊戶"}優惠`
+    : zone === "long" ? `約 ${yuan(total)}` : `${offer.days ? `${offer.days} 天` : ""}共 ${yuan(total)}`;
 
   // 每個方案只寫在自己那一區；還沒開始的寫在第一區，這家不在第一區時才寫在短期。
   const inLong = Boolean(bestLong(bank, view, TODAY));
   const others = group.filter(o => o !== offer && !isEnded(o, TODAY)
     && (isFuture(o, TODAY) ? inLong === (zone === "long") || !offer : isLong(o, TODAY) === (zone === "long")));
-  const link = el("a", "button", "前往官網");
-  link.href = (offer ?? others[0] ?? bank.offers[0]).url;
-  link.target = "_blank";
-  link.rel = "noreferrer";
   card.querySelector(".more").replaceChildren(
-    ...(offer ? [offerDetail(offer, false)] : []), ...others.map(o => offerDetail(o, true)), link);
+    ...(offer ? [offerDetail(offer, false)] : []), ...others.map(o => offerDetail(o, true)));
 }
 
 function renderRanking() {
@@ -442,6 +449,10 @@ function makeJar(bank) {
     svg("path", { d: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" })), "到期提醒我");
   calendar.download = "";
   calendar.setAttribute("aria-label", `把 ${bank.account} 到期日加到行事曆`);
+  const out = el("button", "chip out", "拿出來");
+  out.type = "button";
+  out.setAttribute("aria-label", `把 ${bank.account} 從撲滿拿出來`);
+  out.addEventListener("click", () => takeOut(bank));
   const coin = token(bank);
   paint(coin, bank);
   paint(slide, bank);
@@ -451,7 +462,7 @@ function makeJar(bank) {
       el("div", "amount num", amount, "萬元", el("span", "capacity num")),
       slide,
       el("div", "choices num", plan, rest),
-      el("div", "choices extra num", start, calendar),
+      el("div", "choices extra num", start, calendar, out),
       days));
   // 同名的 details 一次只會開一個，家數多時清單才不會越拉越長。
   details.name = "jar";
@@ -493,7 +504,7 @@ function renderJars() {
       : !usable ? "已到期，該換了"
       : over > 0 ? `多存了 ${wan(over)}`
       : left === null ? (o.days ? `可領 ${o.days} 天` : "") : left === 0 ? "今天到期" : `剩 ${left} 天`;
-    const warn = !usable || over > 0 || (left !== null && left <= WARN_DAYS);
+    const warn = (!usable && !(!o && next)) || over > 0 || (left !== null && left <= WARN_DAYS);
     find(".days").className = `days num ${warn ? "warn" : "muted"}`;
 
     const input = find("input[type=number]");
@@ -542,7 +553,6 @@ function renderJars() {
     const calendar = find(".calendar");
     calendar.hidden = !usable || !o.calendar || Boolean(o.days);
     if (o?.calendar) calendar.href = o.calendar;
-    find(".extra").hidden = calendar.hidden && !o?.days;
   }
   showTotal(Math.round(owned.reduce((sum, x) => sum + x.earn, 0)));
   $("deposited").textContent = owned.length ? `共存 ${wan(owned.reduce((sum, x) => sum + x.amount, 0))}` : "";
@@ -681,6 +691,21 @@ function toggle(bank, box) {
   if (!card) return;
   card.querySelector(".coin input").focus({ preventScroll: true });
   card.scrollIntoView({ block: "nearest" });
+}
+
+function takeOut(bank) {
+  const before = mine[bank.id];
+  const place = jarOrder.indexOf(bank.id);
+  delete mine[bank.id];
+  offerUndo(`${bank.account} 拿出來了`, () => {
+    mine[bank.id] = before;
+    jarOrder.splice(place, 0, bank.id);
+    changed();
+    $("said").textContent = `已復原，${bank.account} 在撲滿裡`;
+  });
+  changed();
+  $("said").textContent = `已從撲滿拿出 ${bank.account}`;
+  jars.get(jarOrder[Math.min(place, jarOrder.length - 1)])?.querySelector("summary").focus({ preventScroll: true });
 }
 
 let undo = null, undoTimer = 0;

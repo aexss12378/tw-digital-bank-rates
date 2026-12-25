@@ -103,6 +103,11 @@ def _join_periods(offers: list[dict]) -> list[dict]:
     return sorted(joined, key=lambda o: -max(tier["rate"] for tier in o["tiers"]))
 
 
+def _short_name(account_name: str) -> str:
+    """整頁都是數位帳戶，「富邦數位帳戶」寫成「富邦」就好。"""
+    return account_name.removesuffix("數位帳戶") or account_name
+
+
 def _page_data(
     offers: list[NormalizedOffer], bank_names: dict[str, str], icons: dict[str, str]
 ) -> list[dict]:
@@ -116,7 +121,9 @@ def _page_data(
             {
                 "id": offer.bank_id,
                 "name": bank_names.get(offer.bank_id, offer.bank_id),
-                "account": offer.account_name,
+                "account": _short_name(offer.account_name),
+                # 帳戶沒有自己的名字時，不必再寫一次銀行。
+                "own_name": _short_name(offer.account_name) == offer.account_name,
                 "icon": icons.get(offer.bank_id),
                 "offers": [],
             },

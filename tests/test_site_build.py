@@ -323,3 +323,18 @@ def test_small_calendar_places_days_under_the_right_weekday() -> None:
         "2026-12",
         "2027-01",
     ]
+
+
+def test_card_marks_offers_that_need_more_than_opening_the_account() -> None:
+    tasks = [
+        [],
+        ["線上開立e財寶"],
+        ["開立Richart優利子帳戶", "把錢轉入優利子帳戶"],
+        ["開立口袋帳戶", "把錢存入口袋帳戶"],
+        ["推薦至少1位新戶完成開戶"],
+        ["以下 6 選 1", "他行單筆轉入2萬元"],
+        ["綁定為臺幣證券交割戶"],
+    ]
+    assert _run_logic(f"{json.dumps(tasks)}.map(tasks => needsTask({{ tasks }}))") == [
+        False, False, False, False, True, True, True,
+    ]  # fmt: skip
