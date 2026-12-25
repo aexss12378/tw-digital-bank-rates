@@ -208,7 +208,11 @@ function offerDetail(o, folded, nextRound) {
   add(nextRound ? "本期" : "期限", when);
   if (nextRound) add("下期", `${short(nextRound.start)} ${joinBy(nextRound) ? `到 ${short(joinBy(nextRound))} 加入` : "開始"}，利率一樣`);
   add("可領", o.period || (o.days ? `${o.days} 天` : null));
-  add(needsTask(o) ? "任務" : "步驟", ...lines(mainTasks(o)));
+  const choice = choiceOf(o.tasks);
+  add(choice ? "必做" : needsTask(o) ? "任務" : "步驟", ...lines(choice ? choice.required : mainTasks(o)));
+  const choose = choice && el("div", "choose num",
+    el("p", "", el("strong", "", `任務 ${choice.title}`), choice.note ? el("span", "muted", choice.note) : null),
+    el("ul", "", ...choice.options.map(option => el("li", "", option))));
 
   addRest("對象", [AUDIENCE[o.audience], o.rule].filter(Boolean).join("，"));
   addRest("活動", o.start || o.end ? `${o.start ? slash(o.start) : ""} 到 ${o.end ? slash(o.end) : "官網沒寫"}` : null);
@@ -227,7 +231,7 @@ function offerDetail(o, folded, nextRound) {
   const site = el("a", "button", "前往官網");
   Object.assign(site, { href: o.url, target: "_blank", rel: "noreferrer" });
 
-  const body = [o.review ? el("p", "warn", "資料待人工確認") : null, el("div", "brief", stop ? stopPicture(stop) : null, main), el("div", "from", toggle, site), full];
+  const body = [o.review ? el("p", "warn", "資料待人工確認") : null, el("div", "brief", stop ? stopPicture(stop) : null, main), choose, el("div", "from", toggle, site), full];
   if (!folded) return el("div", "offer", ...body);
   // 其他方案先只列名稱和利率。
   const label = o.label || "其他方案";

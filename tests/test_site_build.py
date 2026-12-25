@@ -473,3 +473,26 @@ def test_same_interest_ranks_offers_without_tasks_first() -> None:
       return [long.map(row => row.bank.id), long.at(-1).offer.id];
     })()""")
     assert order == [["task_but_more", "opening_only", "no_task", "task", "both"], "without"]
+
+
+def test_choices_are_separated_from_what_is_required() -> None:
+    cases = [
+        ["以下 5 選 1，次月6日起享優惠", "刷卡", "換匯"],
+        ["當月台幣平均餘額達40萬元", "再完成以下 5 選 3", "薪資轉入"],
+        ["以下 4 選 1（另須把錢存入優利子帳戶）", "扣款"],
+        ["每月完成以下 5 選 2", "換匯"],
+        ["推薦至少1位新戶完成開戶"],
+    ]
+    result = _run_logic(f"{json.dumps(cases)}.map(choiceOf)")
+    assert result == [
+        {"required": [], "title": "5 選 1", "note": "次月6日起享優惠", "options": ["刷卡", "換匯"]},
+        {
+            "required": ["當月台幣平均餘額達40萬元"],
+            "title": "5 選 3",
+            "note": "",
+            "options": ["薪資轉入"],
+        },
+        {"required": [], "title": "4 選 1", "note": "另須把錢存入優利子帳戶", "options": ["扣款"]},
+        {"required": [], "title": "5 選 2", "note": "每月完成", "options": ["換匯"]},
+        None,
+    ]

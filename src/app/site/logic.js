@@ -192,6 +192,14 @@ function stopAt(o, line = goodRate) {
 // 點開卡片時先給人看的條件。重複的不寫：開戶本身不算要做的事；「哪段期間首次開戶」和加入期限是同一件事。
 const plainOpening = task => /^(首次|線上)?開(立|戶)/.test(task) && !/並|子帳戶|口袋|推薦/.test(task);
 const mainTasks = o => (o.tasks ?? []).filter(task => !plainOpening(task));
+// 「以下 5 選 1」：前面的是必做，後面的是選項。沒有這種寫法時回傳 null。
+function choiceOf(tasks) {
+  const at = tasks.findIndex(task => /\d+ ?選 ?\d+/.test(task));
+  if (at < 0) return null;
+  const [, before, all, pick, after] = tasks[at].match(/^(.*?)(\d+) ?選 ?(\d+)(.*)$/);
+  const note = [before.replace(/再完成|以下/g, ""), after.replace(/^[，（]|）$/g, "")].map(text => text.trim()).filter(Boolean).join("，");
+  return { required: tasks.slice(0, at), title: `${all} 選 ${pick}`, note, options: tasks.slice(at + 1) };
+}
 function mainRule(o) {
   if (!o.rule || o.restricted) return o.rule || null;
   if (o.audience === "new" && joinBy(o) && /首次(開立|開戶)[^，、]*$/.test(o.rule) && /^\d/.test(o.rule)) return null;

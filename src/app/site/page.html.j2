@@ -295,6 +295,13 @@
     .terms dd { margin: 0; overflow-wrap: anywhere; }
     .terms q { quotes: none; }
     .tiers { display: grid; grid-template-columns: max-content max-content; gap: 0 18px; }
+    /* 幾選幾：一個選項一格，用細線隔開。 */
+    .choose { margin-top: 14px; }
+    .choose p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-bottom: 6px; }
+    .choose strong { font-size: 1.05rem; }
+    .choose ul { border-radius: 12px; background: #fff9e3; }
+    .choose li { padding: 8px 14px; line-height: 1.45; }
+    .choose li + li { border-top: 1px solid var(--line); }
     .from { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
     .from .act { color: var(--muted); }
     .full { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: #fff9e3; font-size: .9rem; }
