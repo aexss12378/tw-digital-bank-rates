@@ -345,3 +345,15 @@ def test_page_has_no_left_accent_bar() -> None:
     site = Path(__file__).parents[1] / "src/app/site"
     source = "".join((site / name).read_text() for name in ("page.html.j2", "page.js"))
     assert not re.search(r"border-left|border-inline-start|border-l-|borderLeft", source)
+
+
+def test_page_has_no_purple_blue_gradient_or_glowing_button() -> None:
+    css = (Path(__file__).parents[1] / "src/app/site/page.html.j2").read_text()
+    for gradient in re.findall(r"gradient\(([^;]*)", css):
+        for color in re.findall(r"#([0-9a-f]{6})\b", gradient):
+            red, green, blue = bytes.fromhex(color)
+            assert blue <= max(red, green), f"#{color}"
+    buttons = re.findall(r"^ *([^{}\n]*(?:button|\.chip|\.show-all)[^{}\n]*)\{([^}]*)\}", css, re.M)
+    assert buttons
+    for selector, rules in buttons:
+        assert not re.search(r"shadow|blur\(", rules), selector

@@ -20,6 +20,7 @@ uv run rates open      # 打開網頁
 - 改完執行 `uv run pytest`、`uv run ruff check src tests`、`uv run ruff format src tests`。
 - 引用核對（`src/app/readers/reading.py`）是資料可信的關鍵，不要為了讓資料通過而放寬。
 - 網頁的卡片不使用左側粗色裝飾線（`border-left`、`border-l-*`，或用陰影、偽元素畫出的同樣效果）。
+- 網頁不使用紫藍漸層，也不使用發光的圓角按鈕（按鈕外圍加光暈或彩色陰影）。按鈕用單色底或細框。
 
 ### 資料怎麼流動
 
