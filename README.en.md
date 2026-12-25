@@ -6,7 +6,7 @@ Use the AI agent you already have (an assistant that can read and write files an
 
 **[Try it online](https://aexss12378.github.io/tw-digital-bank-rates/)**: nothing to install, works on a phone. This demo shows the rates from the date at the top of the page and does not update itself.
 
-- **Ranking**: offers are split into "high rate lasts 3 months or more" and "high rate lasts under 3 months", so a high rate that lasts only a few days never tops the main list.
+- **Ranking**: offers are split into "offers of 3 months or more" and "offers under 3 months", so a high rate that lasts only a few days never tops the main list.
 - **Piggy bank**: drop in the accounts you have to see roughly how much you earn each month and which offers end soon.
 - **Rates you can actually get**: accounts you already have are calculated with existing-customer rates.
 
