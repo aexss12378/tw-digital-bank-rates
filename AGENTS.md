@@ -1,0 +1,43 @@
+# 台灣數位帳戶活存利率排名
+
+這是在使用者自己電腦上執行的工具：程式抓銀行官方網頁，AI agent 讀出優惠，程式核對引用原文，最後產生排名和存錢筒網頁。任何能讀寫檔案、執行指令的 agent 都能用。
+
+## 使用者想更新或查看利率時
+
+照 `.agents/skills/update-rates/SKILL.md` 的步驟做（你的工具不支援 skill 時，直接讀這個檔案）。簡單說：
+
+```bash
+uv sync                # 第一次才需要
+uv run rates prepare   # 抓網頁，列出要你讀的檔案
+# 你讀 data/pages/*.txt，寫 data/readings/*.json
+uv run rates finish    # 核對並產生網頁
+uv run rates open      # 打開網頁
+```
+
+## 修改程式時
+
+- 一律用 `uv run`，不要用 `python`、`python3`、`pip`、`pip3`。
+- 改完執行 `uv run pytest`、`uv run ruff check src tests`、`uv run ruff format src tests`。
+- 引用核對（`src/app/readers/reading.py`）是資料可信的關鍵，不要為了讓資料通過而放寬。
+
+### 資料怎麼流動
+
+| 步驟 | 程式 | 產出 |
+|---|---|---|
+| 抓網頁 | `commands/fetch.py`、`fetchers/http_fetcher.py` | `data/raw/` |
+| 列出要讀的 | `commands/agent_flow.py` | `data/pages/*.txt` |
+| agent 讀 | `.agents/skills/update-rates/SKILL.md` | `data/readings/*.json`（檔名帶網頁內容的指紋，網頁變了就要重讀） |
+| 核對、整理 | `readers/reading.py`、`commands/extract.py` | `data/exports/latest.json` |
+| 比較 | `diffing.py` | `data/exports/changes.json` |
+| 產生網頁 | `site/build_site.py`、`site/page.html.j2` | `docs/` |
+
+還沒有 agent 讀取結果時，Richart 會退回 `parsers/banks/` 裡的規則 parser；其他銀行沒有設定規則 parser。
+
+### 新增銀行
+
+1. 在 `config/banks.yaml` 加一筆：`bank_id`、`display_name`、`account_name`、`enabled`、`sources`。
+2. 每個 `sources` 填銀行**官方**網址：
+   - `must_contain`：正常網頁一定會有的字，用來發現網址換了內容或抓到攔截頁。
+   - `type: json`：網址是資料介面時使用，並用 `page_url` 填給人看的網址。
+3. 可以把官方圖示放在 `src/app/site/icons/{bank_id}.png`（或 `.svg`）。沒有圖示時，網頁會顯示名稱的第一個字。
+4. 照上面的流程更新一次，和官網對照結果。

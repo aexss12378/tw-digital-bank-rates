@@ -1,0 +1,87 @@
+banks:
+  # 每家銀行的官方來源；欄位說明見 AGENTS.md。
+  - bank_id: richart
+    display_name: 台新銀行
+    account_name: Richart
+    enabled: true
+    sources:
+      - url: "https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40"
+        type: html
+        official: true
+        priority: 1
+        parser_id: richart_discount
+    tags: ["digital", "high-interest"]
+    notes: "Richart 官方優惠頁（discount=40，若活動代碼變更需更新）"
+
+  - bank_id: dawho
+    display_name: 永豐銀行
+    account_name: DAWHO
+    enabled: true
+    sources:
+      - url: "https://dawho.tw/hot/2026h2offer/"
+        must_contain: "活儲"
+      - url: "https://dawho.tw/about/saving/"
+        must_contain: "活儲"
+    tags: ["digital", "high-interest"]
+    notes: "第一個來源是 2026 下半年公告，網址每半年會換；第二個是 2027 上半年利率"
+
+  - bank_id: obank
+    display_name: 王道銀行
+    account_name: O-Bank
+    enabled: true
+    sources:
+      - url: "https://www.o-bank.com/zh-tw/retail/event/event-compaign"
+        must_contain: "活儲"
+
+  - bank_id: bankee
+    display_name: 遠東商銀
+    account_name: Bankee
+    enabled: true
+    sources:
+      - url: "https://www.bankee.com.tw/deposit.html"
+        must_contain: "活存"
+      - url: "https://www.bankee.com.tw/event/26Pa/index.html"
+        must_contain: "活存"
+    notes: "第二個來源是新戶推薦活動，活動代碼會換"
+
+  - bank_id: ileo
+    display_name: 第一銀行
+    account_name: iLEO
+    enabled: true
+    sources:
+      - url: "https://webar.firstbank.com.tw/api/weba/v3/site/publish/ileolandingpage"
+        page_url: "https://www.ileolife.com/"
+        type: json
+        must_contain: "高利活存"
+
+  - bank_id: linebank
+    display_name: LINE Bank
+    account_name: LINE Bank
+    enabled: true
+    sources:
+      - url: "https://www.linebank.com.tw/deposit/pocket-account"
+        must_contain: "口袋帳戶"
+
+  - bank_id: rakuten
+    display_name: 樂天國際銀行
+    account_name: 樂天國際銀行
+    enabled: true
+    sources:
+      - url: "https://www.rakuten-bank.com.tw/graphql?query=%7B%20tdetail(id%3A%20790)%20%7B%20title%20path%20dremarks%20%7B%20title%20description%20%7D%20%7D%20%7D"
+        page_url: "https://www.rakuten-bank.com.tw/product/pay"
+        type: json
+        must_contain: "優惠活儲"
+    notes: "id 會換；用 { tdetails { id title path } } 查 path 是 product/pay 的那一筆"
+
+  - bank_id: nextbank
+    display_name: 將來銀行
+    account_name: 將來銀行
+    enabled: true
+    sources:
+      - url: "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1190"
+        must_contain: "16.8%"
+      - url: "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1273"
+        must_contain: "活期儲蓄存款"
+      - url: "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1274"
+        must_contain: "活期儲蓄存款"
+    notes: "活動編號每期會換"

@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+import json
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from shutil import copy2
+from zoneinfo import ZoneInfo
+
+from jinja2 import Environment, FileSystemLoader
+
+from app.models import (
+    ChangesPayload,
+    DashboardPayload,
+    NormalizedOffer,
+    OfferStatus,
+    RateTier,
+    sort_offers,
+)
+
+SITE_DIR = Path(__file__).parent
+# 各銀行官網的圖示，檔名就是 bank_id；沒有圖示的銀行改顯示帳戶名稱的第一個字。
+ICONS_DIR = SITE_DIR / "icons"
+
+
+def _calendar_name(offer_id: str) -> str:
+    return offer_id.replace(":", "-") + ".ics"
+
+
+def _calendar(offer: NormalizedOffer, bank_name: str, generated_at: datetime) -> str:
+    """到期日的全天行程，並在 7 天前的早上 9 點提醒。"""
+
+    def escape(text: str) -> str:
+        for char in "\\;,":
+            text = text.replace(char, "\\" + char)
+        return text.replace("\n", "\\n")
+
+    def fold(line: str) -> str:
+        # iCalendar 規定每行最多 75 bytes，續行以空白開頭。
+        parts, current = [], ""
+        for char in line:
+            if len((current + char).encode()) > 74:
+                parts.append(current)
+                current = ""
+            current += char
+        return "\r\n ".join([*parts, current])
+
+    end = offer.promo_end_date
+    assert end is not None
+    title = f"{bank_name} {offer.account_name} {offer.headline_rate:.2f}% 活存優惠到期"
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//tw-digital-account-rates//ZH",
+        "BEGIN:VEVENT",
+        f"UID:{_calendar_name(offer.offer_id)}@tw-digital-account-rates",
+        f"DTSTAMP:{generated_at.astimezone(ZoneInfo('UTC')):%Y%m%dT%H%M%SZ}",
+        f"DTSTART;VALUE=DATE:{end:%Y%m%d}",
+        f"DTEND;VALUE=DATE:{end + timedelta(days=1):%Y%m%d}",
+        f"SUMMARY:{escape(title)}",
+        f"DESCRIPTION:{escape('到期日可能變動，請以官網為準：' + offer.source_url)}",
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        f"DESCRIPTION:{escape(title)}",
+        "TRIGGER:-P6DT15H",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    return "\r\n".join(fold(line) for line in lines) + "\r\n"
+
+
+def _join_periods(offers: list[dict]) -> list[dict]:
+    """同一種客戶、同樣利率的前後兩期剛好接上時，合併成一個一直領到後一期的方案。
+
+    前一期有加入期限時不合併，否則會把來不及加入的條件當成現在能用的。
+    """
+    joined: list[dict] = []
+    for offer in sorted(offers, key=lambda o: o["start"] or ""):
+        for earlier in joined:
+            if (
+                earlier["end"]
+                and not earlier["join_by"]
+                and offer["start"]
+                and date.fromisoformat(offer["start"]) - date.fromisoformat(earlier["end"])
+                == timedelta(days=1)
+                and all(
+                    earlier[key] == offer[key]
+                    for key in ("audience", "tiers", "days", "restricted")
+                )
+            ):
+                earlier |= {key: offer[key] for key in ("end", "join_by", "calendar")}
+                earlier["review"] = earlier["review"] or offer["review"]
+                break
+        else:
+            joined.append(dict(offer))
+    return sorted(joined, key=lambda o: -max(tier["rate"] for tier in o["tiers"]))
+
+
+def _page_data(
+    offers: list[NormalizedOffer], bank_names: dict[str, str], icons: dict[str, str]
+) -> list[dict]:
+    """給網頁程式用的資料。排名、分區與是否到期由瀏覽器依當天日期計算（見 logic.js）。"""
+    banks: dict[str, dict] = {}
+    for offer in sort_offers(offers):
+        if offer.headline_rate is None:
+            continue
+        bank = banks.setdefault(
+            offer.bank_id,
+            {
+                "id": offer.bank_id,
+                "name": bank_names.get(offer.bank_id, offer.bank_id),
+                "account": offer.account_name,
+                "icon": icons.get(offer.bank_id),
+                "offers": [],
+            },
+        )
+        # 舊資料沒有分段，用單一利率和上限補成一段。
+        tiers = offer.tiers or [RateTier(rate=offer.headline_rate, up_to=offer.promo_cap_amount)]
+        start, end = offer.promo_start_date, offer.promo_end_date
+        bank["offers"].append(
+            {
+                "id": offer.offer_id,
+                "label": offer.offer_label,
+                "audience": offer.audience_type.value,
+                "tiers": [tier.model_dump() for tier in tiers],
+                "start": start.isoformat() if start else None,
+                "end": end.isoformat() if end else None,
+                "join_by": offer.join_by.isoformat() if offer.join_by else None,
+                "restricted": offer.restricted,
+                "days": offer.benefit_days,
+                "period": offer.benefit_period,
+                "rule": offer.eligibility,
+                "tasks": offer.task_summary.split("；") if offer.task_summary else [],
+                "review": offer.status == OfferStatus.manual_required,
+                "url": offer.source_url,
+                "calendar": f"calendar/{_calendar_name(offer.offer_id)}" if end else None,
+            }
+        )
+    for bank in banks.values():
+        bank["offers"] = _join_periods(bank["offers"])
+    return list(banks.values())
+
+
+def build_site(data_dir: Path, docs_dir: Path, bank_names: dict[str, str] | None = None) -> Path:
+    latest_path = data_dir / "latest.json"
+    changes_path = data_dir / "changes.json"
+    if not latest_path.exists():
+        raise FileNotFoundError(f"Missing {latest_path}")
+    dashboard = DashboardPayload.model_validate_json(latest_path.read_text(encoding="utf-8"))
+    names = bank_names or {}
+
+    docs_data_dir = docs_dir / "data"
+    docs_icons_dir = docs_dir / "icons"
+    docs_data_dir.mkdir(parents=True, exist_ok=True)
+    docs_icons_dir.mkdir(exist_ok=True)
+
+    icons: dict[str, str] = {}
+    for path in ICONS_DIR.iterdir():
+        if path.suffix in {".png", ".svg"}:
+            icons[path.stem] = path.name
+            copy2(path, docs_icons_dir / path.name)
+
+    env = Environment(
+        loader=FileSystemLoader(SITE_DIR),
+        autoescape=True,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    calendar_dir = docs_dir / "calendar"
+    calendar_dir.mkdir(exist_ok=True)
+    for offer in dashboard.offers:
+        if offer.promo_end_date and offer.headline_rate is not None:
+            text = _calendar(offer, names.get(offer.bank_id, offer.bank_id), dashboard.generated_at)
+            path = calendar_dir / _calendar_name(offer.offer_id)
+            path.write_text(text, encoding="utf-8", newline="")
+
+    page_data = _page_data(dashboard.offers, names, icons)
+    rated = {bank["id"] for bank in page_data}
+    missing = dict.fromkeys(o.bank_id for o in dashboard.offers if o.bank_id not in rated)
+    updated_at = dashboard.generated_at.astimezone(ZoneInfo("Asia/Taipei"))
+    index_path = docs_dir / "index.html"
+    index_path.write_text(
+        env.get_template("page.html.j2").render(
+            page_data=page_data,
+            missing_names=[names.get(bank_id, bank_id) for bank_id in missing],
+            updated_at=updated_at.strftime("%Y/%m/%d"),
+        ),
+        encoding="utf-8",
+    )
+
+    copy2(latest_path, docs_data_dir / "latest.json")
+    if changes_path.exists():
+        copy2(changes_path, docs_data_dir / "changes.json")
+    else:
+        empty = ChangesPayload(generated_at=dashboard.generated_at)
+        (docs_data_dir / "changes.json").write_text(
+            json.dumps(empty.model_dump(mode="json"), ensure_ascii=False), encoding="utf-8"
+        )
+    return index_path

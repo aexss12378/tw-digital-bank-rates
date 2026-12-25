@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>台灣數位帳戶活存利率排名</title>
+  <style>
+    :root {
+      --sun: #ffcb2e; --bg: #fff9e3; --surface: #fff; --ink: #241c05;
+      --muted: #665b3b; --line: #efe2b4; --money: #08753a; --warn: #9a3d00;
+      --fly: 550ms;
+    }
+    * { box-sizing: border-box; }
+    html { scrollbar-gutter: stable; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6;
+      font-family: system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+    h1, h2, h3, h4, p, ol, ul { margin: 0; }
+    h1, h2, h3 { text-wrap: balance; }
+    ol, ul { padding: 0; list-style: none; }
+    a { color: var(--money); text-underline-offset: 3px; }
+    button { color: inherit; font: inherit; cursor: pointer; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--money); outline-offset: 3px; }
+    .wrap { max-width: 920px; margin: 0 auto; padding-inline: 32px; }
+    .num { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .warn { color: var(--warn); }
+    .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    .hero { padding-block: 28px 48px; background: var(--sun); }
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: center; gap: 0 32px; }
+    h1 { font-size: clamp(2rem, 4.4vw, 2.8rem); line-height: 1.2; }
+    .lead { margin-top: 10px; font-size: 1.08rem; }
+    .sum { margin-top: 22px; }
+    .total { font-size: 3.2rem; font-weight: 700; line-height: 1.1; }
+    .total small { font-size: 1.1rem; }
+
+    .pig { display: block; width: 100%; height: auto; overflow: visible; }
+    .pig .skin { fill: #fff4d6; }
+    .pig .line { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .pig .ink { fill: var(--ink); }
+    .hint { opacity: 0; transition: opacity .3s; }
+    .empty .hint { opacity: 1; animation: drop 2.4s ease-in-out 3; }
+    @keyframes drop { 50% { transform: translateY(9px); } }
+    .layer { cursor: pointer; transition: transform .8s cubic-bezier(.3, .9, .4, 1); }
+    .flying .layer { transition-delay: var(--fly); }
+    .rippling .wave { animation: ripple 1.6s ease-out var(--fly) 2; }
+    @keyframes ripple { to { transform: translateX(-80px); } }
+
+    /* 一家銀行的硬幣：銀行圖示加上一圈顏色，卡片、撲滿裡的錢和明細都用同一枚。 */
+    .token {
+      flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 4px solid var(--color);
+      border-radius: 50%; outline: 1.5px solid var(--ink); outline-offset: -1px; background: #fff;
+      font-size: .85rem; font-weight: 700; line-height: 1;
+    }
+    .token img { width: 18px; height: 18px; object-fit: contain; }
+    .coin-fly { position: fixed; z-index: 5; top: 0; left: 0; pointer-events: none; }
+
+    main { display: grid; gap: 36px; padding-top: 28px; }
+    main > * { min-width: 0; }
+    .jars { margin-top: -60px; padding: 6px 22px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+    .jar + .jar { border-top: 1px solid var(--line); }
+    .jar summary { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 0; list-style: none; cursor: pointer; }
+    .jar summary::-webkit-details-marker { display: none; }
+    .jar summary:focus-visible { outline-offset: -3px; border-radius: 10px; }
+    .who { font-weight: 700; }
+    .days { margin-left: auto; font-size: .9rem; text-align: right; white-space: nowrap; }
+    .earn { min-width: 5.2em; font-weight: 700; color: var(--money); text-align: right; white-space: nowrap; }
+    .edit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 2px 0 16px 46px; font-size: .95rem; }
+    .edit input, .edit select {
+      min-height: 44px; max-width: 100%; border: 1px solid #a8975c; border-radius: 10px; background: #fff; color: var(--ink); font: inherit;
+    }
+    .edit input { padding: 0 8px; }
+    .edit input[type=number] { width: 5.4em; text-align: right; font-weight: 700; }
+    .edit select { padding: 0 6px; }
+    .note { padding-top: 10px; border-top: 1px solid var(--line); font-size: .92rem; }
+
+    .zone-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-bottom: 12px; }
+    .zone-head h2 { font-size: 1.35rem; line-height: 1.35; }
+    .ranking { display: grid; gap: 10px; }
+    .bank { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); transition: background .3s; }
+    .bank.in { background: #fff6d2; }
+    .main {
+      display: grid; align-items: center; gap: 0 16px; min-height: 76px; padding: 8px 14px 8px 18px;
+      grid-template: "place mark name rate gain coin" / 24px 42px minmax(0, 1fr) auto 150px 48px;
+    }
+    .place { grid-area: place; font-size: 1.4rem; font-weight: 700; text-align: center; }
+    .mark {
+      grid-area: mark; display: grid; place-items: center; width: 42px; height: 42px; padding: 4px;
+      border: 1px solid var(--line); border-radius: 11px; background: #fff; object-fit: contain; font-size: 1.1rem; font-weight: 700;
+    }
+    .name { grid-area: name; min-width: 0; }
+    .name h3 { font-size: 1.06rem; line-height: 1.35; }
+    .name p { font-size: .9rem; }
+    .open { padding: 0; border: 0; background: none; text-align: left; font-weight: 700; }
+    /* 整列都能點開，右邊的硬幣除外。 */
+    .open::before { content: ""; position: absolute; inset: 0 0 auto; height: 76px; border-radius: 16px; }
+    .open:focus-visible { outline: none; }
+    .open:focus-visible::before { outline: 3px solid var(--money); outline-offset: 2px; }
+    .open::after {
+      content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 9px; transform: rotate(45deg);
+      border: solid var(--muted); border-width: 0 2px 2px 0; transition: transform .2s;
+    }
+    .open[aria-expanded=true]::after { margin-bottom: -1px; transform: rotate(225deg); }
+    .view { display: contents; }
+    .rate { grid-area: rate; color: var(--money); font-size: 2rem; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+    .rate small { font-size: .85rem; font-weight: 600; }
+    .gain { grid-area: gain; text-align: right; }
+    .gain small { display: block; color: var(--muted); font-size: .85rem; }
+    .none { grid-column: rate / gain; color: var(--muted); text-align: right; }
+
+    .coin { grid-area: coin; position: relative; display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
+    .coin input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .coin svg { width: 36px; height: 36px; overflow: visible; }
+    .coin .drop { transition: transform .25s; }
+    .coin:hover .drop { transform: translateY(5px); }
+    .coin .token, .coin input:checked ~ svg { display: none; }
+    .coin input:checked ~ .token { display: grid; }
+    .coin input:focus-visible ~ * { outline: 3px solid var(--money); outline-offset: 3px; border-radius: 50%; }
+
+    .more { padding: 14px 20px 18px 58px; border-top: 1px solid var(--line); font-size: .94rem; }
+    .offer + .offer { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+    .offer h4 { margin-bottom: 4px; font-size: 1rem; }
+    .tiers { display: grid; grid-template-columns: max-content max-content; gap: 0 20px; margin: 4px 0; }
+    .tiers dt { color: var(--muted); }
+    .tiers dd { margin: 0; font-weight: 700; }
+    .offer ul { max-width: 70ch; margin: 6px 0; padding-left: 1.25em; list-style: disc; }
+    .button {
+      display: inline-grid; place-items: center; min-height: 44px; padding: 0 20px; margin-top: 14px;
+      border-radius: 11px; background: var(--money); color: #fff; font-weight: 600; text-decoration: none;
+    }
+    .show-all { display: block; min-height: 48px; margin: 8px auto 0; padding: 0 22px; border: 0; background: none; color: var(--money); font-weight: 600; }
+
+    footer { margin-block: 32px 56px; font-size: .9rem; }
+    summary { cursor: pointer; }
+    footer p { margin-top: 8px; }
+
+    @media (max-width: 700px) {
+      .wrap { padding-inline: 14px; }
+      .hero { padding-block: 20px 40px; }
+      .hero .wrap { grid-template-columns: minmax(0, 1fr) 176px; gap: 0 10px; }
+      .hero-text { display: contents; }
+      h1, .lead { grid-column: 1 / -1; }
+      h1 { font-size: 1.6rem; }
+      .lead { margin-top: 4px; font-size: .98rem; }
+      .sum { margin-top: 0; }
+      .total { font-size: 2.3rem; }
+      .pig { margin-top: 24px; }
+      main { gap: 28px; padding-top: 20px; }
+      .jars { margin-top: -46px; padding: 2px 14px 12px; }
+      .edit { padding-left: 0; }
+      .jar-rate { display: none; }
+      .main {
+        gap: 0 10px; padding: 8px 6px 8px 10px; align-content: center;
+        grid-template: "place mark name rate coin" auto "place mark name gain coin" auto / 18px 36px minmax(0, 1fr) auto 46px;
+      }
+      .place { font-size: 1.1rem; }
+      .mark { width: 36px; height: 36px; }
+      .bank-name, .name p:not(.warn) { display: none; }
+      .rate { font-size: 1.6rem; text-align: right; }
+      .gain { font-size: .88rem; }
+      .gain small { display: inline; font-size: inherit; }
+      .gain .cap { display: none; }
+      .none { grid-row: 1 / 3; grid-column: rate; font-size: .88rem; }
+      .coin { width: 46px; }
+      .more { padding: 12px 14px 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <h1>數位帳戶活存利率排名</h1>
+      <p class="lead">按硬幣，把你有的帳戶投進小豬</p>
+      <div class="sum">
+        <p>每月約領</p>
+        <p class="total num"><span id="total">0</span><small> 元</small></p>
+        <p class="num" id="deposited"></p>
+      </div>
+    </div>
+    <svg class="pig empty" id="pig" viewBox="0 0 320 236" role="img" aria-label="空的小豬撲滿">
+      <defs>
+        <clipPath id="belly"><path d="M40 128C40 76 88 42 152 42c70 0 118 34 118 86 0 50-48 82-118 82-64 0-112-32-112-82Z"/></clipPath>
+        <symbol id="gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffd95a" stroke="#8a5f00" stroke-width="1.6"/><path d="M12 6.5v11M14.8 9c-.6-1-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.600 5.800 4.500 0 1.400-1.300 2.200-3 2.200-1.400 0-2.500-.5-3.100-1.600" fill="none" stroke="#8a5f00" stroke-width="1.5" stroke-linecap="round"/></symbol>
+      </defs>
+      <path class="line" d="M42 120c-18 2-28-8-24-18 4-9 17-5 13 5-3 8-15 8-20 1"/>
+      <path class="skin" d="M84 186v30q0 8 8 8h16q8 0 8-8v-20ZM192 198v18q0 8 8 8h16q8 0 8-8v-32Z"/>
+      <path class="line" d="M84 186v30q0 8 8 8h16q8 0 8-8v-20ZM192 198v18q0 8 8 8h16q8 0 8-8v-32Z"/>
+      <path class="skin" d="M40 128C40 76 88 42 152 42c70 0 118 34 118 86 0 50-48 82-118 82-64 0-112-32-112-82Z"/>
+      <g clip-path="url(#belly)" id="layers"></g>
+      <path class="line" d="M40 128C40 76 88 42 152 42c70 0 118 34 118 86 0 50-48 82-118 82-64 0-112-32-112-82Z"/>
+      <path class="skin" d="M190 52c2-20 16-32 34-34 2 18 0 34-8 48Z"/>
+      <path class="line" d="M190 52c2-20 16-32 34-34 2 18 0 34-8 48"/>
+      <rect class="skin" x="254" y="104" width="36" height="46" rx="17"/>
+      <rect class="line" x="254" y="104" width="36" height="46" rx="17"/>
+      <circle class="ink" cx="267" cy="127" r="3.2"/><circle class="ink" cx="278" cy="127" r="3.2"/>
+      <circle cx="231" cy="101" r="9" fill="#fff"/><circle class="ink" cx="232" cy="101" r="5"/>
+      <path class="line" d="M236 158q10 6 20 0"/>
+      <g class="hint"><use href="#gold" x="132" y="-8" width="38" height="38"/></g>
+      <rect class="ink" id="slot" x="126" y="38" width="50" height="8" rx="4"/>
+    </svg>
+  </div>
+</header>
+
+<main class="wrap">
+  {% if page_data %}
+  <section class="jars" id="jars" aria-label="撲滿裡的帳戶" hidden>
+    <ul id="jar-list"></ul>
+    <p class="note num" id="next"></p>
+  </section>
+  <section id="long" aria-labelledby="long-title">
+    <div class="zone-head">
+      <h2 id="long-title">可以放 3 個月以上</h2>
+      <p class="muted">存 30 萬、放 3 個月能領多少</p>
+    </div>
+    <ol class="ranking"></ol>
+    <button class="show-all" type="button" hidden></button>
+  </section>
+  <section id="short" aria-labelledby="short-title" hidden>
+    <div class="zone-head">
+      <h2 id="short-title">3 個月內結束</h2>
+      <p class="muted">整段能領多少</p>
+    </div>
+    <ol class="ranking"></ol>
+    <button class="show-all" type="button" hidden></button>
+  </section>
+  <noscript>請開啟瀏覽器的 JavaScript 才能看到排名。</noscript>
+  <p class="spoken" id="said" role="status"></p>
+  {% else %}
+  <p class="jars">目前沒有可以排名的優惠。</p>
+  {% endif %}
+
+  <footer class="muted">
+    <p>{{ updated_at }} 更新・{{ page_data|length }} 家</p>
+    <details>
+      <summary>資料說明</summary>
+      <p>預設用新戶利率排名，投進小豬後改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
+      <p>沒有上限或上限超過 100 萬元的帳戶，小豬先以 30 萬元計算。小豬只存在這個瀏覽器，換手機會消失。</p>
+      {% if missing_names %}<p>{{ missing_names|join("、") }}暫時沒有利率資料。</p>{% endif %}
+      <p>本站與各銀行無關，商標屬於各銀行。</p>
+    </details>
+  </footer>
+</main>
+
+<script type="application/json" id="data">{{ page_data|tojson }}</script>
+<script>
+{% include "logic.js" %}
+
+{% include "page.js" %}
+</script>
+</body>
+</html>

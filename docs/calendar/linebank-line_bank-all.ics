@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:linebank-line_bank-all.ics@tw-digital-account-rates
+DTSTAMP:20261225T072247Z
+DTSTART;VALUE=DATE:20270630
+DTEND;VALUE=DATE:20270701
+SUMMARY:LINE Bank LINE Bank 1.50% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://www.lineb
+ ank.com.tw/deposit/pocket-account
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:LINE Bank LINE Bank 1.50% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR

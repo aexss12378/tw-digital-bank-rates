@@ -1,0 +1,17 @@
+timezone: Asia/Taipei
+ranking_mode: headline_rate
+review_threshold: 0.8
+
+github:
+  repo: owner/repo
+  create_issue_on_low_confidence: true
+
+notify:
+  line:
+    enabled: false
+    user_id: null
+
+user_preferences:
+  capital_range: 10-50萬
+  max_accounts: 2-3
+

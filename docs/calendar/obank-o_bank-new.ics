@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:obank-o_bank-new.ics@tw-digital-account-rates
+DTSTAMP:20261225T072247Z
+DTSTART;VALUE=DATE:20261230
+DTEND;VALUE=DATE:20261231
+SUMMARY:王道銀行 O-Bank 12.00% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://www.o-ban
+ k.com/zh-tw/retail/event/event-compaign
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:王道銀行 O-Bank 12.00% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR
