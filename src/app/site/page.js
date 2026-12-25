@@ -823,7 +823,7 @@ function envelope(amount) {
     svg("path", { d: "M9 94 40 72M91 94 60 72", stroke: "#efb51c", "stroke-width": 2, "stroke-linecap": "round" }));
 }
 const envelopes = new Map(), spares = new Map();
-// 平常只占一行，才不會把排名擠到下面；沒選過銀行時才列出全部的圖示。
+// 電腦上平常只有右下角的小計算機，按了才打開；沒選過銀行時才列出全部的圖示。
 let splitOpen = false, picking = !plan.banks.length;
 const addBank = el("button", "add-bank", el("span", "", "＋"), el("small"));
 addBank.type = "button";
@@ -859,8 +859,8 @@ function renderSplit() {
   const ids = [...plan.banks].sort((a, b) => (puts[b]?.amount ?? 0) - (puts[a]?.amount ?? 0));
   const earn = id => puts[id] ? monthly(puts[id].offer, puts[id].amount, TODAY) : 0;
   $("split").classList.toggle("unfolded", splitOpen);
-  $("split-body").hidden = !splitOpen;
-  $("split-show").textContent = plan.total ? "看每家該放多少" : "填總金額，看每家該放多少";
+  $("calc-open").setAttribute("aria-expanded", splitOpen);
+  $("calc-shows").textContent = plan.total ? number.format(Math.round(plan.total / 1e4)).slice(0, 6) : "0";
   if (!ids.length) picking = true;
   $("spares").hidden = !picking;
   addBank.classList.toggle("on", picking);
@@ -909,7 +909,6 @@ function renderSplit() {
   $("split-hint").textContent = ids.length ? "" : "點你有的銀行";
   $("split-earn").textContent = plan.total > 0 && ids.length ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
   $("split-left").textContent = plan.total > 0 && ids.length && left > 0 ? `還有 ${wan(left)}放這幾家都沒有優惠` : "";
-  if (document.activeElement !== $("split-total")) $("split-total").value = plan.total ? plan.total / 1e4 : "";
   const used = Object.keys(puts);
   const same = used.length === Object.keys(mine).length && used.every(id => mine[id] && jarOf(byId.get(id)).amount === puts[id].amount && mine[id].offer === puts[id].offer.id);
   $("split-apply").hidden = !used.length || same;
@@ -936,10 +935,10 @@ function applySplit() {
   offerUndo(`${jarOrder.length} 家放進小豬了`, () => {
     ({ mine, past } = JSON.parse(before));
     jarOrder = order;
-    changed($("split"));
+    changed($("long"));
     $("said").textContent = "已復原";
   });
-  changed($("split"));
+  changed($("long"));
   $("said").textContent = `${jarOrder.length} 家放進小豬了`;
 }
 
@@ -1327,31 +1326,49 @@ if (banks.length) {
   placeAgenda();
   roomy.addEventListener("change", placeAgenda);
   $("more-jars").addEventListener("click", showAllJars);
-  $("split-total").addEventListener("focus", () => { if (!splitOpen) { splitOpen = true; renderSplit(); } });
-  $("split-total").addEventListener("input", event => {
-    const value = event.target.valueAsNumber;
-    splitOpen = true;
-    plan.total = value > 0 ? Math.min(1e10, Math.round(value * 1e4)) : null;
+  const screen = $("split-total");
+  const show = text => {
+    screen.value = text;
+    // 太長時看得到最後打的字。
+    screen.scrollLeft = screen.scrollWidth;
+    plan.total = Math.round(sumWan(text) * 1e4) || null;
     save();
     renderSplit();
+  };
+  screen.value = plan.total ? plan.total / 1e4 : "";
+  $("calc").classList.toggle("typing", !plan.total);
+  screen.addEventListener("focus", () => $("calc").classList.add("typing"));
+  screen.addEventListener("click", () => $("calc").classList.add("typing"));
+  screen.addEventListener("input", () => show(screen.value.replaceAll("＋", "+").replace(/[^\d.+]/g, "")));
+  const equals = () => {
+    show(pressKey(screen.value, "="));
+    if (plan.total) $("calc").classList.remove("typing");
+  };
+  screen.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== "=") return;
+    event.preventDefault();
+    equals();
   });
-  $("split-total").addEventListener("keydown", event => { if (event.key === "Enter") event.target.blur(); });
+  $("keys").addEventListener("click", event => {
+    const { key } = event.target.dataset;
+    if (key === "=") equals();
+    else if (key) show(pressKey(screen.value, key));
+  });
+  const openCalc = open => {
+    splitOpen = open;
+    renderSplit();
+    (open ? screen : $("calc-open")).focus({ preventScroll: true });
+  };
+  $("calc-open").addEventListener("click", () => openCalc(!splitOpen));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && splitOpen && !phone.matches && $("split").contains(document.activeElement)) openCalc(false);
+  });
   $("split-apply").addEventListener("click", applySplit);
   document.addEventListener("click", event => {
     const to = event.target.closest("[data-go]");
     if (to) setTab(to.dataset.go);
   });
   for (const button of $("zones").children) button.addEventListener("click", () => setZone(button.dataset.zone));
-  $("split-show").addEventListener("click", () => {
-    if (!plan.total) return $("split-total").focus();
-    splitOpen = true;
-    renderSplit();
-  });
-  $("split-fold").addEventListener("click", () => {
-    splitOpen = false;
-    renderSplit();
-    $("split-show").focus({ preventScroll: true });
-  });
   $("agenda-back").addEventListener("click", () => turnAgenda(-1));
   $("agenda-next").addEventListener("click", () => turnAgenda(1));
   $("undo-button").addEventListener("click", () => {

@@ -760,3 +760,35 @@ def test_split_prefers_offers_without_tasks_and_keeps_the_one_in_use() -> None:
     })()"""
     )
     assert result == [["easy"], ["task"], ["task"], [0, 1, 3, 6]]
+
+
+def test_calculator_adds_up_money_and_ignores_keys_that_make_no_sense() -> None:
+    result = _run_logic(
+        """(() => {
+      const type = keys => keys.split(" ").reduce(pressKey, "");
+      return [type("8 0"), type("0 0 5"), type("3 0 + 5 0 . 5 ="), type("+ 1 . . 5"), type("1 2 ⌫"),
+        type("1 2 C"), type("="), type("3 + + 4"), type("1 00 00 00 00 00"),
+        sumWan("30+"), sumWan("9999999"), sumWan("0.1+0.2") * 1e4 | 0];
+    })()"""
+    )
+    assert result == [
+        *["80", "5", "80.5", "1.5", "1", "", "", "3+4", "100000000"],
+        *[30, 1000000, 3000],
+    ]
+
+
+def test_every_button_on_the_page_does_something() -> None:
+    page = (SITE_DIR / "page.html.j2").read_text(encoding="utf-8")
+    code = (SITE_DIR / "page.js").read_text(encoding="utf-8")
+    handled = {
+        'data-go="': "[data-go]",
+        'data-zone="': '$("zones").children) button.addEventListener',
+        'data-key="': '$("keys").addEventListener("click"',
+        'class="show-all" type': '.querySelector(".show-all").addEventListener',
+    }
+    for button in re.findall(r"<button\b[^>]*>", page):
+        name = re.search(r'\bid="([^"]+)"', button)
+        wired = f'$("{name[1]}").addEventListener("click"' if name else None
+        if wired is None:
+            wired = next(value for mark, value in handled.items() if mark in button)
+        assert wired in code, button

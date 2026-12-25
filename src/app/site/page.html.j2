@@ -213,7 +213,7 @@
       .tabs .news i::after { content: ""; position: absolute; top: 2px; right: 10px; width: 9px; height: 9px; border: 2px solid var(--surface); border-radius: 50%; background: #d8402f; box-sizing: content-box; }
       .undo { bottom: calc(88px + env(safe-area-inset-bottom)); }
       [data-tab=rank] :is(.sum, .piggy, .earners, #jars, #agenda, #split),
-      [data-tab=split] :is(.hero, #jars, #agenda, #long, #short, footer, #split-fold),
+      [data-tab=split] :is(.hero, #jars, #agenda, #long, #short, footer),
       [data-tab=mine] :is(.hero-text > :not(.sum, .earners), #split, #long, #short, footer) { display: none; }
       [data-tab=rank] .hero { padding-block: 18px 14px; }
       [data-tab=rank] .hero .wrap { display: block; }
@@ -231,29 +231,33 @@
     }
 
     /* 把一筆錢分到各家：有的銀行是裝鈔票的信封，沒有的是下面淡淡的圖示。 */
-    .split { padding: 16px 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+    .split { display: none; }
+    .calc { position: sticky; top: 0; padding: 12px; border-radius: 18px; background: #ff9d96; }
+    .screen { display: flex; align-items: baseline; gap: 4px; padding: 5px 11px; border-radius: 10px; background: #fffaf0; cursor: text; }
+    .screen span { display: none; }
+    .screen input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.7rem; line-height: 1.4; text-align: right; }
+    .screen input::placeholder { color: #cdbf92; }
+    .screen input:focus { outline: none; }
+    .screen:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--ink); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+    .keys button { min-height: 38px; padding: 0; border: 0; border-radius: 9px; background: #fff4ef; font-size: 1.1rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .keys button:hover { background: #fff; }
+    .keys button:active { translate: 0 2px; }
+    .keys [data-key="="] { background: var(--sun); }
+    .calc-open { position: fixed; z-index: 4; right: 16px; bottom: 20px; padding: 0; border: 0; background: none; transition: translate .15s; }
+    .calc-open svg { display: block; width: 62px; height: 73px; }
+    .calc-open:hover { translate: 0 -3px; }
     .split-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-    label.split-line { border-bottom: 2px dotted #c9b56c; cursor: text; }
-    .big { display: flex; align-items: baseline; gap: 6px; font-size: 2.4rem; line-height: 1.25; }
+    .big { display: flex; align-items: baseline; gap: 6px; font-size: 2.2rem; line-height: 1.25; }
     .big b { font-weight: 400; }
     .big small { font-size: 1.1rem; }
     .money { color: var(--money); }
-    .big input { width: 4em; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; appearance: textfield; }
-    .big input::-webkit-inner-spin-button { appearance: none; }
-    .big input::placeholder { color: #d9cfa9; }
-    .big input:focus { outline: none; }
-    label.split-line:has(input:focus-visible) { border-bottom: 2px solid var(--money); }
-    .split-line > span:first-child { white-space: nowrap; }
-    .split:not(.unfolded) .split-result, .split.unfolded #split-show { display: none; }
-    .split-why { min-height: 40px; padding: 0; border: 0; background: none; font-size: .92rem; text-decoration: underline dotted #cdbb7c; text-underline-offset: 4px; }
     .add-bank { display: grid; justify-items: center; gap: 6px; width: 74px; max-width: 100%; margin-top: 24px; padding: 0; border: 0; background: none; color: var(--muted); }
     .add-bank span { display: grid; place-items: center; width: 44px; height: 44px; border: 2px dashed #d9c680; border-radius: 12px; font-size: 1.3rem; }
     .add-bank small { font-size: .84rem; }
-    .split-result { padding-top: 8px; }
     .apply { width: 100%; min-height: 46px; margin-top: 12px; border: 0; border-radius: 14px; background: var(--sun); }
     .apply:hover { background: #ffc107; }
-    #split-body { margin-top: 18px; }
-    .envelopes { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 14px 8px; margin-bottom: 18px; }
+    .envelopes { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 14px 8px; margin: 18px 0; }
     .envelope { display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
     .envelope .put { font-size: 1.25rem; font-weight: 400; }
     .envelope .get { color: var(--money); font-size: .9rem; }
@@ -445,12 +449,23 @@
     .unsaved { position: fixed; z-index: 30; top: 12px; left: 50%; width: min(440px, calc(100% - 28px)); padding: 12px 16px; border-radius: 12px; background: #8c2f14; color: #fff; transform: translateX(-50%); }
 
     @media (min-width: 701px) {
-      .split.unfolded { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 0 36px; align-items: start; }
-      .split.unfolded #split-body { margin-top: 0; }
-      .split:not(.unfolded) .split-sum { display: flex; align-items: center; gap: 28px; }
+      body { padding-bottom: 60px; }
+      .split.unfolded {
+        position: fixed; z-index: 4; right: 16px; bottom: 106px; display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 0 24px;
+        width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 126px); padding: 18px; overflow-y: auto; overscroll-behavior: contain;
+        border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: 0 10px 36px rgb(90 66 0 / .28); animation: seen-in .15s ease-out;
+      }
     }
     @media (max-width: 700px) {
-      .split { padding: 12px 14px; }
+      .calc { position: static; }
+      .calc-open { display: none; }
+      [data-tab=split] .split { display: block; }
+      .split-result { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+      .screen span { display: block; margin-right: auto; }
+      .screen input { font-size: 2.1rem; }
+      /* 打完按「=」就收起按鍵，信封才看得到；再按一次螢幕就打開。 */
+      .calc:not(.typing) .keys { display: none; }
+      .keys button { min-height: 50px; font-size: 1.3rem; }
       .wrap { padding-inline: 14px; }
       .hero { padding-block: 20px 40px; }
       .hero .wrap { grid-template-columns: minmax(128px, 1fr) minmax(0, 206px); gap: 0 10px; }
@@ -512,7 +527,7 @@
     @media (min-width: 1000px) {
       .wrap { max-width: 1120px; }
       main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 32px 28px; }
-      main > .jars, main > .agenda, main > .split, main > footer, #long:has(+ #short[hidden]) { grid-column: 1 / -1; }
+      main > .jars, main > .agenda, main > footer, #long:has(+ #short[hidden]) { grid-column: 1 / -1; }
       .zone-head p { flex-basis: 100%; }
       #jar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 48px; position: relative; }
       /* 只有一家時不拉滿整頁，左右才不會離太遠。 */
@@ -608,20 +623,20 @@
     <div class="cells" id="agenda-days"></div>
   </section>
   <section class="split num" id="split" aria-label="把錢分到各家">
-    <div class="split-sum">
-      <label class="split-line"><span>我總共有</span><span class="big"><input id="split-total" type="number" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="我總共有幾萬元"><small>萬</small></span></label>
-      <button type="button" class="muted split-why" id="split-show"></button>
-      <div class="split-result">
-        <p class="split-line"><span>每月約領</span><span class="big money"><b id="split-earn">—</b><small>元</small></span></p>
-        <p class="muted" id="split-left"></p>
-        <button type="button" class="apply" id="split-apply" hidden>放進小豬</button>
+    <div class="calc" id="calc">
+      <label class="screen"><span>我總共有</span><input id="split-total" inputmode="none" autocomplete="off" placeholder="0" aria-label="我總共有幾萬元"><small>萬</small></label>
+      <div class="keys" id="keys">
+        {% for key in ["7", "8", "9", "⌫", "4", "5", "6", "C", "1", "2", "3", "+", "0", "00", ".", "="] %}<button type="button" data-key="{{ key }}"{% if key == "⌫" %} aria-label="刪掉一個字"{% elif key == "C" %} aria-label="全部清掉"{% endif %}>{{ key }}</button>{% endfor %}
+
       </div>
     </div>
-    <div id="split-body" hidden>
+    <div class="split-result">
+      <p class="split-line"><span>每月約領</span><span class="big money"><b id="split-earn">—</b><small>元</small></span></p>
+      <p class="muted" id="split-left"></p>
+      <button type="button" class="apply" id="split-apply" hidden>放進小豬</button>
       <ul class="envelopes" id="envelopes" hidden></ul>
       <p class="muted" id="split-hint"></p>
       <div class="spares" id="spares"></div>
-      <button type="button" class="muted split-why" id="split-fold">收起</button>
     </div>
   </section>
   <div class="zones" id="zones" role="group" aria-label="看哪一種排名">
@@ -674,9 +689,14 @@
   </footer>
 </main>
 {% if page_data %}
+<button type="button" class="calc-open" id="calc-open" title="算算每家該放多少" aria-label="算算每家該放多少" aria-controls="split" aria-expanded="false">
+  <svg viewBox="0 0 46 54" aria-hidden="true"><rect x="2" y="2" width="42" height="50" rx="9" fill="#ff9d96"/><rect x="8" y="8" width="30" height="12" rx="4" fill="#fffaf0"/><text id="calc-shows" x="34.500" y="17.700" text-anchor="end" font-size="9.500" fill="#241c05">0</text>
+    {% for y in [25, 33, 41] %}{% for x in [8, 19, 30] %}<rect x="{{ x }}" y="{{ y }}" width="8" height="5.500" rx="2" fill="{{ "#ffcb2e" if x == 30 and y == 41 else "#fff4ef" }}"/>{% endfor %}{% endfor %}
+  </svg>
+</button>
 <nav class="tabs" id="tabs" aria-label="分頁">
   <button type="button" data-go="rank"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11h5v9M9.500 20V5h5v15M15 20v-6h5v6M3 20h18"/></svg></i>排名</button>
-  <button type="button" data-go="split"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v13H3zM3.500 6.500 12 13l8.500-6.500"/></svg></i>分錢</button>
+  <button type="button" data-go="split"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 7.500h6M9 12.500h.01M12 12.500h.01M15 12.500h.01M9 16.500h.01M12 16.500h.01M15 16.500h.01"/></svg></i>分錢</button>
   <button type="button" data-go="mine"><i><svg viewBox="8 0 304 226" aria-hidden="true"><use href="#piglet"/></svg></i>我的</button>
 </nav>
 {% endif %}

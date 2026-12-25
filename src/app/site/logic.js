@@ -167,6 +167,21 @@ function splitMoney(total, choices, today) {
   }
   return { puts, left };
 }
+// 計算機螢幕上的字，單位是萬元：可以把幾筆錢加起來。
+const MOST_WAN = 1e6;
+const sumWan = text => Math.min(MOST_WAN, text.split("+").reduce((sum, part) => sum + (parseFloat(part) || 0), 0));
+// 按一個鍵之後，螢幕上變成什麼。
+function pressKey(text, key) {
+  if (key === "C") return "";
+  if (key === "⌫") return text.slice(0, -1);
+  if (key === "=") return sumWan(text) ? String(Math.round(sumWan(text) * 1e4) / 1e4) : "";
+  const last = text.split("+").at(-1);
+  if (key === "+") return last ? `${text}+` : text;
+  if (key === ".") return last.includes(".") ? text : `${text}${last ? "" : "0"}.`;
+  // 開頭的 0 沒有意義。
+  if (last === "" || last === "0") return /^0+$/.test(key) ? `${text.slice(0, text.length - last.length)}0` : text.slice(0, text.length - last.length) + key;
+  return last.length + key.length > 9 ? text : text + key;
+}
 // 信封裡露出幾張鈔票：一張 5 萬，最多 6 張。
 const noteCount = amount => amount > 0 ? Math.min(6, Math.max(1, Math.round(amount / 5e4))) : 0;
 
