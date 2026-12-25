@@ -124,7 +124,9 @@ function setPast(id, isPast) {
 const viewOf = bank => standing(bank.id, mine[bank.id], past, TODAY);
 // 銀行下架後移除之前存下的帳戶。
 for (const id of Object.keys(mine)) if (!byId.has(id)) delete mine[id];
-for (const key of ["banks", "fresh", "skip"]) plan[key] = plan[key].filter(id => byId.has(id));
+for (const key of ["banks", "fresh"]) plan[key] = plan[key].filter(id => byId.has(id));
+// 拿掉的只算這一次：重新打開或換金額就全部重新算，不然自己會忘記拿掉過。
+plan.skip = [];
 
 const savedOffer = bank => bank.offers.find(o => o.id === mine[bank.id].offer);
 function noteUntil(bank) {
@@ -911,7 +913,7 @@ function renderSplit() {
   }
   $("envelopes").hidden = !ids.length;
   $("spares").hidden = !unused.length;
-  $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : unused.length ? "拿掉的，按一下加回來" : ids.length ? "不想開的，按信封拿掉" : "";
+  $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : unused.length ? unused.some(id => plan.skip.includes(id)) ? "拿掉的，按一下加回來" : "舊戶分不到錢，按一下改回新戶" : ids.length ? "不想開的，按信封拿掉" : "";
   $("split-earn").textContent = plan.total > 0 ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
   $("split-homes").textContent = !ids.length ? "" : count ? `開 ${count} 家` : "不用開戶";
   $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}沒有優惠可以放` : "";
@@ -1342,7 +1344,9 @@ if (banks.length) {
     screen.value = text;
     // 太長時看得到最後打的字。
     screen.scrollLeft = screen.scrollWidth;
-    plan.total = Math.round(sumWan(text) * 1e4) || null;
+    const total = Math.round(sumWan(text) * 1e4) || null;
+    if (total !== plan.total) plan.skip = [];
+    plan.total = total;
     save();
     renderSplit();
   };
