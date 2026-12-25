@@ -10,6 +10,7 @@ const METALS = {
   copper: ["#d58b60", "#a2572d", "#f8dfd0"], mix: ["#d9c79a", "#a58f55", "#f3ead0"],
 };
 const LINES = { gold: Number(document.body.dataset.gold), silver: Number(document.body.dataset.silver) };
+goodRate = LINES.gold;
 // 放得下硬幣的範圍，以及豬背投幣孔的中心（都是小豬圖裡的座標）。
 const BELLY = { x: 130, y: 126, rx: 84, ry: 68 };
 const SLOT = { x: 130, y: 40 };
@@ -66,7 +67,7 @@ function jarOf(bank) {
   return {
     bank, o, usable, amount, cap,
     earn: usable ? monthly(o, amount, TODAY) : 0,
-    goal: cap && cap <= BIG_CAP ? cap : amount,
+    goal: o && stopAt(o)?.amount || amount,
     left: o ? daysRemaining(o, saved.start, TODAY) : null,
     metal: coinMetal(usable ? realRate(o, amount) : 0, LINES),
   };
@@ -199,7 +200,7 @@ function offerDetail(o, folded, nextRound) {
     : o.end ? `到 ${short(o.end)}` : "官網沒寫到期日";
   const [main, add] = rows();
   const [rest, addRest] = rows();
-  const stop = stopAt(o, LINES.gold);
+  const stop = stopAt(o);
   if (stop) addRest("利率", tierRows(o));
   else if (o.tiers.length > 1) add("利率", tierRows(o));
   else add("上限", capOf(o) ? wan(capOf(o)) : "官網沒寫上限");
@@ -564,6 +565,7 @@ function renderJars() {
     find(".earn").textContent = `${Math.round(earn) > 0 ? "+" : ""}${number.format(Math.round(earn))}`;
 
     const over = cap ? amount - cap : 0;
+    const advice = o && stopAt(o)?.amount;
     const next = nextStart(forView(bank, viewOf(bank)));
     find(".days").textContent = !o ? (next ? startText(next) : "沒有舊戶優惠")
       : !usable ? "已到期，該換了"
@@ -612,7 +614,9 @@ function renderJars() {
     if (!o?.days) find(".month").hidden = true;
     find(".start").textContent = started ? `${slash(started).slice(5)} 開始領` : "哪天開始領？";
     find(".amount").hidden = slide.hidden = !o;
-    find(".capacity").textContent = !cap ? "沒有上限" : over < 0 ? `還能存 ${wan(-over)}` : over > 0 ? `多了 ${wan(over)}` : "存滿了";
+    find(".capacity").textContent = over > 0 ? `超過上限 ${wan(over)}`
+      : !advice ? (cap ? `還能存 ${wan(-over)}` : "沒有上限")
+      : amount === advice ? "建議金額" : `建議 ${wan(advice)}`;
     find(".capacity").className = `capacity num ${over > 0 ? "warn" : "muted"}`;
     // 有天數限制的優惠，到期日依開始日而不同，用活動截止日提醒會誤導。
     const calendar = find(".calendar");

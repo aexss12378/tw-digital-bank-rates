@@ -451,7 +451,7 @@
   <section id="short" aria-labelledby="short-title" hidden>
     <div class="zone-head">
       <h2 id="short-title">高利率領不滿 3 個月</h2>
-      <p class="muted">金額是存滿、領到優惠結束的利息</p>
+      <p class="muted">金額是存建議的錢、領到優惠結束的利息</p>
     </div>
     <ol class="ranking"></ol>
     <button class="show-all" type="button" hidden></button>
@@ -472,7 +472,7 @@
     <details>
       <summary>資料說明</summary>
       <p>預設用新戶利率排名，投進小豬後改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
-      <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是優惠上限，裡面的高度是存了多少，整枚有顏色就是存滿。</p>
+      <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
       <p>泳圈裡是我們建議存的金額，不是銀行說的：存到利率還有 {{ coin_rates.gold }}% 的地方就停；都不到的，存到利率最高的那段。</p>
       <p>沒有上限或上限超過 100 萬元的帳戶，小豬先以 30 萬元計算。小豬只存在這個瀏覽器，換手機會消失。</p>
       {% if missing_names %}<p>{{ missing_names|join("、") }}暫時沒有利率資料。</p>{% endif %}

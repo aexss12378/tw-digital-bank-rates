@@ -3,6 +3,8 @@ const LONG_DAYS = 90;
 const EXAMPLE = 300000;
 const BIG_CAP = 1000000;
 const YEAR = 365;
+// 利率到這裡以上才值得繼續存；網頁會換成設定檔裡金幣的標準。
+let goodRate = 2;
 
 const dayNumber = iso => {
   const [year, month, day] = iso.split("-").map(Number);
@@ -33,11 +35,8 @@ const isJoinable = (o, today) => isOpen(o, today) && !o.restricted && !(o.join_b
 
 const topRate = o => Math.max(...o.tiers.map(t => t.rate));
 const capOf = o => o.tiers.at(-1).up_to;
-// 上限很大或沒有上限時，很少人會以存滿為目標，改用 30 萬元舉例。
-const usualAmount = o => {
-  const cap = capOf(o);
-  return cap && cap <= BIG_CAP ? cap : EXAMPLE;
-};
+// 投硬幣和試算都用建議存的金額；沒有建議時（沒有上限，或上限大到存不滿）用 30 萬元舉例。
+const usualAmount = o => stopAt(o)?.amount ?? EXAMPLE;
 
 // 分段累進：每一段利率只適用落在那一段裡的錢。
 function yearly(o, amount) {
@@ -174,7 +173,7 @@ const needsTask = o => (o.tasks ?? []).some(task => /推薦/.test(task) || !/開
 // 建議存到多少：停在最後一段達到 line 的地方；整個方案都不到，就停在利率最高的那段。
 // 沒有上限、越多越高，或上限大到一般人存不滿時，不建議金額，回傳 null。
 const TOO_BIG = 5e6;
-function stopAt(o, line) {
+function stopAt(o, line = goodRate) {
   const best = o.tiers.findIndex(t => t.rate === topRate(o));
   if (!o.tiers[best].up_to) return null;
   const last = Math.max(best, o.tiers.findLastIndex(t => t.rate >= line && t.up_to));

@@ -441,3 +441,18 @@ def test_suggested_amount_stops_where_the_rate_is_no_longer_worth_it() -> None:
     for tiers in ([(1.5, None)], [(0.8, 500000), (1.1, None)], [(1.5, 30000000)]):
         offer = {"tiers": [{"rate": rate, "up_to": up_to} for rate, up_to in tiers]}
         assert _run_logic(f"stopAt({json.dumps(offer)}, 2)") is None
+
+
+def test_default_amount_is_the_suggested_one() -> None:
+    amounts = _run_logic("""[
+      [{ rate: 12, up_to: 50000 }, { rate: 0.825, up_to: 499999 }, { rate: 1.125, up_to: null }],
+      [{ rate: 2.1, up_to: 500000 }, { rate: 1.5, up_to: 1000000 }],
+      [{ rate: 1.5, up_to: 30000000 }],
+      [{ rate: 1.5, up_to: null }],
+    ].map(tiers => usualAmount(offer({ tiers })))""")
+    assert amounts == [50000, 500000, 300000, 300000]
+    # 元大：只存 5 萬元，30 天領 493 元，和泳圈裡的金額一致。
+    total = _run_logic("""wholeTotal(offer({ days: 30, tiers: [
+      { rate: 12, up_to: 50000 }, { rate: 0.825, up_to: 499999 }, { rate: 1.125, up_to: null },
+    ] }), today)""")
+    assert total == pytest.approx(493.15, abs=0.01)
