@@ -792,8 +792,10 @@ def test_best_answer_opens_the_fewest_accounts_that_earn_almost_the_most() -> No
         """(() => {
       const choice = (id, rate, up_to, owned = false) => ({
         id, owned, offers: [{ id, audience: "all", tiers: [{ rate, up_to }] }] });
-      const go = (total, ...choices) => readyAnswers(splitPlans(total, choices, "2026-12-26"))
-        .map(x => [x.way, x.count, Object.keys(x.puts).sort().join()]);
+      const go = (total, ...choices) => {
+        const x = bestAnswer(splitPlans(total, choices, "2026-12-26"));
+        return x && [x.count, Object.keys(x.puts).sort().join()];
+      };
       const big = choice("big", 3, 1e6), good = choice("good", 10, 5e4);
       const tiny = choice("tiny", 10, 5e3), mine = choice("mine", 2, 1e6, true);
       return [go(3e5, big, good, tiny), go(3e5, big), go(3e5, big, tiny), go(3e5, big, mine),
@@ -801,13 +803,13 @@ def test_best_answer_opens_the_fewest_accounts_that_earn_almost_the_most() -> No
     })()"""
     )
     assert result == [
-        [["right", 2, "big,good"], ["most", 3, "big,good,tiny"]],
-        [["right", 1, "big"]],
-        # 多開一家只多一點點，剛剛好就停在 1 家。
-        [["right", 1, "big"], ["most", 2, "big,tiny"]],
+        [2, "big,good"],
+        [1, "big"],
+        # 多開一家只多一點點，就停在 1 家。
+        [1, "big"],
+        [1, "big"],
         # 已經有的帳戶不用再開。
-        [["right", 1, "big"]],
-        [["right", 0, "mine"]],
-        [],
-        [],
+        [0, "mine"],
+        None,
+        None,
     ]

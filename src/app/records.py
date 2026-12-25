@@ -14,13 +14,13 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 class Plan(BaseModel):
     """分錢用的：總共多少錢、不想開的、自己說已經有的，其中哪幾家還是新戶。"""
 
-    model_config = ConfigDict(extra="forbid")
+    # 舊版存過的欄位直接略過，紀錄才讀得回來。
+    model_config = ConfigDict(extra="ignore")
 
     total: int | None = None
     banks: list[str] = []
     fresh: list[str] = []
     skip: list[str] = []
-    way: str = "right"
 
 
 class Record(BaseModel):

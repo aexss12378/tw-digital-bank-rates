@@ -19,7 +19,6 @@ MINE = {
         "banks": ["yuanta"],
         "fresh": ["yuanta"],
         "skip": ["ubot"],
-        "way": "most",
     },
 }
 
@@ -136,3 +135,10 @@ def test_open_starts_the_program_and_reuses_it(home: Path, tmp_path: Path) -> No
         assert url and url == local_page.start(docs)
     finally:
         local_page._ask(local_page._read_state(), "POST", "stop")
+
+
+def test_record_from_an_older_version_can_still_be_read(tmp_path: Path) -> None:
+    store = RecordStore(tmp_path)
+    store.path.write_text('{"plan": {"total": 800000, "way": "most"}, "past": ["ubot"]}')
+    assert store.load().plan.total == 800000
+    assert store.load().past == ["ubot"]

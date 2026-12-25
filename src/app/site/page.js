@@ -55,8 +55,8 @@ function fromBrowser(key) {
 let mine = (inFile ? kept.accounts : fromBrowser("jars")) || {};
 // past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
 let past = (inFile ? kept.past : fromBrowser("past")) || [];
-// plan：分錢用的。total 是總共多少錢，way 是選了哪個答案，skip 是不想開的，banks 是自己說已經有的，其中 fresh 還是新戶。
-const plan = { total: null, banks: [], fresh: [], skip: [], way: "right",
+// plan：分錢用的。total 是總共多少錢，skip 是不想開的，banks 是自己說已經有的，其中 fresh 還是新戶。
+const plan = { total: null, banks: [], fresh: [], skip: [],
   ...(inFile ? kept.plan : fromBrowser("plan")) };
 let clearing = false;
 function save() {
@@ -791,16 +791,15 @@ function heldOffer(bank) {
   const fits = o && forView(bank, planView(bank.id)).includes(o);
   return fits && isUsable(o, saved.start, TODAY) ? o : null;
 }
-function answers() {
+function planned() {
   const choices = banks.filter(bank => !plan.skip.includes(bank.id)).map(bank => {
     const view = planView(bank.id), held = heldOffer(bank);
     const owned = Boolean(mine[bank.id]) || view === "existing";
     // 還沒有的帳戶，不建議要做任務才拿得到的。
     return { id: bank.id, owned, offers: splitChoices(bank, view, held, TODAY, owned) };
   });
-  return readyAnswers(splitPlans(plan.total ?? 0, choices, TODAY));
+  return bestAnswer(splitPlans(plan.total ?? 0, choices, TODAY)) ?? { puts: {}, left: plan.total ?? 0 };
 }
-const chosenWay = list => list.find(x => x.way === plan.way) ?? list.find(x => x.way === "right") ?? { puts: {}, left: plan.total ?? 0 };
 const TILTS = [[0, 0], [2.5, 4], [-3, -5], [3, 7], [-2, -8], [1, 2]];
 function envelope(amount) {
   const count = noteCount(amount);
@@ -862,8 +861,7 @@ function makeSpare(bank) {
   return button;
 }
 function renderSplit() {
-  const list = answers();
-  const { puts, left, way } = chosenWay(list);
+  const { puts, left, count } = planned();
   // 有要放錢的才有信封。
   const ids = Object.keys(puts).sort((a, b) => puts[b].amount - puts[a].amount);
   const earn = id => monthly(puts[id].offer, puts[id].amount, TODAY);
@@ -913,22 +911,15 @@ function renderSplit() {
   $("spares").hidden = !unused.length;
   $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : unused.length ? "沒用到的，按一下還原" : ids.length ? "不想開的，按信封拿掉" : "";
   $("split-earn").textContent = plan.total > 0 ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
-  // 平常只給一個答案；想領滿的人按這行小字，再按一次就換回來。
-  const [right, most] = list;
-  $("more-way").hidden = !most;
-  if (most) {
-    const homes = most.count - right.count, extra = number.format(Math.round(most.earn) - Math.round(right.earn));
-    $("more-way").textContent = way === "most" ? `少開 ${homes} 家，每月少 ${extra} 元` : `再多開 ${homes} 家，每月多 ${extra} 元`;
-  }
-  $("split-homes").textContent = !list.length ? "" : chosenWay(list).count ? `開 ${chosenWay(list).count} 家` : "不用開戶";
-  $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}${way === list.at(-1)?.way ? "放哪裡都沒有優惠" : "沒放"}` : "";
+  $("split-homes").textContent = !ids.length ? "" : count ? `開 ${count} 家` : "不用開戶";
+  $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}沒有優惠可以放` : "";
   const used = Object.keys(puts);
   const same = used.length === Object.keys(mine).length && used.every(id => mine[id] && jarOf(byId.get(id)).amount === puts[id].amount && mine[id].offer === puts[id].offer.id);
   $("split-apply").hidden = !used.length || same;
 }
 // 照信封的分法換掉小豬裡的帳戶。
 function applySplit() {
-  const { puts } = chosenWay(answers());
+  const { puts } = planned();
   const before = JSON.stringify({ mine, past });
   const order = jarOrder;
   const next = {};
@@ -1380,11 +1371,6 @@ if (banks.length) {
     if (!key) return;
     show(pressKey(done && /[\d.]/.test(key) ? "" : screen.value, key));
     done = false;
-  });
-  $("more-way").addEventListener("click", () => {
-    plan.way = plan.way === "most" ? "right" : "most";
-    save();
-    renderSplit();
   });
   const openCalc = open => {
     splitOpen = open;

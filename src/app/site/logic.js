@@ -191,14 +191,12 @@ function splitPlans(total, choices, today) {
   // 多開卻沒有多領到 1 元的不列。
   return list.filter((x, i) => !i || x.earn - Math.max(...list.slice(0, i).map(y => y.earn)) >= 1);
 }
-// 最好的答案：用最少的家數領到差不多最多的利息，再多開一家也多不到一成就停。還能領更多時，附上領最多的分法。
+// 最好的答案：用最少的家數領到差不多最多的利息，再多開一家也多不到一成就停。
 const WORTH = .1;
-function readyAnswers(plans) {
-  if (!plans.length) return [];
+function bestAnswer(plans) {
   let at = 0;
   while (plans[at + 1] && plans[at + 1].earn >= plans[at].earn * (1 + WORTH)) at++;
-  const last = plans.length - 1;
-  return [{ way: "right", ...plans[at] }, at < last && { way: "most", ...plans[last] }].filter(Boolean);
+  return plans[at] ?? null;
 }
 // 計算機螢幕上的字，單位是萬元：可以把幾筆錢加起來。
 const MOST_WAN = 1e6;
