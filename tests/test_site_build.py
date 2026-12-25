@@ -480,6 +480,31 @@ def test_ranking_compares_interest_per_dollar_not_the_total() -> None:
     assert short == ["month_small", "month_large", "eight_days"]
 
 
+def test_suggested_amount_is_never_below_what_the_bank_requires() -> None:
+    result = _run_logic("""(() => {
+      const tiers = [{ rate: 4, up_to: 100000 }, { rate: 1, up_to: null }];
+      const strict = offer({ tiers, need: 400000 });
+      const unknown = offer({ tiers: tiers.slice(0, 1), need: 400000 });
+      const bank = (id, item) => ({ id, offers: [item] });
+      const banks = [bank("strict", strict), bank("easy", flat(2, 100000))];
+      return {
+        amounts: [strict, unknown, offer({ tiers })].map(usualAmount),
+        parts: stopAt(strict).parts.map(part => [part.to, part.rate]),
+        unknown: stopAt(unknown).parts.at(-1).rate,
+        // 放到 40 萬：10 萬領 4%，30 萬領 1%。只放 10 萬就全部只有 1%。
+        yearly: [yearly(strict, 400000), yearly(strict, 100000), yearly(unknown, 100000)],
+        order: rank(banks, () => "new", today).long.map(row => row.bank.id),
+      };
+    })()""")
+    assert result == {
+        "amounts": [400000, 400000, 100000],
+        "parts": [[100000, 4], [400000, 1]],
+        "unknown": None,
+        "yearly": [7000, 1000, 0],
+        "order": ["easy", "strict"],
+    }
+
+
 def test_same_interest_ranks_offers_without_tasks_first() -> None:
     order = _run_logic("""(() => {
       const bank = (id, ...offers) => ({ id, offers });

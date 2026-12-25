@@ -143,6 +143,7 @@ def _page_data(
                 "restricted": offer.restricted,
                 "days": offer.benefit_days,
                 "period": offer.benefit_period,
+                "need": offer.min_balance,
                 "rule": offer.eligibility,
                 "tasks": offer.task_summary.split("；") if offer.task_summary else [],
                 "review": offer.status == OfferStatus.manual_required,

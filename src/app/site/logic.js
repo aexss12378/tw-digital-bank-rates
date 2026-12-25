@@ -36,10 +36,12 @@ const isJoinable = (o, today) => isOpen(o, today) && !o.restricted && !(o.join_b
 const topRate = o => Math.max(...o.tiers.map(t => t.rate));
 const capOf = o => o.tiers.at(-1).up_to;
 // 投硬幣和試算都用建議存的金額；沒有建議時（沒有上限，或上限大到存不滿）用 30 萬元舉例。
-const usualAmount = o => stopAt(o)?.amount ?? EXAMPLE;
+const usualAmount = o => stopAt(o)?.amount ?? Math.max(EXAMPLE, o.need ?? 0);
 
 // 分段累進：每一段利率只適用落在那一段裡的錢。
+// need 是銀行要求至少放多少錢；沒放到就拿不到優惠，只算沒有上限的那段（牌告利率）。
 function yearly(o, amount) {
+  if (o.need && amount < o.need) return capOf(o) ? 0 : amount * o.tiers.at(-1).rate / 100;
   let from = 0, sum = 0;
   for (const { rate, up_to } of o.tiers) {
     sum += Math.max(0, Math.min(amount, up_to ?? Infinity) - from) * rate / 100;
@@ -188,6 +190,11 @@ function stopAt(o, line = goodRate) {
     from: i ? whole(o.tiers[i - 1].up_to) : 0, to: whole(t.up_to), rate: t.rate,
     tone: i === best ? "best" : t.rate >= line ? "good" : "low",
   }));
+  // 銀行要求放更多錢才給優惠時，建議金額不能比它少；多放的錢照後面幾段的利率算，沒寫利率就是 null。
+  for (let i = last + 1; parts.at(-1).to < (o.need ?? 0); i++) {
+    const t = o.tiers[i];
+    parts.push({ from: parts.at(-1).to, to: Math.min(o.need, t?.up_to ? whole(t.up_to) : o.need), rate: t?.rate ?? null, tone: "low" });
+  }
   const amount = parts.at(-1).to;
   return amount > TOO_BIG ? null : { amount, parts };
 }
@@ -211,7 +218,7 @@ function mainRule(o) {
 }
 
 // 銀行常把同一個優惠分期辦。later 還沒開始，而且利率、上限、對象、可領多久、要做的事都和 now 一樣，才算下一期。
-const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.tasks ?? []]);
+const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.need ?? null, o.tasks ?? []]);
 const isNextRound = (later, now, today) => isFuture(later, today) && isOpen(now, today) && sameTerms(later) === sameTerms(now);
 
 // 清單順序：已到期、存超過、快到期的在前，再依每月領多少。

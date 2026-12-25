@@ -50,7 +50,7 @@ uv run rates open      # 打開網頁
    - `must_contain`：正常網頁一定會有的字，用來發現網址換了內容或抓到攔截頁。
    - `type: pdf`：網址是 PDF 時使用，`page_url` 填放附件的網頁。
    - `type: browser`：程式讀不到、要用真正的瀏覽器打開時使用。文字存在 `data/browser/`，超過一天要重存。
-   - `posted_rate`：官網只寫「牌告利率加碼多少」時使用，會從中央銀行的[公開資料](https://data.gov.tw/dataset/9464)補上目前的牌告利率。
+   - `posted_rate`：官網只寫「牌告利率加碼多少」時使用，或要多放錢才給優惠、多放的部分照牌告利率計息時使用，會從中央銀行的[公開資料](https://data.gov.tw/dataset/9464)補上目前的牌告利率。
    - `type: json`：網址是資料介面時使用，並用 `page_url` 填給人看的網址。
 3. 可以把官方圖示放在 `src/app/site/icons/{bank_id}.png`（或 `.svg`）。沒有圖示時，網頁會顯示名稱的第一個字。
 4. 照上面的流程更新一次，和官網對照結果。

@@ -168,10 +168,10 @@ function stopPicture({ amount, parts }) {
   unit.textContent = whole ? "萬" : "元";
   figure.append(unit);
   // 只有一種利率時，卡片右上角已經寫了。
-  const rates = parts.length < 2 ? [] : parts.flatMap(({ rate, tone }, i) => [
+  const rates = parts.length < 2 ? [] : parts.filter(part => part.rate !== null).flatMap(({ rate, tone }, i) => [
     svg("circle", { class: `dot ${tone}`, cx: 146, cy: 24 + i * 21, r: 5.5 }),
     word({ x: 157, y: 29 + i * 21, "font-size": 15 }, `${percent(rate)}%`)]);
-  const range = ({ from, to, rate }) => `${from ? `${wan(from)}到 ${wan(to)}` : `前 ${wan(to)}`} ${percent(rate)}%`;
+  const range = ({ from, to, rate }) => `${from ? `${wan(from)}到 ${wan(to)}` : `前 ${wan(to)}`} ${rate === null ? "牌告利率" : `${percent(rate)}%`}`;
   return svg("svg", { class: "stop num", viewBox: "0 0 300 134", role: "img", "aria-label": `建議存 ${wan(amount)}：${parts.map(range).join("，")}` },
     svg("path", { class: "far", d: "M0 100C50 94 90 94 150 100S250 106 300 100V134H0Z" }),
     svg("path", { class: "rope", d: "M121 82Q158 108 203 92" }),
@@ -576,9 +576,10 @@ function renderJars() {
     const next = nextStart(forView(bank, viewOf(bank)));
     find(".days").textContent = !o ? (next ? startText(next) : "沒有舊戶優惠")
       : !usable ? "已到期，該換了"
+      : o.need > amount ? `要存到 ${wan(o.need)}`
       : over > 0 ? `多存了 ${wan(over)}`
       : left === null ? (o.days ? `可領 ${o.days} 天` : "") : left === 0 ? "今天到期" : `剩 ${left} 天`;
-    const warn = (!usable && !(!o && next)) || over > 0 || (left !== null && left <= WARN_DAYS);
+    const warn = (!usable && !(!o && next)) || over > 0 || o?.need > amount || (left !== null && left <= WARN_DAYS);
     find(".days").className = `days num ${warn ? "warn" : "muted"}`;
 
     const input = find("input[type=number]");

@@ -53,6 +53,7 @@ def candidate_to_offer(
         eligibility=candidate.eligibility,
         benefit_period=candidate.benefit_period,
         benefit_days=candidate.benefit_days,
+        min_balance=candidate.min_balance,
         task_summary=candidate.task_summary,
         notes=candidate.notes,
         source_url=source_url,

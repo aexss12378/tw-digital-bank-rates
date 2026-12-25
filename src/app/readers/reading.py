@@ -40,6 +40,9 @@ class ReadOffer(BaseModel):
     eligibility: str | None
     eligibility_quote: str | None
     tasks: list[str]
+    # 帳戶裡至少要放多少錢才拿得到這個利率。舊的讀取結果沒有這兩欄。
+    min_balance_twd: int | None = Field(default=None, gt=0)
+    min_balance_quote: str | None = None
 
 
 class Reading(BaseModel):
@@ -166,6 +169,13 @@ def find_problems(offer: ReadOffer, page_text: str) -> list[str]:
             problems.append("適用資格的引用不在網頁中")
         elif not _dates_in(offer.eligibility) <= _dates_in(quote):
             problems.append("適用資格與引用的日期不同")
+
+    if offer.min_balance_twd is not None:
+        quote = offer.min_balance_quote or ""
+        if not in_page([quote]):
+            problems.append("餘額門檻的引用不在網頁中")
+        elif offer.min_balance_twd not in _amounts_in(quote):
+            problems.append(f"餘額門檻 {offer.min_balance_twd} 元沒有出現在引用裡")
     return problems
 
 
@@ -189,6 +199,7 @@ def to_parsed_fields(reading: Reading, page_text: str) -> list[ParsedFields]:
                 eligibility=offer.eligibility,
                 benefit_period=offer.benefit_period,
                 benefit_days=offer.benefit_days,
+                min_balance=offer.min_balance_twd,
                 task_summary="；".join(offer.tasks) or None,
                 notes="；".join(problems) or "由 AI agent 讀取，引用原文已由程式核對",
                 confidence=UNVERIFIED_CONFIDENCE if problems else VERIFIED_CONFIDENCE,

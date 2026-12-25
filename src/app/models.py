@@ -64,6 +64,8 @@ class RawOfferCandidate(BaseModel):
     eligibility: str | None = None
     benefit_period: str | None = None
     benefit_days: int | None = None
+    # 帳戶裡至少要放多少錢才拿得到這個利率。
+    min_balance: int | None = None
     task_summary: str | None = None
     notes: str | None = None
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
@@ -94,6 +96,8 @@ class NormalizedOffer(BaseModel):
     eligibility: str | None = None
     benefit_period: str | None = None
     benefit_days: int | None = None
+    # 帳戶裡至少要放多少錢才拿得到這個利率。
+    min_balance: int | None = None
     task_summary: str | None = None
     notes: str | None = None
     source_url: str

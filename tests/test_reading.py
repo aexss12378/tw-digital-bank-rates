@@ -192,3 +192,12 @@ def test_finish_fails_until_every_quote_is_verified(tmp_path: Path) -> None:
     _write_reading(tmp_path, 0, html, [make_offer()])
     assert cmd_finish(args) == 0
     assert (tmp_path / "docs" / "index.html").exists()
+
+
+def test_minimum_balance_must_match_its_quote() -> None:
+    page = PAGE + "台幣活期平均餘額 40萬"
+    good = make_offer(min_balance_twd=400000, min_balance_quote="平均餘額 40萬")
+    assert find_problems(good, page) == []
+    assert to_parsed_fields(Reading(offers=[good]), page)[0].min_balance == 400000
+    for quote in ("平均餘額 50萬", "台幣活期平均餘額", None):
+        assert find_problems(make_offer(min_balance_twd=400000, min_balance_quote=quote), page)

@@ -152,6 +152,7 @@ banks:
     sources:
       - url: "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359"
         must_contain: "e財寶數位存款優惠活動"
+        posted_rate: {bank: 彰化商業銀行, kind: 活期儲蓄存款}
     notes: "每年的公告編號會換"
 
   - bank_id: bop
@@ -202,6 +203,7 @@ banks:
         page_url: "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new"
         type: pdf
         must_contain: "優惠利率"
+        posted_rate: {bank: 華南商業銀行, kind: 活期儲蓄存款}
     notes: "PDF 每年會換，從 page_url 的附件找"
 
   - bank_id: tcbbank
