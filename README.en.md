@@ -4,7 +4,7 @@
 
 Use the AI agent you already have (an assistant that can read and write files and run commands, such as Claude Code, Codex, OpenCode or Gemini CLI) to collect savings offers from Taiwan's digital banks and see which one pays the most. Everything runs on your own computer.
 
-- **Ranking**: offers are split into "good for 3 months or more" and "ends within 3 months", so a high rate that lasts only a few days never tops the main list.
+- **Ranking**: offers are split into "high rate lasts 3 months or more" and "high rate lasts under 3 months", so a high rate that lasts only a few days never tops the main list.
 - **Piggy bank**: drop in the accounts you have to see roughly how much you earn each month and which offers end soon.
 - **Rates you can actually get**: accounts you already have are calculated with existing-customer rates.
 
