@@ -787,7 +787,7 @@ def test_every_button_on_the_page_does_something() -> None:
         assert wired in code, button
 
 
-def test_ready_answers_go_from_least_effort_to_most_interest() -> None:
+def test_best_answer_opens_the_fewest_accounts_that_earn_almost_the_most() -> None:
     result = _run_logic(
         """(() => {
       const choice = (id, rate, up_to, owned = false) => ({
@@ -801,12 +801,12 @@ def test_ready_answers_go_from_least_effort_to_most_interest() -> None:
     })()"""
     )
     assert result == [
-        [["least", 1, "big"], ["right", 2, "big,good"], ["most", 3, "big,good,tiny"]],
+        [["right", 2, "big,good"], ["most", 3, "big,good,tiny"]],
         [["right", 1, "big"]],
         # 多開一家只多一點點，剛剛好就停在 1 家。
         [["right", 1, "big"], ["most", 2, "big,tiny"]],
         # 已經有的帳戶不用再開。
-        [["least", 0, "mine"], ["right", 1, "big"]],
+        [["right", 1, "big"]],
         [["right", 0, "mine"]],
         [],
         [],

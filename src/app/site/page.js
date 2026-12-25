@@ -791,7 +791,6 @@ function heldOffer(bank) {
   const fits = o && forView(bank, planView(bank.id)).includes(o);
   return fits && isUsable(o, saved.start, TODAY) ? o : null;
 }
-const WAYS = { least: "最省事", right: "剛剛好", most: "領最多" };
 function answers() {
   const choices = banks.filter(bank => !plan.skip.includes(bank.id)).map(bank => {
     const view = planView(bank.id), held = heldOffer(bank);
@@ -848,18 +847,26 @@ function makeEnvelope(bank) {
     if (old) plan.banks.push(bank.id);
     save();
     renderSplit();
-    envelopes.get(bank.id)?.querySelector(".who-am-i").focus({ preventScroll: true });
+    (envelopes.get(bank.id)?.querySelector(".who-am-i") ?? spares.get(bank.id))?.focus({ preventScroll: true });
   });
   return el("li", "envelope num", seal, el("span", "whose", bank.account), el("b", "put"), el("span", "get"),
     el("p", "tail", who, el("span", "lasts"), el("span", "chore", "任務")));
 }
+function makeSpare(bank) {
+  const button = el("button", "spare", token(bank), el("small", "", bank.account));
+  button.type = "button";
+  button.addEventListener("click", () => {
+    if (!plan.skip.includes(bank.id)) plan.banks = plan.banks.filter(id => id !== bank.id);
+    setSkipped(bank, false);
+  });
+  return button;
+}
 function renderSplit() {
   const list = answers();
   const { puts, left, way } = chosenWay(list);
-  // 自己改成舊戶的，沒分到錢也留著，才改得回來。
-  const ids = plan.total ? banks.map(bank => bank.id).filter(id => puts[id] || plan.banks.includes(id) && !plan.skip.includes(id) && viewOf(byId.get(id)) === "new") : [];
-  ids.sort((a, b) => (puts[b]?.amount ?? 0) - (puts[a]?.amount ?? 0));
-  const earn = id => puts[id] ? monthly(puts[id].offer, puts[id].amount, TODAY) : 0;
+  // 有要放錢的才有信封。
+  const ids = Object.keys(puts).sort((a, b) => puts[b].amount - puts[a].amount);
+  const earn = id => monthly(puts[id].offer, puts[id].amount, TODAY);
   $("split").classList.toggle("unfolded", splitOpen);
   $("calc-open").setAttribute("aria-expanded", splitOpen);
   $("calc-shows").textContent = plan.total ? number.format(Math.round(plan.total / 1e4)).slice(0, 6) : "0";
@@ -869,22 +876,21 @@ function renderSplit() {
     if (!envelopes.has(id)) envelopes.set(id, makeEnvelope(bank));
     const node = envelopes.get(id);
     if ($("envelopes").children[i] !== node) $("envelopes").insertBefore(node, $("envelopes").children[i] ?? null);
-    const amount = puts[id]?.amount ?? 0;
+    const { offer, amount } = puts[id];
     // 張數沒變就不重畫，鈔票才不會一直重新滑進來。
     const count = String(noteCount(amount));
     if (node.dataset.notes !== count) {
       node.dataset.notes = count;
       node.querySelector(".drawing").replaceChildren(envelope(amount));
     }
-    const text = amount ? wan(amount).replace(" 萬元", "萬").replace(" 元", "元") : "不用放";
-    node.classList.toggle("none", !amount);
+    const text = wan(amount).replace(" 萬元", "萬").replace(" 元", "元");
     node.querySelector(".put").textContent = text;
-    node.querySelector(".get").textContent = amount ? `+${number.format(Math.round(earn(id)))}` : "";
+    node.querySelector(".get").textContent = `+${number.format(Math.round(earn(id)))}`;
     node.querySelector(".seal").setAttribute("aria-label", `${bank.account} ${text}，按一下不要這一家`);
-    node.querySelector(".chore").hidden = !(amount && needsTask(puts[id].offer));
+    node.querySelector(".chore").hidden = !needsTask(offer);
     // 不到 3 個月的寫出能領幾天，到時候要換地方放。
     const held = heldOffer(bank);
-    const days = amount ? (held && mine[id].start ? daysRemaining(held, mine[id].start, TODAY) : lengthOf(puts[id].offer, TODAY)) : Infinity;
+    const days = held && mine[id].start ? daysRemaining(held, mine[id].start, TODAY) : lengthOf(offer, TODAY);
     node.querySelector(".lasts").textContent = days < LONG_DAYS ? `${days} 天` : "";
     const who = node.querySelector(".who-am-i");
     const view = planView(id);
@@ -893,31 +899,28 @@ function renderSplit() {
     who.textContent = AUDIENCE[view];
     who.setAttribute("aria-label", `${bank.account} 現在當${AUDIENCE[view]}算，改成${AUDIENCE[view === "new" ? "existing" : "new"]}`);
   });
-  for (const [id, node] of spares) if (!plan.skip.includes(id)) { node.remove(); spares.delete(id); }
-  for (const id of plan.skip) {
-    if (spares.has(id)) continue;
-    const bank = byId.get(id);
-    const button = el("button", "spare", token(bank), el("small", "", bank.account));
-    button.type = "button";
-    button.setAttribute("aria-label", `把 ${bank.account} 加回來`);
-    button.addEventListener("click", () => setSkipped(bank, false));
-    spares.set(id, button);
+  // 拿掉的，和改成舊戶後沒分到錢的，縮成小圖示，按一下就還原。
+  const unused = plan.total ? [...plan.skip, ...plan.banks.filter(id => !puts[id] && !plan.skip.includes(id) && planView(id) === "existing" && viewOf(byId.get(id)) === "new")] : [];
+  for (const [id, node] of spares) if (!unused.includes(id)) { node.remove(); spares.delete(id); }
+  for (const id of unused) {
+    if (!spares.has(id)) spares.set(id, makeSpare(byId.get(id)));
+    const button = spares.get(id);
+    const skipped = plan.skip.includes(id);
+    button.setAttribute("aria-label", skipped ? `把 ${byId.get(id).account} 加回來` : `${byId.get(id).account} 現在當舊戶算，改成新戶`);
     $("spares").append(button);
   }
   $("envelopes").hidden = !ids.length;
-  $("spares").hidden = !plan.skip.length;
-  $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : plan.skip.length ? "不要的，按一下加回來" : ids.length ? "不想開的，按信封拿掉" : "";
+  $("spares").hidden = !unused.length;
+  $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : unused.length ? "沒用到的，按一下還原" : ids.length ? "不想開的，按信封拿掉" : "";
   $("split-earn").textContent = plan.total > 0 ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
-  // 只有一個答案時沒得選，直接寫每月領多少。
-  $("ways").hidden = list.length < 2;
-  $("only-way").hidden = list.length > 1;
-  $("ways-list").replaceChildren(...list.map(x => {
-    const button = el("button", "", WAYS[x.way], el("b", "", number.format(Math.round(x.earn))), el("small", "", x.count ? `開 ${x.count} 家` : "不用開戶"));
-    button.type = "button";
-    button.dataset.way = x.way;
-    button.setAttribute("aria-pressed", x.way === way);
-    return button;
-  }));
+  // 平常只給一個答案；想領滿的人按這行小字，再按一次就換回來。
+  const [right, most] = list;
+  $("more-way").hidden = !most;
+  if (most) {
+    const homes = most.count - right.count, extra = number.format(Math.round(most.earn) - Math.round(right.earn));
+    $("more-way").textContent = way === "most" ? `少開 ${homes} 家，每月少 ${extra} 元` : `再多開 ${homes} 家，每月多 ${extra} 元`;
+  }
+  $("split-homes").textContent = !list.length ? "" : chosenWay(list).count ? `開 ${chosenWay(list).count} 家` : "不用開戶";
   $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}${way === list.at(-1)?.way ? "放哪裡都沒有優惠" : "沒放"}` : "";
   const used = Object.keys(puts);
   const same = used.length === Object.keys(mine).length && used.every(id => mine[id] && jarOf(byId.get(id)).amount === puts[id].amount && mine[id].offer === puts[id].offer.id);
@@ -1378,13 +1381,10 @@ if (banks.length) {
     show(pressKey(done && /[\d.]/.test(key) ? "" : screen.value, key));
     done = false;
   });
-  $("ways-list").addEventListener("click", event => {
-    const button = event.target.closest("button");
-    if (!button) return;
-    plan.way = button.dataset.way;
+  $("more-way").addEventListener("click", () => {
+    plan.way = plan.way === "most" ? "right" : "most";
     save();
     renderSplit();
-    $("ways-list").querySelector(`[data-way=${plan.way}]`).focus({ preventScroll: true });
   });
   const openCalc = open => {
     splitOpen = open;

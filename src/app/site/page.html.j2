@@ -249,13 +249,8 @@
     .calc-open .shut { display: none; width: 52px; height: 52px; padding: 14px; border-radius: 50%; background: var(--ink); color: #fff; }
     .calc-open[aria-expanded=true] svg:first-child { display: none; }
     .calc-open[aria-expanded=true] .shut { display: block; }
-    .ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 6px; }
-    .ways button { padding: 9px 0 8px; border: 1px solid var(--line); border-radius: 16px; background: none; color: var(--muted); line-height: 1.35; }
-    .ways button:hover { background: #fff9e3; }
-    .ways b { display: block; color: var(--ink); font-size: 1.4rem; font-weight: 400; }
-    .ways small { font-size: .84rem; }
-    .ways [aria-pressed=true] { border-color: #fbe7a1; background: #fbe7a1; color: var(--ink); }
-    .ways [aria-pressed=true] b { color: var(--money); }
+    .homes { display: block; color: var(--muted); font-size: .9rem; }
+    .more-way { min-height: 40px; margin: -6px 0 4px; padding: 0; border: 0; background: none; color: var(--money); font-size: .94rem; text-align: left; text-decoration: underline dotted; text-underline-offset: 4px; }
     .calc-open:hover { translate: 0 -3px; }
     .split-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
     .big { display: flex; align-items: baseline; gap: 6px; font-size: 2.2rem; line-height: 1.25; }
@@ -269,8 +264,6 @@
     .whose { max-width: 100%; overflow: hidden; font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
     .envelope .put { font-size: 1.25rem; font-weight: 400; }
     .envelope .get { color: var(--money); font-size: .9rem; }
-    .envelope.none .put { color: var(--muted); font-size: .9rem; }
-    .envelope.none .drawing { opacity: .5; }
     .seal { position: relative; width: 74px; max-width: 100%; padding: 0; border: 0; background: none; }
     .drawing, .drawing svg { display: block; overflow: visible; }
     .notes > * { animation: slide-in .4s ease-out; }
@@ -642,14 +635,11 @@
       </div>
     </div>
     <div class="split-result">
-      <div id="ways" hidden>
-        <p class="muted">每月約領（元）</p>
-        <div class="ways" id="ways-list" role="group" aria-label="選一種放法"></div>
-      </div>
-      <p class="split-line" id="only-way"><span>每月約領</span><span class="big money"><b id="split-earn">—</b><small>元</small></span></p>
+      <p class="split-line"><span>每月約領<small class="homes" id="split-homes"></small></span><span class="big money"><b id="split-earn">—</b><small>元</small></span></p>
       <p class="muted" id="split-left"></p>
       <button type="button" class="apply" id="split-apply" hidden>放進小豬</button>
       <ul class="envelopes" id="envelopes" hidden></ul>
+      <button type="button" class="more-way" id="more-way" hidden></button>
       <p class="muted" id="split-hint"></p>
       <div class="spares" id="spares"></div>
     </div>
@@ -692,7 +682,7 @@
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
       <p>銀行圖示角落的「新」是只限新戶，「舊」是只限舊戶，沒有就是都能用。</p>
       <p>日曆上的圖示是你的錢到期的日子，綠點是別家優惠最後能加入或開始的日子；還沒投幣，或不知道哪天到期時，直接放別家的圖示。</p>
-      <p>計算機把每一塊錢先放到利息最高的地方。「剛剛好」是再多開一家，利息也多不到一成；已經有的帳戶不算在開幾家裡。還沒有的帳戶，不建議要做任務的方案。沒說是舊戶的，先當新戶算。</p>
+      <p>計算機把每一塊錢先放到利息最高的地方。用最少的家數領到差不多最多的利息：再多開一家，利息也多不到一成就停；已經有的帳戶不算在開幾家裡。還沒有的帳戶，不建議要做任務的方案。沒說是舊戶的，先當新戶算。</p>
       <p>CP 值是存建議金額時，平均每一元能領多少利息；一樣高時，不用做任務的排前面。</p>
       <p>泳圈裡是我們建議存的金額，不是銀行說的：存到利率還有 {{ coin_rates.gold }}% 的地方就停；都不到的，存到利率最高的那段。銀行規定要放更多錢才給優惠時，就用銀行規定的金額。</p>
       <p>沒有建議金額的帳戶（沒有上限，或上限大到很難存滿），先以 30 萬元計算。</p>
