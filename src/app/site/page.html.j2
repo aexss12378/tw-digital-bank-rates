@@ -45,6 +45,17 @@
     .total { font-size: 3.2rem; font-weight: 700; line-height: 1.1; }
     .total.long { font-size: 2.3rem; }
     .total small { font-size: 1.1rem; }
+    /* 誰幫你賺：一條分成幾段，越長的銀行給得越多。 */
+    .earners { display: flex; gap: 3px; max-width: 480px; margin-top: 16px; border-radius: 16px; overflow: hidden; }
+    .earners button {
+      flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: max-content; min-height: 48px; padding: 0 8px;
+      border: 0; background: #fffdf5; white-space: nowrap; transition: flex-grow .6s cubic-bezier(.3, .9, .4, 1);
+    }
+    .earners.tall button { flex-direction: column; gap: 1px; padding: 6px 8px; font-size: .86rem; }
+    .earners button:hover { background: #fff3c4; }
+    .earners button:focus-visible { outline-offset: -4px; border-radius: 14px; }
+    .earners img { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; }
+    .more-banks { color: var(--muted); font-size: .86rem; }
 
     .pig { display: block; width: 100%; height: auto; overflow: visible; }
     .skin { fill: var(--skin); }
@@ -105,7 +116,14 @@
 
     main { display: grid; gap: 36px; padding-top: 28px; }
     main > * { min-width: 0; }
-    .jars { margin-top: -60px; padding: 6px 22px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+    .jars { margin-top: -60px; padding: 0 22px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+    /* 存摺：上緣是封面的顏色，下面是一行一筆的內頁。 */
+    .cover {
+      display: flex; align-items: center; justify-content: space-between; margin: -1px -23px 0; padding: 8px 45px 8px 23px;
+      border-radius: 18px 18px 0 0; background: var(--skin);
+    }
+    .cover h2 { font-size: 1.08rem; }
+    .cover p { font-size: .9rem; }
     .jar + .jar { border-top: 1px solid var(--line); }
     .jar summary { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 0; list-style: none; cursor: pointer; }
     .jar summary::-webkit-details-marker { display: none; }
@@ -116,12 +134,10 @@
     .jar [open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
     .out { margin-left: auto; border-color: transparent; background: none; color: var(--muted); }
     .jar summary:focus-visible { outline-offset: -3px; border-radius: 10px; }
-    #deposited { display: flex; flex-wrap: wrap; gap: 0 .6em; }
-    #deposited span { white-space: nowrap; }
     .who { overflow: hidden; min-width: 0; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
     [open] > summary > .who { white-space: normal; }
     .days { margin-left: auto; font-size: .9rem; text-align: right; white-space: nowrap; }
-    .earn { min-width: 5.2em; font-weight: 700; color: var(--money); text-align: right; white-space: nowrap; }
+    .earn { min-width: 3.9em; font-weight: 700; color: var(--money); text-align: right; white-space: nowrap; }
     .edit { display: grid; gap: 14px; padding: 4px 0 20px 46px; }
     .amount { display: flex; align-items: baseline; gap: 6px; }
     .amount input {
@@ -272,7 +288,9 @@
       .total.long { font-size: 1.6rem; }
       .pig { margin-top: 24px; }
       main { gap: 28px; padding-top: 20px; }
-      .jars { margin-top: -46px; padding: 2px 14px 12px; }
+      .jars { margin-top: -46px; padding: 0 14px 12px; }
+      .cover { margin-inline: -15px; padding: 7px 36px 7px 15px; }
+      .earners { order: 1; grid-column: 1 / -1; width: 100%; max-width: none; }
       .edit { padding-left: 0; }
       .jar-rate { display: none; }
       .main { gap: 0 9px; padding: 8px 6px 8px 8px; grid-template-columns: 20px 36px minmax(0, 1fr) 44px; }
@@ -287,6 +305,7 @@
       .more { padding: 12px 12px 14px; }
     }
     @media (max-width: 350px) {
+      .earners button { flex-direction: column; gap: 1px; padding: 6px 7px; font-size: .86rem; }
       .main { column-gap: 6px; grid-template-columns: 14px 30px minmax(0, 1fr) 38px; }
       .mark { width: 30px; height: 30px; }
       .coin { width: 38px; }
@@ -302,7 +321,10 @@
       main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 32px 28px; }
       main > .jars, main > footer, #long:has(+ #short[hidden]) { grid-column: 1 / -1; }
       .zone-head p { flex-basis: 100%; }
-      #jar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 40px; }
+      #jar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 48px; position: relative; }
+      #jar-list:has(> :only-child) { grid-template-columns: 1fr; }
+      /* 兩頁中間的摺線。 */
+      #jar-list:not(:has(> :only-child))::before { content: ""; position: absolute; inset: 0 auto 0 50%; border-inline-end: 1px dashed #dccb8f; }
       #jar-list .jar { margin-top: -1px; border-top: 1px solid var(--line); }
       #jar-list .jar:nth-child(-n + 2) { border-top-color: transparent; }
     }
@@ -324,6 +346,7 @@
         <p class="total num"><span id="total">0</span><small> 元</small></p>
         <p class="num" id="deposited"></p>
       </div>
+      <div class="earners num" id="earners" role="group" aria-label="每月利息是誰給的" hidden></div>
     </div>
     <svg class="pig empty" id="pig" viewBox="0 0 320 236" role="img" aria-label="空的小豬撲滿">
       <defs>
@@ -367,6 +390,7 @@
 <main class="wrap">
   {% if page_data %}
   <section class="jars" id="jars" aria-label="撲滿裡的帳戶" hidden>
+    <div class="cover"><h2>我的存摺</h2><p>每月利息（元）</p></div>
     <ul id="jar-list"></ul>
     <button class="show-all" id="more-jars" type="button" hidden></button>
     <p class="metals num muted">利率 <span class="gold">{{ coin_rates.gold }}% 以上</span><span class="silver">{{ coin_rates.silver }}% 以上</span><span class="copper">更低</span></p>

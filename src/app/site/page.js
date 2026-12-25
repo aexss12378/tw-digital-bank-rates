@@ -3,6 +3,7 @@ const TOP = 10;
 const WARN_DAYS = 30;
 const JAR_TOP = 5;
 const MOST_COINS = 8;
+const MOST_EARNERS = 4;
 // 硬幣的底色、邊、還沒存到的部分。mix 是好幾家合成的一枚。
 const METALS = {
   gold: ["#f9bd1c", "#cf8a00", "#fff0c0"], silver: ["#b3bec9", "#7f8b98", "#eef1f4"],
@@ -497,7 +498,7 @@ function renderJars() {
     row.hidden = !allJars && place >= JAR_TOP && jarOrder.length > JAR_TOP + 1;
     const find = selector => jars.get(bank.id).querySelector(selector);
     find(".who").replaceChildren(bank.account, el("span", "jar-rate", usable ? ` ${headline(o)}` : ""));
-    find(".earn").textContent = yuan(earn);
+    find(".earn").textContent = `${Math.round(earn) > 0 ? "+" : ""}${number.format(Math.round(earn))}`;
 
     const over = cap ? amount - cap : 0;
     const next = nextStart(forView(bank, viewOf(bank)));
@@ -563,8 +564,39 @@ function renderJars() {
   const hidden = [...jars.values()].filter(row => row.hidden).length;
   $("more-jars").hidden = !hidden;
   $("more-jars").textContent = `還有 ${hidden} 家`;
-  if (owned.length) $("deposited").append(el("span", "", `${Math.round(shareOf(owned) * 100)}% 滿`));
+  renderEarners(owned);
   renderPig(Object.keys(mine).map(id => owned[jarOrder.indexOf(id)]));
+}
+
+// 每月利息是誰給的：越長的一段給得越多，按下去看那一家。
+const earners = new Map();
+function renderEarners(owned) {
+  const parts = splitEarners(owned.map(x => ({ id: x.bank.id, earn: x.earn })), MOST_EARNERS);
+  const keyOf = ids => ids.length > 1 ? "others" : ids[0];
+  const keys = new Set(parts.map(part => keyOf(part.ids)));
+  for (const [key, node] of earners) if (!keys.has(key)) { node.remove(); earners.delete(key); }
+  parts.forEach(({ ids, earn }, i) => {
+    const key = keyOf(ids);
+    const many = ids.length > 1;
+    if (!earners.has(key)) {
+      const button = el("button", "");
+      button.type = "button";
+      button.append(many ? el("span", "more-banks") : token(byId.get(key)).firstChild, el("b", ""));
+      button.addEventListener("click", () => openJar(button.ids));
+      earners.set(key, button);
+    }
+    const node = earners.get(key);
+    node.ids = ids;
+    node.style.flexGrow = Math.round(earn);
+    node.querySelector("b").textContent = number.format(Math.round(earn));
+    if (many) node.querySelector("span").textContent = `${ids.length} 家`;
+    node.setAttribute("aria-label", `${many ? `其他 ${ids.length} 家` : byId.get(key).account} 每月 ${yuan(earn)}`);
+    if ($("earners").children[i] !== node) $("earners").insertBefore(node, $("earners").children[i] ?? null);
+  });
+  // 只有一家時，長條只是把上面的數字再寫一次。
+  $("earners").hidden = parts.length < 2;
+  // 金額上萬時一排放不進手機，改成圖示在上、金額在下。
+  $("earners").classList.toggle("tall", parts.reduce((sum, part) => sum + part.earn, 0) >= 1e4);
 }
 
 /* 存錢 */

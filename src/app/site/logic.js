@@ -116,6 +116,15 @@ function pickCoins(items, most) {
   return [...sorted.slice(0, most - 1).map(one), { members: rest, amount: sum("amount"), goal: sum("goal"), r: 22 }];
 }
 
+// 「誰幫你賺」的長條：領最多的排前面；超過 most 段時，其餘合成最後一段。沒有利息的不列。
+function splitEarners(items, most) {
+  const sorted = items.filter(item => Math.round(item.earn) > 0).sort((a, b) => b.earn - a.earn);
+  const one = item => ({ ids: [item.id], earn: item.earn });
+  if (sorted.length <= most) return sorted.map(one);
+  const rest = sorted.slice(most - 1);
+  return [...sorted.slice(0, most - 1).map(one), { ids: rest.map(item => item.id), earn: rest.reduce((sum, item) => sum + item.earn, 0) }];
+}
+
 // 把硬幣放進橢圓形的肚子：大的先沉到底，後面的找最低的空位；放不下就全部等比縮小。
 function placeCoins(radii, { x: cx, y: cy, rx, ry }) {
   const order = radii.map((r, i) => ({ r, i })).sort((a, b) => b.r - a.r || a.i - b.i);

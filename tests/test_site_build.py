@@ -357,3 +357,15 @@ def test_page_has_no_purple_blue_gradient_or_glowing_button() -> None:
     assert buttons
     for selector, rules in buttons:
         assert not re.search(r"shadow|blur\(", rules), selector
+
+
+def test_earners_show_the_biggest_first_and_merge_the_rest() -> None:
+    items = [{"id": f"b{i}", "earn": earn} for i, earn in enumerate([72, 875, 0, 375, 663])]
+    assert _run_logic(f"splitEarners({json.dumps(items)}, 4).map(x => x.ids)") == [
+        ["b1"], ["b4"], ["b3"], ["b0"],
+    ]  # fmt: skip
+    many = [{"id": f"b{i}", "earn": 100 + i} for i in range(30)]
+    parts = _run_logic(f"splitEarners({json.dumps(many)}, 4)")
+    assert [len(part["ids"]) for part in parts] == [1, 1, 1, 27]
+    assert sum(part["earn"] for part in parts) == sum(item["earn"] for item in many)
+    assert _run_logic("splitEarners([], 4)") == []
