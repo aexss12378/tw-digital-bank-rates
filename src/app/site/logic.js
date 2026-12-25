@@ -53,19 +53,21 @@ const lengthOf = (o, today) => o.days ?? (o.end ? daysUntil(o.end, today) + 1 : 
 // 有天數限制的優惠，活動截止日其實是最晚加入的日子。
 const joinBy = o => o.join_by ?? (o.days ? o.end : null);
 const isLong = (o, today) => lengthOf(o, today) >= LONG_DAYS;
-const quarterTotal = (o, amount = usualAmount(o)) => yearly(o, amount) / 4;
+const quarterTotal = o => yearly(o, usualAmount(o)) / 4;
 const wholeTotal = (o, today) => yearly(o, usualAmount(o)) * lengthOf(o, today) / YEAR;
 // 只有幾天的優惠，一個月最多就是領完那幾天。
 const monthly = (o, amount, today) => yearly(o, amount) * Math.min(YEAR / 12, lengthOf(o, today)) / YEAR;
 
+// CP 值：同一段時間裡，每存 100 萬元領多少。用比例比，才不會因為建議金額大就排前面。
+const worth = (o, total) => total / usualAmount(o) * 1e6;
+
 const forView = (bank, view) => bank.offers.filter(o => o.audience !== (view === "new" ? "existing" : "new"));
-// 領得一樣多時（算到元），不用做任務的排前面。
-const compare = (a, totalA, b, totalB) => Math.round(totalB) - Math.round(totalA) || needsTask(a) - needsTask(b) || totalB - totalA;
+// CP 值一樣時，不用做任務的排前面，再來是領得多的。
+const compare = (a, totalA, b, totalB) => Math.round(worth(b, totalB)) - Math.round(worth(a, totalA)) || needsTask(a) - needsTask(b) || totalB - totalA;
 const best = (offers, score) => offers.reduce((a, b) => (a && compare(a, score(a), b, score(b)) <= 0 ? a : b), null);
 
-// 同一家的方案用同一筆錢比，才不會因為建議金額小，就漏掉利率比較高的方案。
 function bestLong(bank, view, today) {
-  return best(forView(bank, view).filter(o => isJoinable(o, today) && isLong(o, today)), o => quarterTotal(o, EXAMPLE));
+  return best(forView(bank, view).filter(o => isJoinable(o, today) && isLong(o, today)), quarterTotal);
 }
 function bestShort(bank, view, today) {
   return best(forView(bank, view).filter(o => isJoinable(o, today) && !isLong(o, today)), o => wholeTotal(o, today));

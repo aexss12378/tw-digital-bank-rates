@@ -450,7 +450,7 @@
   <section id="long" aria-labelledby="long-title">
     <div class="zone-head">
       <h2 id="long-title">優惠 3 個月以上</h2>
-      <p class="muted">存建議金額，3 個月可以領的利息</p>
+      <p class="muted">CP 值高的在前，利息算 3 個月</p>
     </div>
     <ol class="ranking"></ol>
     <button class="show-all" type="button" hidden></button>
@@ -458,7 +458,7 @@
   <section id="short" aria-labelledby="short-title" hidden>
     <div class="zone-head">
       <h2 id="short-title">優惠不到 3 個月</h2>
-      <p class="muted">存建議金額，到優惠結束可以領的利息</p>
+      <p class="muted">CP 值高的在前，利息算到優惠結束</p>
     </div>
     <ol class="ranking"></ol>
     <button class="show-all" type="button" hidden></button>
@@ -480,6 +480,7 @@
       <summary>資料說明</summary>
       <p>預設用新戶利率排名，投進小豬後改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
+      <p>CP 值是存建議金額時，平均每一元能領多少利息；一樣高時，不用做任務的排前面。</p>
       <p>泳圈裡是我們建議存的金額，不是銀行說的：存到利率還有 {{ coin_rates.gold }}% 的地方就停；都不到的，存到利率最高的那段。</p>
       <p>沒有建議金額的帳戶（沒有上限，或上限大到很難存滿），先以 30 萬元計算。小豬只存在這個瀏覽器，換手機會消失。</p>
       {% if missing_names %}<p>{{ missing_names|join("、") }}暫時沒有利率資料。</p>{% endif %}

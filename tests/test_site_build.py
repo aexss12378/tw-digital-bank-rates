@@ -193,13 +193,13 @@ def test_ranking_splits_long_and_short_offers_by_date() -> None:
         rows => rows.map(row => row.bank.id + (row.offer ? "" : "?")));
       return [ids("new"), ids("existing")];
     })()""")
-    ranked = ["ends_in_90_days", "both", "same_rate", "small_cap"]
+    ranked = ["ends_in_90_days", "both", "same_rate"]
     assert new == [
-        [*ranked, "future?", "ended?", "too_late?", "restricted?", "only_existing?"],
+        ["small_cap", *ranked, "future?", "ended?", "too_late?", "restricted?", "only_existing?"],
         ["ends_in_89_days", "both"],
     ]
     assert existing == [
-        ["only_existing", *ranked, "future?", "ended?", "too_late?", "restricted?"],
+        ["small_cap", "only_existing", *ranked, "future?", "ended?", "too_late?", "restricted?"],
         ["ends_in_89_days"],
     ]
 
@@ -458,28 +458,26 @@ def test_default_amount_is_the_suggested_one() -> None:
     assert total == pytest.approx(493.15, abs=0.01)
 
 
-def test_long_offers_are_ranked_by_interest_on_the_suggested_amount() -> None:
-    rows = _run_logic("""(() => {
+def test_ranking_compares_interest_per_dollar_not_the_total() -> None:
+    long, short = _run_logic("""(() => {
       const bank = (id, ...offers) => ({ id, offers });
+      const days = (id, rate, cap, count) => bank(id, flat(rate, cap, { days: count }));
       const banks = [
-        bank("small", flat(3, 100000)),
         bank("large", flat(2, 2000000)),
+        bank("small", flat(3, 100000)),
+        // 最高 8%，但前 15 萬元只有 1%，平均 2.75%。
+        bank("average", offer({ tiers: [{ rate: 1, up_to: 150000 }, { rate: 8, up_to: 200000 }] })),
         bank("no_cap", flat(1.5, null)),
-        // 5 萬元以內利率較高、其餘一樣的方案，不能因為建議金額小就輸給另一個。
-        bank("two", offer({ id: "better",
-            tiers: [{ rate: 3, up_to: 50000 }, { rate: 1, up_to: null }] }),
-          flat(1, null, { id: "worse" })),
+        days("eight_days", 16, 40000, 8),
+        days("month_large", 10, 150000, 30),
+        days("month_small", 12, 50000, 30),
       ];
-      return rank(banks, () => "new", today).long.map(
-        row => [row.bank.id, row.offer.id ?? null, row.total]);
+      const { long, short } = rank(banks, () => "new", today);
+      return [long, short].map(rows => rows.filter(row => row.offer).map(row => row.bank.id));
     })()""")
-    assert [(row[0], row[2]) for row in rows] == [
-        ("large", 10000),
-        ("no_cap", 1125),
-        ("small", 750),
-        ("two", 375),
-    ]
-    assert rows[-1][1] == "better"
+    assert long == ["small", "average", "large", "no_cap"]
+    # 利率最高的只領 8 天，每一元領到的反而比較少。
+    assert short == ["month_small", "month_large", "eight_days"]
 
 
 def test_same_interest_ranks_offers_without_tasks_first() -> None:
