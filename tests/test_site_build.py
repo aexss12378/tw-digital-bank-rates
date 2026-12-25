@@ -369,3 +369,26 @@ def test_earners_show_the_biggest_first_and_merge_the_rest() -> None:
     assert [len(part["ids"]) for part in parts] == [1, 1, 1, 27]
     assert sum(part["earn"] for part in parts) == sum(item["earn"] for item in many)
     assert _run_logic("splitEarners([], 4)") == []
+
+
+def test_next_round_is_merged_only_when_nothing_but_dates_differs() -> None:
+    now = {
+        "tiers": [{"rate": 10, "up_to": 150000}],
+        "audience": "new",
+        "end": "2027-01-20",
+        "join_by": "2026-12-31",
+        "tasks": ["首次開立數位帳戶"],
+    }
+    later = now | {"start": "2027-01-01", "end": None, "join_by": "2027-06-30"}
+    candidates = [
+        later,
+        later | {"tiers": [{"rate": 8, "up_to": 150000}]},
+        later | {"tiers": [{"rate": 10, "up_to": 100000}]},
+        later | {"audience": "existing"},
+        later | {"tasks": ["推薦 1 位新戶"]},
+        later | {"start": "2026-12-01"},
+        later | {"days": 30},
+    ]
+    assert _run_logic(
+        f"{json.dumps(candidates)}.map(o => isNextRound(o, {json.dumps(now)}, '2026-12-25'))"
+    ) == [True, False, False, False, False, False, False]

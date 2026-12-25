@@ -171,6 +171,10 @@ const keyFacts = (o, today) => [
 // 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
 const needsTask = o => (o.tasks ?? []).some(task => /推薦/.test(task) || !/開立|開戶|會員$|存入口袋|轉入.*子帳戶$/.test(task));
 
+// 銀行常把同一個優惠分期辦。later 還沒開始，而且利率、上限、對象、可領多久、要做的事都和 now 一樣，才算下一期。
+const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.tasks ?? []]);
+const isNextRound = (later, now, today) => isFuture(later, today) && isOpen(now, today) && sameTerms(later) === sameTerms(now);
+
 // 清單順序：已到期、存超過、快到期的在前，再依每月領多少。
 const needsCare = (x, warnDays) => !x.usable || Boolean(x.cap && x.amount > x.cap) || (x.left !== null && x.left <= warnDays);
 const careFirst = (list, warnDays) => [...list].sort((a, b) => needsCare(b, warnDays) - needsCare(a, warnDays) || b.earn - a.earn);

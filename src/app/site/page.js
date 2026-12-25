@@ -145,9 +145,9 @@ function tierRows(o) {
   return list;
 }
 
-function offerDetail(o, showTitle) {
+function offerDetail(o, showTitle, nextRound) {
   const box = el("div", "offer");
-  if (showTitle) box.append(el("h4", "num", `${o.label || "其他方案"} ${headline(o)}`));
+  if (showTitle) box.append(el("h4", "num", `${o.label || "其他方案"} ${headline(o)} `, isFuture(o, TODAY) ? el("span", "task", startText(o.start)) : null));
   if (o.review) box.append(el("p", "warn", "資料待人工確認"));
   const date = isEnded(o, TODAY) ? "已到期" : isFuture(o, TODAY) ? `${slash(o.start)} 開始`
     : joinBy(o) === o.end && o.end ? `${slash(o.end)} 前加入` : o.end ? `活動到 ${slash(o.end)}` : "到期日未標示";
@@ -157,7 +157,13 @@ function offerDetail(o, showTitle) {
   const row = (name, ...content) => table.append(el("dt", "", name), el("dd", "", ...content));
   row("利率", tierRows(o));
   row("資格", o.restricted ? el("span", "warn", "限特定身分　") : null, [AUDIENCE[o.audience], o.rule].filter(Boolean).join("・"));
-  row("期限", [join, date].filter(Boolean).join("・"));
+  // 分期辦的同一個優惠，兩期的日期並排寫，才看得出差在哪。
+  const period = [join, date].filter(Boolean).join("・");
+  row(nextRound ? "這一期" : "期限", period);
+  if (nextRound) {
+    const by = joinBy(nextRound);
+    row("下一期", `${slash(nextRound.start)} ${by ? `到 ${slash(by)} 加入` : "開始"}，利率一樣`);
+  }
   if (o.period || o.days) row("可領", o.period || `${o.days} 天`);
   if (o.tasks.length) {
     // 「以下 5 選 1」是說明，不是其中一件事。
@@ -205,10 +211,11 @@ function fillCard(card, zone, { bank, offer, total }, place) {
 
   // 每個方案只寫在自己那一區；還沒開始的寫在第一區，這家不在第一區時才寫在短期。
   const inLong = Boolean(bestLong(bank, view, TODAY));
-  const others = group.filter(o => o !== offer && !isEnded(o, TODAY)
+  const roundAfter = now => group.find(o => isNextRound(o, now, TODAY));
+  const others = group.filter(o => o !== offer && !isEnded(o, TODAY) && !group.some(now => roundAfter(now) === o)
     && (isFuture(o, TODAY) ? inLong === (zone === "long") || !offer : isLong(o, TODAY) === (zone === "long")));
   card.querySelector(".more").replaceChildren(
-    ...(offer ? [offerDetail(offer, false)] : []), ...others.map(o => offerDetail(o, true)));
+    ...(offer ? [offerDetail(offer, false, roundAfter(offer))] : []), ...others.map(o => offerDetail(o, true, roundAfter(o))));
 }
 
 function renderRanking() {
