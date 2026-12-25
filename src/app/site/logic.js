@@ -328,16 +328,11 @@ const isNextRound = (later, now, today) => isFuture(later, today) && isOpen(now,
 
 /* 優惠日曆 */
 const isoOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
-// 一頁 5 週；第 0 頁從今天那一週的星期日開始。
-const fiveWeeks = (today, page) => {
-  const n = dayNumber(today);
-  const sunday = n - (n + 4) % 7 + page * 35;
-  return Array.from({ length: 35 }, (_, i) => isoOf(sunday + i));
-};
-// 有事的那幾頁，加上第 0 頁；翻頁時才不會停在空白頁。
-const pagesWith = (events, today) => {
-  const first = dayNumber(fiveWeeks(today, 0)[0]);
-  return [...new Set([0, ...events.map(day => Math.floor((dayNumber(day.date) - first) / 35))])].sort((a, b) => a - b);
+// 日曆的一個月，前後用隔壁月份的日子補滿整週，星期日排第一。
+const monthWeeks = month => {
+  const { blanks, days } = monthDays(month);
+  const first = dayNumber(days[0]) - blanks;
+  return Array.from({ length: Math.ceil((blanks + days.length) / 7) * 7 }, (_, i) => isoOf(first + i));
 };
 // 這筆錢最後一天領得到高利率是哪天。有天數限制的從開始領那天算起，還沒填就不知道。
 const lastDay = (o, started) => !o.days ? o.end : started ? isoOf(dayNumber(started) + o.days - 1) : null;

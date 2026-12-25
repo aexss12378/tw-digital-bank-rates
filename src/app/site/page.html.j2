@@ -285,11 +285,13 @@
     .rings { position: absolute; top: -10px; left: 28px; right: 28px; display: flex; justify-content: space-between; }
     .rings i { width: 7px; height: 21px; border: 1px solid #d97f7a; border-radius: 4px; background: var(--blush); }
     .agenda .head { display: flex; align-items: center; min-height: 44px; padding-left: 10px; }
-    .agenda h2 { flex: 1; font-size: 1.15rem; line-height: 1.35; }
+    .agenda .title { flex: 1; min-width: 0; margin-bottom: 6px; line-height: 1.35; }
+    .agenda h2 { font-size: 1.35rem; line-height: 1.35; }
+    .agenda h2 small { font-size: .95rem; font-weight: 400; }
     .agenda .whole { white-space: nowrap; }
-    .agenda h2 .stack { display: inline-grid; margin-right: 7px; vertical-align: -7px; }
-    .agenda h2 .stack:has(> :nth-child(2)) { margin-right: 13px; }
-    .agenda h2 .face { width: 26px; height: 26px; padding: 2px; border-radius: 7px; }
+    .title .stack { display: inline-grid; margin-right: 7px; vertical-align: -6px; }
+    .title .stack:has(> :nth-child(2)) { margin-right: 13px; }
+    .title .face { width: 23px; height: 23px; padding: 2px; border-radius: 6px; }
     .agenda button { border: 0; background: none; }
     .agenda .head button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; }
     .agenda .head button:disabled { opacity: .32; cursor: default; }
@@ -298,8 +300,8 @@
     .week { font-size: .85rem; }
     .cells { position: relative; grid-auto-rows: var(--cell); }
     .cell { position: relative; display: grid; place-items: center; padding: 0; line-height: 1; }
-    .cell small { display: block; color: var(--muted); font-size: .66rem; }
     .cell.past { color: #a99c70; }
+    .cell.outside { opacity: .45; }
     .cell.today { z-index: 0; }
     .cell.today::before { content: ""; position: absolute; z-index: -1; width: 36px; height: 36px; border-radius: 50%; background: var(--sun); }
     button.cell:focus-visible { outline-offset: -3px; border-radius: 12px; }
@@ -314,9 +316,9 @@
     .cell:has(> .other) > :first-child:not(.stack) { transform: translateY(-4px); }
     .cell.opened > * { opacity: 0; }
     .veil { position: absolute; z-index: 2; inset: -1px; border-radius: 18px; background: rgb(70 55 10 / .18); }
-    .bubble { position: absolute; z-index: 3; left: 0; right: 0; padding: 10px 16px; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgb(90 66 0 / .22); text-align: left; animation: grow .2s ease-out; }
+    .bubble { scroll-margin: 12px 0 130px; position: absolute; z-index: 3; left: 0; right: 0; padding: 10px 16px; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgb(90 66 0 / .22); text-align: left; animation: grow .2s ease-out; }
     .bubble.down { top: calc((var(--row) + 1) * var(--cell) + 6px); transform-origin: calc((var(--column) + .5) * 100% / 7) -30px; }
-    .bubble.up { bottom: calc((5 - var(--row)) * var(--cell) + 6px); transform-origin: calc((var(--column) + .5) * 100% / 7) calc(100% + 30px); }
+    .bubble.up { bottom: calc((var(--rows) - var(--row)) * var(--cell) + 6px); transform-origin: calc((var(--column) + .5) * 100% / 7) calc(100% + 30px); }
     @keyframes grow { from { opacity: 0; transform: scale(.7); } }
     /* 泡泡和日期之間用白色接起來，看起來才像從那格長出來。 */
     .bubble::before { content: ""; position: absolute; left: calc((var(--column) + .5) * 100% / 7 - 14px); width: 28px; height: 14px; background: #fff; }
@@ -537,7 +539,7 @@
       .hero:has(.agenda:not([hidden])):has(~ main .jars:not([hidden])) { padding-bottom: 84px; }
       .hero .wrap:has(.agenda:not([hidden])) { grid-template-columns: minmax(0, 1fr) 312px 318px; gap: 0 24px; }
       .hero .wrap:has(.agenda:not([hidden])) h1 { font-size: 2rem; }
-      .hero .agenda { --cell: 39px; margin: 0; padding: 16px 10px 6px; }
+      .hero .agenda { align-self: start; --cell: 39px; margin: 0; padding: 16px 10px 6px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   </style>
@@ -613,9 +615,9 @@
   <section class="agenda num" id="agenda" aria-label="優惠日曆" hidden>
     <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="head">
-      <h2 id="agenda-title"></h2>
-      <button type="button" id="agenda-back" aria-label="前 5 週"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <button type="button" id="agenda-next" aria-label="後 5 週"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="title"><h2 id="agenda-title"></h2><p id="agenda-soon"></p></div>
+      <button type="button" id="agenda-back" aria-label="上個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" id="agenda-next" aria-label="下個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="week muted" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
     <div class="cells" id="agenda-days"></div>

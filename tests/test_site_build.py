@@ -626,14 +626,13 @@ def test_choices_are_separated_from_what_is_required() -> None:
     ]
 
 
-def test_offer_calendar_starts_this_week_and_shows_five_weeks() -> None:
-    pages = _run_logic("[fiveWeeks(today, 0), fiveWeeks(today, 1), fiveWeeks('2026-12-27', 0)]")
-    assert isinstance(pages, list)
-    assert [(page[0], page[-1], len(page)) for page in pages] == [
-        ("2026-12-20", "2027-01-23", 35),
-        ("2027-01-24", "2027-02-27", 35),
-        # 星期日當天就是第一格。
-        ("2026-12-27", "2027-01-30", 35),
+def test_offer_calendar_shows_whole_weeks_of_one_month() -> None:
+    months = _run_logic("['2026-12', '2027-01', '2027-02'].map(monthWeeks)")
+    assert isinstance(months, list)
+    assert [(days[0], days[-1], len(days)) for days in months] == [
+        ("2026-11-29", "2027-01-02", 35),
+        ("2026-12-27", "2027-02-06", 42),
+        ("2027-01-31", "2027-03-06", 35),
     ]
 
 
@@ -686,12 +685,6 @@ def test_offer_calendar_lists_only_dates_that_need_action() -> None:
             "start": [{"id": "soon", "rate": 4}, {"id": "mine", "rate": 3}],
         },
     ]
-
-
-def test_offer_calendar_skips_pages_without_dates() -> None:
-    dates = "['2027-01-23', '2027-02-28', '2027-03-31', '2027-12-31'].map(date => ({ date }))"
-    assert _run_logic(f"pagesWith({dates}, today)") == [0, 2, 10]
-    assert _run_logic("pagesWith([], today)") == [0]
 
 
 def test_money_is_split_to_where_each_dollar_earns_the_most() -> None:

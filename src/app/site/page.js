@@ -995,7 +995,7 @@ function renderEarners(owned) {
 
 /* 優惠日曆 */
 const AGENDA_TOP = 3;
-let agendaPage = 0;
+let agendaMonth = TODAY.slice(0, 7);
 let agenda = [];
 function renderAgenda(owned) {
   agenda = calendarEvents(banks, owned.map(({ bank, o, usable, amount }) =>
@@ -1017,30 +1017,31 @@ const stackOf = items => el("span", "stack", ...[...new Set(items.map(x => x.id)
 const namesOf = items => items.length > 1 ? `${items.length} 家` : byId.get(items[0].id).account;
 
 function drawAgenda() {
-  const days = fiveWeeks(TODAY, agendaPage);
+  const days = monthWeeks(agendaMonth);
   const events = new Map(agenda.map(day => [day.date, day]));
   const due = agenda.find(day => day.due.length);
   const join = agenda.find(day => day.join.length);
   const wait = date => ["今天", "明天"][daysUntil(date, TODAY)] ?? `${daysUntil(date, TODAY)} 天後`;
   const next = (date, items, what) => [`${wait(date)}，`, el("span", "whole", stackOf(items), namesOf(items)), ` ${what}`];
-  $("agenda-title").replaceChildren(...(agendaPage ? [`${shortDate(days[0], TODAY)} 到 ${shortDate(days.at(-1), TODAY)}`]
-    : due ? next(due.date, due.due, "到期")
-    : join ? next(join.date, join.join, "截止") : ["優惠日曆"]));
-  $("agenda-back").disabled = agendaTurn(-1) === undefined;
-  $("agenda-next").disabled = agendaTurn(1) === undefined;
+  // 今年的不寫年份。
+  const [year, shownMonth] = agendaMonth.split("-").map(Number);
+  $("agenda-title").replaceChildren(`${shownMonth} 月`, year === Number(TODAY.slice(0, 4)) ? "" : el("small", "muted", ` ${year}`));
+  // 不管翻到哪個月，都寫著下一件事，月底才不會漏看下個月的。
+  $("agenda-soon").replaceChildren(...(due ? next(due.date, due.due, "到期") : join ? next(join.date, join.join, "截止") : []));
+  $("agenda-back").disabled = agendaMonth <= TODAY.slice(0, 7);
+  $("agenda-next").disabled = !agenda.length || agenda.at(-1).date.slice(0, 7) <= agendaMonth;
   $("agenda-days").replaceChildren(...days.map((date, i) => {
     const event = events.get(date);
     const [, month, number] = date.split("-").map(Number);
-    const first = number === 1;
-    const plain = () => el("span", "", first ? el("small", "", `${month}月`) : null, String(number));
-    const state = `${date < TODAY ? " past" : ""}${date === TODAY ? " today" : ""}`;
+    const plain = () => el("span", "", String(number));
+    const state = `${date.startsWith(agendaMonth) ? "" : " outside"}${date < TODAY ? " past" : ""}${date === TODAY ? " today" : ""}`;
     if (!event) return el("span", `cell${state}`, plain());
     // 自己的錢放圖示，別家只放綠點；自己還沒有到期日時，改放別家的圖示。
     const others = [...event.join, ...event.start];
     const shown = due ? event.due : others;
     const node = el("button", `cell${state}`,
       shown.length ? stackOf(shown) : plain(),
-      shown.length ? el("span", "date", first ? `${month}/1` : String(number)) : null,
+      shown.length ? el("span", "date", String(number)) : null,
       due && others.length ? el("span", "other") : null);
     node.type = "button";
     node.setAttribute("aria-haspopup", "dialog");
@@ -1051,7 +1052,7 @@ function drawAgenda() {
   }));
 }
 
-// 從那一格長出泡泡，列出當天每一家。上面三週往下長，下面兩週往上長，才不會離日期太遠。
+// 從那一格長出泡泡，列出當天每一家。上面三週往下長，其他往上長；往上會超出網頁頂端時改成往下。
 function openDay({ date, due, join, start }, at, cell) {
   const day = shortDate(date, TODAY);
   const part = (title, items, value) => {
@@ -1066,6 +1067,7 @@ function openDay({ date, due, join, start }, at, cell) {
       all.addEventListener("click", () => {
         rows.forEach(row => { row.hidden = false; });
         all.parentElement.remove();
+        place();
         pin.focus({ preventScroll: true });
       });
       list.append(el("li", "", all));
@@ -1077,13 +1079,21 @@ function openDay({ date, due, join, start }, at, cell) {
   pin.type = "button";
   pin.setAttribute("aria-label", "關閉");
   const veil = el("div", "veil");
-  const bubble = el("div", `bubble num ${at >= 21 ? "up" : "down"}`, pin,
+  const bubble = el("div", "bubble num", pin,
     ...part(`${day} 到期，記得搬錢`, due, item => el("span", "", wan(item.amount))),
     ...part(`${day} 前加入`, join, rate), ...part(`${day} 開始`, start, rate));
   bubble.setAttribute("role", "dialog");
   bubble.setAttribute("aria-label", cell.getAttribute("aria-label"));
   bubble.style.setProperty("--column", at % 7);
+  bubble.style.setProperty("--rows", monthWeeks(agendaMonth).length / 7);
   bubble.style.setProperty("--row", Math.floor(at / 7));
+  const place = () => {
+    bubble.classList.toggle("up", at >= 21);
+    bubble.classList.toggle("down", at < 21);
+    // 用版面的位置算，不受展開動畫的縮放影響。
+    const top = $("agenda-days").getBoundingClientRect().top + scrollY + bubble.offsetTop;
+    if (top < 8) bubble.classList.replace("up", "down");
+  };
   const remove = () => {
     veil.remove();
     bubble.remove();
@@ -1103,17 +1113,13 @@ function openDay({ date, due, join, start }, at, cell) {
   cell.classList.add("opened");
   $("agenda").append(veil);
   $("agenda-days").append(bubble);
+  place();
   pin.focus({ preventScroll: true });
   bubble.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
 }
 
-// 往前或往後最近、有事的那一頁。
-function agendaTurn(by) {
-  const pages = pagesWith(agenda, TODAY);
-  return by < 0 ? pages.findLast(page => page < agendaPage) : pages.find(page => page > agendaPage);
-}
 function turnAgenda(by) {
-  agendaPage = agendaTurn(by);
+  agendaMonth = moveMonth(agendaMonth, by);
   drawAgenda();
   // 翻到底時按鈕不能再按，把鍵盤留在另一個按鈕上。
   const [same, other] = by < 0 ? ["agenda-back", "agenda-next"] : ["agenda-next", "agenda-back"];
