@@ -782,7 +782,7 @@ function renderJars() {
 
 /* 填了總金額就直接給最划算的分法；不想開的按信封拿掉，剩下的重新算。 */
 // 和排名一樣先當新戶，除非記得是舊戶，或自己在信封下面改成舊戶。
-const planView = id => viewOf(byId.get(id)) === "existing" || plan.banks.includes(id) && !plan.fresh.includes(id) ? "existing" : "new";
+const planView = (id, back) => viewOf(byId.get(id)) === "existing" || id !== back && plan.banks.includes(id) && !plan.fresh.includes(id) ? "existing" : "new";
 // 已經在領的方案要照原本的算，就算銀行已經不收新的人。
 function heldOffer(bank) {
   const saved = mine[bank.id];
@@ -791,9 +791,10 @@ function heldOffer(bank) {
   const fits = o && forView(bank, planView(bank.id)).includes(o);
   return fits && isUsable(o, saved.start, TODAY) ? o : null;
 }
-function planned() {
-  const choices = banks.filter(bank => !plan.skip.includes(bank.id)).map(bank => {
-    const view = planView(bank.id), held = heldOffer(bank);
+// back：假設把這一家加回來，會怎麼分。
+function planned(back) {
+  const choices = banks.filter(bank => bank.id === back || !plan.skip.includes(bank.id)).map(bank => {
+    const view = planView(bank.id, plan.skip.includes(back) ? null : back), held = heldOffer(bank);
     const owned = Boolean(mine[bank.id]) || view === "existing";
     // 還沒有的帳戶，不建議要做任務才拿得到的。
     return { id: bank.id, owned, offers: splitChoices(bank, view, held, TODAY, owned) };
@@ -897,8 +898,9 @@ function renderSplit() {
     who.textContent = AUDIENCE[view];
     who.setAttribute("aria-label", `${bank.account} 現在當${AUDIENCE[view]}算，改成${AUDIENCE[view === "new" ? "existing" : "new"]}`);
   });
-  // 拿掉的，和改成舊戶後沒分到錢的，縮成小圖示，按一下就還原。
-  const unused = plan.total ? [...plan.skip, ...plan.banks.filter(id => !puts[id] && !plan.skip.includes(id) && planView(id) === "existing" && viewOf(byId.get(id)) === "new")] : [];
+  // 拿掉的，和改成舊戶後沒分到錢的，縮成小圖示，按一下就還原；加回來也分不到錢的不顯示。
+  const gone = [...plan.skip, ...plan.banks.filter(id => !puts[id] && !plan.skip.includes(id) && planView(id) === "existing" && viewOf(byId.get(id)) === "new")];
+  const unused = plan.total ? gone.filter(id => planned(id).puts[id]) : [];
   for (const [id, node] of spares) if (!unused.includes(id)) { node.remove(); spares.delete(id); }
   for (const id of unused) {
     if (!spares.has(id)) spares.set(id, makeSpare(byId.get(id)));
@@ -909,7 +911,7 @@ function renderSplit() {
   }
   $("envelopes").hidden = !ids.length;
   $("spares").hidden = !unused.length;
-  $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : unused.length ? "沒用到的，按一下還原" : ids.length ? "不想開的，按信封拿掉" : "";
+  $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : unused.length ? "拿掉的，按一下加回來" : ids.length ? "不想開的，按信封拿掉" : "";
   $("split-earn").textContent = plan.total > 0 ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
   $("split-homes").textContent = !ids.length ? "" : count ? `開 ${count} 家` : "不用開戶";
   $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}沒有優惠可以放` : "";
