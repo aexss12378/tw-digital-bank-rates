@@ -92,11 +92,12 @@ const startText = iso => `${shortDate(iso, TODAY)} 開始`;
 const cards = new Map();
 const expanded = { long: false, short: false };
 
-// 還沒投的是一枚金幣懸在投幣孔上方；投過的換成一隻小豬，形狀和顏色都不同才分得清楚。
+// 還沒投的是一枚金幣插在豬背的投幣孔上，等人按下去；投過的換成一隻小豬，形狀和顏色都不同才分得清楚。
 function insertCoin() {
-  return svg("svg", { class: "insert", viewBox: "0 0 36 36", "aria-hidden": "true" },
-    svg("g", { class: "drop" }, svg("use", { href: "#gold", x: 6, y: 0, width: 24, height: 24 })),
-    svg("rect", { x: 5, y: 28, width: 26, height: 4.5, rx: 2.25, fill: "#b85656" }));
+  return svg("svg", { class: "insert", viewBox: "0 0 48 48", "aria-hidden": "true" },
+    svg("use", { href: "#pig-back" }),
+    svg("g", { "clip-path": "url(#above-slot)" },
+      svg("g", { class: "drop" }, svg("use", { href: "#gold", x: 10, y: 4, width: 28, height: 28 }))));
 }
 
 function makeCard(zone, bank) {

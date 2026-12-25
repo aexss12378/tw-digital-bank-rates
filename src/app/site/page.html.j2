@@ -226,9 +226,9 @@
     .gain { font-size: .95rem; }
     .coin { grid-area: coin; position: relative; display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
     .coin input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-    .coin svg { width: 36px; height: 36px; overflow: visible; }
+    .coin svg { width: 44px; max-width: 100%; height: 44px; overflow: visible; }
     .coin .drop { transition: transform .25s; }
-    .coin:hover .drop { transform: translateY(5px); }
+    .coin:hover .drop { transform: translateY(7px); }
     .coin .kept, .coin input:checked ~ .insert { display: none; }
     .coin input:checked ~ .kept { display: block; width: 46px; height: 36px; animation: pop .35s ease-out; }
     @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.12); } }
@@ -329,6 +329,9 @@
       <defs>
         <clipPath id="belly"><ellipse cx="130" cy="126" rx="88" ry="72"/></clipPath>
         <clipPath id="round"><circle r="29"/></clipPath>
+        <!-- 投幣按鈕：豬背和投幣孔；硬幣只露出孔以上的部分。 -->
+        <symbol id="pig-back" viewBox="0 0 48 48"><path d="M5 45c-2 0-3-1.500-2.500-3.500C5 32 13 26 24 26s19 6 21.500 15.500C46 43.500 45 45 43 45Z" fill="#ff9d96"/><path d="M8 36c2.500-3 5-4.800 8-5.800" fill="none" stroke="#ffc9c4" stroke-width="2.200" stroke-linecap="round"/><rect x="9" y="26.500" width="30" height="5" rx="2.500" fill="#a84a4a"/></symbol>
+        <clipPath id="above-slot"><path d="M0-20h48v49H0Z"/></clipPath>
         <symbol id="piglet" viewBox="8 0 304 226">
           <path class="stroke" style="stroke: #ee7f79; stroke-width: 10" d="M36 112c-16 4-26-6-20-15"/>
           <g fill="#ee7f79"><rect x="104" y="180" width="32" height="42" rx="12"/><rect x="204" y="178" width="32" height="44" rx="12"/><path d="M246 66c2-18 14-30 30-32 5-1 8 3 7 8-2 16-9 28-20 36Z"/></g>
