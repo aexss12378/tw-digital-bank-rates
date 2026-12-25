@@ -59,7 +59,9 @@ const wholeTotal = (o, today) => yearly(o, usualAmount(o)) * lengthOf(o, today) 
 const monthly = (o, amount, today) => yearly(o, amount) * Math.min(YEAR / 12, lengthOf(o, today)) / YEAR;
 
 const forView = (bank, view) => bank.offers.filter(o => o.audience !== (view === "new" ? "existing" : "new"));
-const best = (offers, score) => offers.reduce((a, b) => (a && score(a) >= score(b) ? a : b), null);
+// 領得一樣多時（算到元），不用做任務的排前面。
+const compare = (a, totalA, b, totalB) => Math.round(totalB) - Math.round(totalA) || needsTask(a) - needsTask(b) || totalB - totalA;
+const best = (offers, score) => offers.reduce((a, b) => (a && compare(a, score(a), b, score(b)) <= 0 ? a : b), null);
 
 function bestLong(bank, view, today) {
   return best(forView(bank, view).filter(o => isJoinable(o, today) && isLong(o, today)), quarterTotal);
@@ -79,7 +81,7 @@ function rank(banks, viewOf, today) {
     if (s && !(l && topRate(l) >= topRate(s))) short.push({ bank, offer: s, total: wholeTotal(s, today) });
     if (!l && !s) rest.push({ bank, offer: null, total: 0 });
   }
-  const byTotal = (a, b) => b.total - a.total;
+  const byTotal = (a, b) => compare(a.offer, a.total, b.offer, b.total);
   return { long: [...long.sort(byTotal), ...rest], short: short.sort(byTotal) };
 }
 

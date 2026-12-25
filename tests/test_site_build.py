@@ -456,3 +456,20 @@ def test_default_amount_is_the_suggested_one() -> None:
       { rate: 12, up_to: 50000 }, { rate: 0.825, up_to: 499999 }, { rate: 1.125, up_to: null },
     ] }), today)""")
     assert total == pytest.approx(493.15, abs=0.01)
+
+
+def test_same_interest_ranks_offers_without_tasks_first() -> None:
+    order = _run_logic("""(() => {
+      const bank = (id, ...offers) => ({ id, offers });
+      const task = { tasks: ["推薦 1 位新戶"] };
+      const banks = [
+        bank("task", flat(1.5, 300000, task)),
+        bank("opening_only", flat(1.5, 300000, { tasks: ["線上開立數位帳戶"] })),
+        bank("no_task", flat(1.5, null)),
+        bank("task_but_more", flat(1.6, null, task)),
+        bank("both", flat(1.2, null, { ...task, id: "with" }), flat(1.2, null, { id: "without" })),
+      ];
+      const { long } = rank(banks, () => "new", today);
+      return [long.map(row => row.bank.id), long.at(-1).offer.id];
+    })()""")
+    assert order == [["task_but_more", "opening_only", "no_task", "task", "both"], "without"]
