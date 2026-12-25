@@ -422,3 +422,22 @@ def test_card_hides_only_conditions_that_repeat_something_else() -> None:
     ]
     shown = _run_logic(f"{json.dumps(offers)}.map(mainRule)")
     assert shown == [None, None, *(offer["rule"] for offer in offers[2:])]
+
+
+def test_suggested_amount_stops_where_the_rate_is_no_longer_worth_it() -> None:
+    cases = {
+        "前面高，後面低": ([(12, 50000), (0.825, 499999), (1.125, None)], 50000, ["best"]),
+        "後面才高": ([(1, 150000), (8, 200000)], 200000, ["low", "best"]),
+        "後面還有 2%": ([(12, 100000), (2.1, 200000)], 200000, ["best", "good"]),
+        "中間最高": ([(0.875, 50000), (2.1, 2000000), (1.6, None)], 2000000, ["low", "best"]),
+        "都不到 2%": ([(1.5, 499999), (1, None)], 500000, ["best"]),
+        "只有一種": ([(10, 150000)], 150000, ["best"]),
+    }
+    for name, (tiers, amount, tones) in cases.items():
+        offer = {"tiers": [{"rate": rate, "up_to": up_to} for rate, up_to in tiers]}
+        stop = _run_logic(f"stopAt({json.dumps(offer)}, 2)")
+        assert stop["amount"] == amount, name
+        assert [part["tone"] for part in stop["parts"]] == tones, name
+    for tiers in ([(1.5, None)], [(0.8, 500000), (1.1, None)], [(1.5, 30000000)]):
+        offer = {"tiers": [{"rate": rate, "up_to": up_to} for rate, up_to in tiers]}
+        assert _run_logic(f"stopAt({json.dumps(offer)}, 2)") is None

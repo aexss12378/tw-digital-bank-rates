@@ -261,7 +261,8 @@
     .coin input:focus-visible ~ * { outline: 3px solid var(--money); outline-offset: 3px; border-radius: 50%; }
 
     .more { padding: 14px 16px 16px; border-top: 1px solid var(--line); font-size: .94rem; }
-    .in .more { border-color: #e9cf74; }
+    /* 投過的只有上面那列是黃的，要讀的內容維持白底。 */
+    .in .more { margin: 0 1px 1px; border-color: #e9cf74; border-radius: 0 0 14px 14px; background: var(--surface); }
     .offer + .offer { margin-top: 12px; border-top: 1px solid var(--line); }
     .offer > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 48px; margin-bottom: -12px; list-style: none; }
     .offer > summary::-webkit-details-marker { display: none; }
@@ -272,6 +273,23 @@
     }
     .offer > .fold::after { margin-left: auto; }
     [open] > .fold::after, .fold[aria-expanded=true]::after { margin-top: 4px; transform: rotate(225deg); }
+    /* 建議存多少：小豬拖著泳圈。寬的卡片放在條件左邊，手機放在上面。 */
+    .brief { display: flex; align-items: flex-start; gap: 12px 20px; }
+    .brief > .terms { flex: 1; }
+    .stop { display: block; flex: none; width: 228px; border-radius: 14px; background: #fffaea; }
+    .stop text { fill: var(--ink); }
+    .stop .hole { fill: #fffdf5; }
+    .ring { fill: none; stroke: var(--tone); stroke-width: 17; }
+    .dot { fill: var(--tone); }
+    .best { --tone: #f7ab00; }
+    .good { --tone: #ffd976; }
+    .low { --tone: #d8cfb2; }
+    .far { fill: #c3ebe6; }
+    .near { fill: #93d9d2; }
+    .rope { fill: none; stroke: #a9793f; stroke-width: 2.5; stroke-linecap: round; }
+    .ripple { fill: none; stroke: #fffdf5; stroke-width: 2.2; stroke-linecap: round; }
+    .bob { animation: bob 3.6s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(2.5px); } }
     .terms { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; }
     .terms dt { color: var(--muted); }
     .terms dd { margin: 0; overflow-wrap: anywhere; }
@@ -280,7 +298,6 @@
     .from { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
     .from .act { color: var(--muted); }
     .full { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: #fff9e3; font-size: .9rem; }
-    .in .full { background: #fff6d3; }
     .button {
       flex: none; display: inline-grid; place-items: center; min-height: 44px; padding: 0 18px;
       border-radius: 22px; background: var(--money); color: #fff; font-weight: 600; text-decoration: none;
@@ -320,6 +337,8 @@
       .gain { font-size: .88rem; }
       .coin { width: 44px; }
       .more { padding: 12px 12px 14px; }
+      .brief { flex-direction: column; align-items: stretch; }
+      .stop { width: 100%; max-width: 360px; }
     }
     @media (max-width: 350px) {
       .metals { gap: 0 4px; font-size: .7rem; }
@@ -454,6 +473,7 @@
       <summary>資料說明</summary>
       <p>預設用新戶利率排名，投進小豬後改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是優惠上限，裡面的高度是存了多少，整枚有顏色就是存滿。</p>
+      <p>泳圈裡是我們建議存的金額，不是銀行說的：存到利率還有 {{ coin_rates.gold }}% 的地方就停；都不到的，存到利率最高的那段。</p>
       <p>沒有上限或上限超過 100 萬元的帳戶，小豬先以 30 萬元計算。小豬只存在這個瀏覽器，換手機會消失。</p>
       {% if missing_names %}<p>{{ missing_names|join("、") }}暫時沒有利率資料。</p>{% endif %}
       <p>本站與各銀行無關，商標屬於各銀行。</p>

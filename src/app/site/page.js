@@ -145,6 +145,41 @@ function tierRows(o) {
   return list;
 }
 
+// 小豬拖著泳圈：圈裡是建議存的金額；圈分成幾段，長度是那段能存的錢，顏色越深利率越高。
+function stopPicture({ amount, parts }) {
+  const x = 72, y = 60;
+  const whole = amount % 1e4 === 0;
+  const text = number.format(whole ? amount / 1e4 : amount);
+  const size = text.length > 4 ? 19 : text.length > 2 ? 26 : 38;
+  const arcs = parts.map(({ from, to, tone }) => {
+    const length = (to - from) / amount * 100;
+    const gap = parts.length > 1 ? Math.min(1.6, length * .3) : 0;
+    return svg("circle", { class: `ring ${tone}`, cx: x, cy: y, r: 44, pathLength: 100, transform: `rotate(-90 ${x} ${y})`,
+      "stroke-dasharray": `${length - gap} ${100 - length + gap}`, "stroke-dashoffset": -(from / amount * 100 + gap / 2) });
+  });
+  const word = (attributes, content) => {
+    const node = svg("text", attributes);
+    node.textContent = content;
+    return node;
+  };
+  const figure = word({ x, y: y + size * .35 - (whole ? 0 : 6), "text-anchor": "middle", "font-size": size }, text);
+  const unit = svg("tspan", whole ? { "font-size": 15, dx: 2 } : { "font-size": 14, x, dy: 17 });
+  unit.textContent = whole ? "萬" : "元";
+  figure.append(unit);
+  // 只有一種利率時，卡片右上角已經寫了。
+  const rates = parts.length < 2 ? [] : parts.flatMap(({ rate, tone }, i) => [
+    svg("circle", { class: `dot ${tone}`, cx: 146, cy: 24 + i * 21, r: 5.5 }),
+    word({ x: 157, y: 29 + i * 21, "font-size": 15 }, `${percent(rate)}%`)]);
+  const range = ({ from, to, rate }) => `${from ? `${wan(from)}到 ${wan(to)}` : `前 ${wan(to)}`} ${percent(rate)}%`;
+  return svg("svg", { class: "stop num", viewBox: "0 0 300 134", role: "img", "aria-label": `建議存 ${wan(amount)}：${parts.map(range).join("，")}` },
+    svg("path", { class: "far", d: "M0 100C50 94 90 94 150 100S250 106 300 100V134H0Z" }),
+    svg("path", { class: "rope", d: "M121 82Q158 108 203 92" }),
+    svg("g", { class: "bob" }, svg("use", { href: "#piglet", x: 200, y: 63, width: 88, height: 65.4, transform: "rotate(-7 244 104)" })),
+    svg("g", { class: "bob" }, svg("circle", { class: "hole", cx: x, cy: y, r: 37 }), ...arcs, figure),
+    svg("path", { class: "near", d: "M0 110C50 104 90 104 150 110S250 116 300 110V134H0Z" }),
+    svg("path", { class: "ripple", d: "M194 109q8 5 17 2M278 111q9 3 17-2M224 117q18 5 38 0" }), ...rates);
+}
+
 // 先寫會影響決定的幾行；完整條件和官網原文按了才展開。
 function offerDetail(o, folded, nextRound) {
   const rows = () => {
@@ -163,7 +198,10 @@ function offerDetail(o, folded, nextRound) {
     : by ? [late ? "已截止加入" : `${short(by)} 前加入`, o.end && o.end !== by && !o.period && !o.days && `領到 ${short(o.end)}`].filter(Boolean).join("，")
     : o.end ? `到 ${short(o.end)}` : "官網沒寫到期日";
   const [main, add] = rows();
-  if (o.tiers.length > 1) add("利率", tierRows(o));
+  const [rest, addRest] = rows();
+  const stop = stopAt(o, LINES.gold);
+  if (stop) addRest("利率", tierRows(o));
+  else if (o.tiers.length > 1) add("利率", tierRows(o));
   else add("上限", capOf(o) ? wan(capOf(o)) : "官網沒寫上限");
   add("資格", o.restricted ? el("span", "warn", "限特定身分　") : null, mainRule(o));
   add(nextRound ? "這一期" : "期限", when);
@@ -171,7 +209,6 @@ function offerDetail(o, folded, nextRound) {
   add("可領", o.period || (o.days ? `${o.days} 天` : null));
   add("要做", ...lines(mainTasks(o)));
 
-  const [rest, addRest] = rows();
   addRest("對象", [AUDIENCE[o.audience], o.rule].filter(Boolean).join("，"));
   addRest("活動", o.start || o.end ? `${o.start ? slash(o.start) : ""} 到 ${o.end ? slash(o.end) : "官網沒寫"}` : null);
   addRest("步驟", ...lines(o.tasks));
@@ -189,7 +226,7 @@ function offerDetail(o, folded, nextRound) {
   const site = el("a", "button", "前往官網");
   Object.assign(site, { href: o.url, target: "_blank", rel: "noreferrer" });
 
-  const body = [o.review ? el("p", "warn", "資料待人工確認") : null, main, el("div", "from", toggle, site), full];
+  const body = [o.review ? el("p", "warn", "資料待人工確認") : null, el("div", "brief", stop ? stopPicture(stop) : null, main), el("div", "from", toggle, site), full];
   if (!folded) return el("div", "offer", ...body);
   // 其他方案先只列名稱和利率。
   const label = o.label || "其他方案";

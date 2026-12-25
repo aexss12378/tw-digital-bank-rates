@@ -171,6 +171,23 @@ const keyFacts = (o, today) => [
 // 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
 const needsTask = o => (o.tasks ?? []).some(task => /推薦/.test(task) || !/開立|開戶|會員$|存入口袋|轉入.*子帳戶$/.test(task));
 
+// 建議存到多少：停在最後一段達到 line 的地方；整個方案都不到，就停在利率最高的那段。
+// 沒有上限、越多越高，或上限大到一般人存不滿時，不建議金額，回傳 null。
+const TOO_BIG = 5e6;
+function stopAt(o, line) {
+  const best = o.tiers.findIndex(t => t.rate === topRate(o));
+  if (!o.tiers[best].up_to) return null;
+  const last = Math.max(best, o.tiers.findLastIndex(t => t.rate >= line && t.up_to));
+  // 官網寫到 499,999 元，就是 50 萬元。
+  const whole = n => n % 10 === 9 ? n + 1 : n;
+  const parts = o.tiers.slice(0, last + 1).map((t, i) => ({
+    from: i ? whole(o.tiers[i - 1].up_to) : 0, to: whole(t.up_to), rate: t.rate,
+    tone: i === best ? "best" : t.rate >= line ? "good" : "low",
+  }));
+  const amount = parts.at(-1).to;
+  return amount > TOO_BIG ? null : { amount, parts };
+}
+
 // 點開卡片時先給人看的條件。重複的不寫：開戶本身不算要做的事；「哪段期間首次開戶」和加入期限是同一件事。
 const plainOpening = task => /^(首次|線上)?開(立|戶)/.test(task) && !/並|子帳戶|口袋|推薦/.test(task);
 const mainTasks = o => (o.tasks ?? []).filter(task => !plainOpening(task));
