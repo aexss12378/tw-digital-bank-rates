@@ -308,3 +308,18 @@ def test_calendar_event_is_on_the_end_date_and_lines_are_short() -> None:
     assert "DTEND;VALUE=DATE:20270402" in lines
     assert all(len(line.encode()) <= 75 for line in lines)
     assert "a\\,b\\;c" in text.replace("\r\n ", "")
+
+
+def test_small_calendar_places_days_under_the_right_weekday() -> None:
+    december, february, leap = _run_logic(
+        '["2026-12", "2027-02", "2028-02"].map(m => (x => [x.blanks, x.days.length, x.days[0]])'
+        "(monthDays(m)))"
+    )
+    # 2026/12/1 是星期二，2027/2/1 是星期一，2028 年是閏年。
+    assert december == [2, 31, "2026-12-01"]
+    assert february == [1, 28, "2027-02-01"]
+    assert leap == [2, 29, "2028-02-01"]
+    assert _run_logic('[moveMonth("2027-01", -1), moveMonth("2026-12", 1)]') == [
+        "2026-12",
+        "2027-01",
+    ]

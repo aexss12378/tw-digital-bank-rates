@@ -154,6 +154,24 @@
     .chip:has(input:focus-visible) { outline: 3px solid var(--money); outline-offset: 2px; }
     .chip small { font-size: .86em; font-weight: 400; color: var(--muted); }
     .chip svg { width: 17px; height: 17px; }
+    .chip[aria-expanded=true] { border-color: transparent; background: #fbedb8; }
+    /* 選日期的小日曆：選到的那天是一枚金幣。 */
+    .month { width: 100%; max-width: 336px; padding: 10px 12px 8px; border-radius: 20px; background: #fff9e3; }
+    .month button { border: 0; background: none; }
+    .month .head, .month .foot { display: flex; align-items: center; justify-content: space-between; }
+    .month strong { font-size: 1.05rem; }
+    .month .turn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+    .month .turn svg { width: 20px; height: 20px; }
+    .month .grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
+    .month .grid span { font-size: .85rem; line-height: 28px; }
+    .month .day { width: 40px; max-width: 100%; height: 40px; padding: 0; border-radius: 50%; }
+    .month .day:enabled:hover, .month .turn:enabled:hover { background: #fbedb8; }
+    .month button:disabled { opacity: .32; cursor: default; }
+    .month .today { font-weight: 700; color: var(--money); }
+    .month .day[aria-pressed=true] {
+      border: 3px solid #8a5f00; background: radial-gradient(circle, #ffe58a 58%, #ffd95a 61%); color: var(--ink); font-weight: 700;
+    }
+    .month .foot button { min-height: 44px; padding: 0 10px; color: var(--money); }
     .calendar { color: var(--money); }
     .rest { color: var(--muted); font: inherit; }
     .metals { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .86rem; }

@@ -11,6 +11,20 @@ const dayNumber = iso => {
 // 今天到某一天還有幾天；0 是今天，負數是已經過了。
 const daysUntil = (iso, today) => dayNumber(iso) - dayNumber(today);
 
+// 小日曆的一個月，星期日排第一；blanks 是 1 號前面空幾格。
+const monthDays = month => {
+  const [year, number] = month.split("-").map(Number);
+  const count = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return {
+    blanks: new Date(Date.UTC(year, number - 1, 1)).getUTCDay(),
+    days: Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`),
+  };
+};
+const moveMonth = (month, by) => {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);
+};
+
 const isEnded = (o, today) => Boolean(o.end) && daysUntil(o.end, today) < 0;
 const isFuture = (o, today) => Boolean(o.start) && daysUntil(o.start, today) > 0;
 const isOpen = (o, today) => !isEnded(o, today) && !isFuture(o, today);

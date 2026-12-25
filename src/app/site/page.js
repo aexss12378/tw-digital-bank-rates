@@ -305,6 +305,90 @@ function renderPig(owned) {
     : `小豬撲滿，存了 ${Math.round(shareOf(owned) * 100)}%：${names.join("、")}`);
 }
 
+// 選「哪天開始領」的小日曆，在按鈕下面展開；選好就收起來。
+function startPicker(bank) {
+  const button = el("button", "chip start");
+  const panel = el("div", "month num");
+  button.type = "button";
+  button.setAttribute("aria-expanded", "false");
+  panel.hidden = true;
+  panel.setAttribute("role", "group");
+  panel.setAttribute("aria-label", `${bank.account} 從哪天開始領`);
+  let shown = "";
+
+  const toggle = open => {
+    panel.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+  };
+  const choose = date => {
+    mine[bank.id].start = date;
+    save();
+    renderJars();
+    toggle(false);
+    button.focus();
+  };
+  const plain = (className, text, label, onClick) => {
+    const node = el("button", className, text);
+    node.type = "button";
+    if (label) node.setAttribute("aria-label", label);
+    node.addEventListener("click", onClick);
+    return node;
+  };
+  const turn = (by, label) => {
+    const arrow = svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2.5,
+      "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+      svg("path", { d: by < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7" }));
+    const node = plain("turn", arrow, label, () => {
+      draw(moveMonth(shown, by));
+      // 換月後按鈕會重畫，讓鍵盤留在同一個位置。
+      const same = panel.querySelectorAll(".turn")[by < 0 ? 0 : 1];
+      (same.disabled ? panel.querySelector(".turn") : same).focus();
+    });
+    // 還沒到的月份不能選。
+    node.disabled = by > 0 && shown >= TODAY.slice(0, 7);
+    return node;
+  };
+  const draw = month => {
+    shown = month;
+    const { blanks, days } = monthDays(month);
+    const picked = mine[bank.id].start;
+    const [year, number] = month.split("-").map(Number);
+    const grid = el("div", "grid", ...[..."日一二三四五六"].map(name => el("span", "muted", name)),
+      ...days.map((date, i) => {
+        const node = plain("day", String(i + 1), `${number} 月 ${i + 1} 日`, () => choose(date));
+        node.disabled = date > TODAY;
+        node.classList.toggle("today", date === TODAY);
+        node.setAttribute("aria-pressed", String(date === picked));
+        if (!i) node.style.gridColumnStart = blanks + 1;
+        return node;
+      }));
+    panel.replaceChildren(
+      el("div", "head", turn(-1, "上個月"), el("strong", "", `${year} 年 ${number} 月`), turn(1, "下個月")),
+      grid,
+      el("div", "foot", plain("", "今天", "", () => choose(TODAY)), picked ? plain("", "清除", "", () => choose(null)) : null));
+  };
+
+  button.addEventListener("click", () => {
+    if (panel.hidden) draw((mine[bank.id].start ?? TODAY).slice(0, 7));
+    toggle(panel.hidden);
+    if (!panel.hidden) panel.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+  });
+  panel.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      toggle(false);
+      button.focus();
+      return;
+    }
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+    const all = [...panel.querySelectorAll(".day:enabled")];
+    const at = all.indexOf(document.activeElement);
+    if (!step || at < 0) return;
+    event.preventDefault();
+    all[at + step]?.focus();
+  });
+  return { button, panel };
+}
+
 function makeJar(bank) {
   const amount = el("input");
   Object.assign(amount, { type: "number", min: 0, step: "any", inputMode: "decimal" });
@@ -352,15 +436,7 @@ function makeJar(bank) {
     mine[bank.id] = { view: o.audience === "new" ? "new" : "existing", offer: o.id, amount: null };
     changed();
   });
-  const start = el("input");
-  Object.assign(start, { type: "date", max: TODAY });
-  start.setAttribute("aria-label", `${bank.account} 從哪天開始領`);
-  start.addEventListener("click", () => start.showPicker?.());
-  start.addEventListener("change", () => {
-    mine[bank.id].start = start.value || null;
-    save();
-    renderJars();
-  });
+  const { button: start, panel: days } = startPicker(bank);
   const calendar = el("a", "chip calendar", svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
     "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
     svg("path", { d: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" })), "到期提醒我");
@@ -375,7 +451,8 @@ function makeJar(bank) {
       el("div", "amount num", amount, "萬元", el("span", "capacity num")),
       slide,
       el("div", "choices num", plan, rest),
-      el("div", "choices extra num", el("label", "chip start", el("span", "start-text"), start), calendar)));
+      el("div", "choices extra num", start, calendar),
+      days));
   // 同名的 details 一次只會開一個，家數多時清單才不會越拉越長。
   details.name = "jar";
   details.addEventListener("toggle", lightCoin);
@@ -455,10 +532,9 @@ function renderJars() {
     find(".rest").hidden = options.length === open.length;
     plan.parentElement.hidden = open.length < (o ? 2 : 1);
     find(".start").hidden = !o?.days;
-    const start = find("input[type=date]");
     const started = mine[bank.id].start;
-    if (document.activeElement !== start) start.value = started ?? "";
-    find(".start-text").textContent = started ? `${slash(started).slice(5)} 開始領` : "哪天開始領？";
+    if (!o?.days) find(".month").hidden = true;
+    find(".start").textContent = started ? `${slash(started).slice(5)} 開始領` : "哪天開始領？";
     find(".amount").hidden = slide.hidden = !o;
     find(".capacity").textContent = !cap ? "沒有上限" : over < 0 ? `還能存 ${wan(-over)}` : over > 0 ? `多了 ${wan(over)}` : "存滿了";
     find(".capacity").className = `capacity num ${over > 0 ? "warn" : "muted"}`;
