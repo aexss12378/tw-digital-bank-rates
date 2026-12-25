@@ -19,6 +19,7 @@ uv run rates open      # 打開網頁
 - 一律用 `uv run`，不要用 `python`、`python3`、`pip`、`pip3`。
 - 改完執行 `uv run pytest`、`uv run ruff check src tests`、`uv run ruff format src tests`。
 - 引用核對（`src/app/readers/reading.py`）是資料可信的關鍵，不要為了讓資料通過而放寬。
+- 到期日和分錢（`site/logic.js`）改動後，`tests/test_correctness.py` 一定要過：日期用銀行官網自己的範例核對，分錢和「所有放法試一遍」的結果比對。新的起算方式要連同官網範例一起加進測試。
 - 網頁的卡片不使用左側粗色裝飾線（`border-left`、`border-l-*`，或用陰影、偽元素畫出的同樣效果）。
 - 網頁不使用紫藍漸層，也不使用發光的圓角按鈕（按鈕外圍加光暈或彩色陰影）。按鈕用單色底或細框。
 
@@ -29,7 +30,8 @@ uv run rates open      # 打開網頁
 | 抓網頁 | `commands/fetch.py`、`fetchers/http_fetcher.py` | `data/raw/`、`data/browser/` |
 | 列出要讀的 | `commands/agent_flow.py` | `data/pages/*.txt` |
 | agent 讀 | `.agents/skills/update-rates/SKILL.md` | `data/readings/*.json`（檔名帶網頁內容的指紋，網頁變了就要重讀） |
-| 核對、整理 | `readers/reading.py`、`commands/extract.py` | `data/exports/latest.json` |
+| 另一個 agent 再讀一次（可以不做） | 同上 | `data/readings/second/*.json` |
+| 核對、比對兩次讀取、整理 | `readers/reading.py`、`commands/extract.py` | `data/exports/latest.json` |
 | 比較 | `diffing.py` | `data/exports/changes.json` |
 | 產生網頁 | `site/build_site.py`、`site/page.html.j2` | `docs/` |
 

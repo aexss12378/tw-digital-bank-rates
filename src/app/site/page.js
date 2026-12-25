@@ -321,7 +321,7 @@ function offerDetail(o, folded, nextRound) {
   const site = el("a", "button", "前往官網");
   Object.assign(site, { href: o.url, target: "_blank", rel: "noreferrer" });
 
-  const body = [o.review ? el("p", "warn", "資料待人工確認") : null, el("div", "brief", stop ? stopPicture(stop) : null, main), choose, el("div", "from", toggle, site), full];
+  const body = [o.review ? el("p", "warn", "資料待人工確認") : null, o.unclear ? el("p", "warn", `待確認：${o.unclear}`) : null, el("div", "brief", stop ? stopPicture(stop) : null, main), choose, el("div", "from", toggle, site), full];
   if (!folded) return el("div", "offer", ...body);
   // 其他方案先只列名稱和利率。
   const label = o.label || "其他方案";
@@ -355,7 +355,8 @@ function fillCard(card, zone, { bank, offer, total }, place) {
       const join = fact.endsWith("加入");
       return [el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null), " "];
     }),
-    ...(needsTask(offer ?? soon ?? {}) ? [el("span", "task", "任務")] : []));
+    ...(needsTask(offer ?? soon ?? {}) ? [el("span", "task", "任務")] : []),
+    ...((offer ?? soon)?.unclear ? [el("span", "task", "待確認")] : []));
 
   // 還沒開始的也寫出利率，才知道值不值得等。
   const shown = offer ?? soon;
@@ -502,7 +503,7 @@ function renderPig(owned) {
     : `小豬撲滿，存了 ${Math.round(shareOf(owned) * 100)}%：${names.join("、")}`);
 }
 
-// 選「哪天開始領」的小日曆，在按鈕下面展開；選好就收起來。
+// 選「哪天開戶」的小日曆；哪天開始領，照官網的規則算，在按鈕下面展開；選好就收起來。
 function startPicker(bank) {
   const button = el("button", "start num");
   const panel = el("div", "month num");
@@ -510,7 +511,7 @@ function startPicker(bank) {
   button.setAttribute("aria-expanded", "false");
   panel.hidden = true;
   panel.setAttribute("role", "group");
-  panel.setAttribute("aria-label", `${bank.account} 從哪天開始領`);
+  panel.setAttribute("aria-label", `${bank.account} 哪天開戶`);
   let shown = "";
 
   const toggle = open => showPanel(jars.get(bank.id), open ? ".month" : null);
@@ -726,6 +727,7 @@ function renderJars() {
       : !usable ? "已到期，該換了"
       : o.need > amount ? `要存到 ${wan(o.need)}`
       : over > 0 ? `多存了 ${wan(over)}`
+      : left !== null && o.days && firstDay(o, mine[bank.id].start) > TODAY ? `${startText(firstDay(o, mine[bank.id].start))}`
       : left === null ? (o.days ? `可領 ${o.days} 天` : "") : left === 0 ? "今天到期" : `剩 ${left} 天`;
     const warn = grown || (!usable && !(!o && next)) || over > 0 || o?.need > amount || (left !== null && left <= WARN_DAYS);
     // 剩幾天可以點：有到期日的加到行事曆，看開始日的選哪天開始領。其他狀況只是文字。
@@ -740,7 +742,7 @@ function renderJars() {
     }
     if (o?.calendar) find(".calendar").href = o.calendar;
     find(".calendar").setAttribute("aria-label", `${status}，把 ${bank.account} 到期日加到行事曆`);
-    find(".start").setAttribute("aria-label", `${status}，選 ${bank.account} 哪天開始領`);
+    find(".start").setAttribute("aria-label", `${status}，選 ${bank.account} 哪天開戶`);
     if (shown !== ".start") find(".month").hidden = true;
 
     const input = find("input[type=number]");
@@ -889,10 +891,10 @@ function renderSplit() {
     node.querySelector(".get").textContent = `+${number.format(Math.round(earn(id)))}`;
     node.querySelector(".seal").setAttribute("aria-label", `${bank.account} ${text}，按一下不要這一家`);
     node.querySelector(".chore").hidden = !needsTask(offer);
-    // 不到 3 個月的寫出能領幾天，到時候要換地方放。
+    // 不到 3 個月的寫出領到哪天，到時候要換地方放。
     const held = heldOffer(bank);
     const days = held && mine[id].start ? daysRemaining(held, mine[id].start, TODAY) : lengthOf(offer, TODAY);
-    node.querySelector(".lasts").textContent = days < LONG_DAYS ? `${days} 天` : "";
+    node.querySelector(".lasts").textContent = days < LONG_DAYS ? `到 ${shortDate(lastDay(offer, held && mine[id].start || TODAY), TODAY)}` : "";
     const who = node.querySelector(".who-am-i");
     const view = planView(id);
     // 已經知道是舊戶，或新舊戶都一樣的，不用選。

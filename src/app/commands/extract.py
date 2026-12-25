@@ -24,9 +24,15 @@ from app.normalizers import candidate_to_offer
 from app.parsers.banks import parse_bank_html_many
 from app.parsers.base import ParsedFields
 from app.parsers.common_html import extract_announcement_date
-from app.paths import DEFAULT_READINGS_DIR, reading_path, source_error_path, source_html_path
+from app.paths import (
+    DEFAULT_READINGS_DIR,
+    reading_path,
+    second_reading_path,
+    source_error_path,
+    source_html_path,
+)
 from app.readers.page_text import page_text
-from app.readers.reading import Reading, to_parsed_fields
+from app.readers.reading import Reading, compare_readings, to_parsed_fields
 
 
 def _read_error_marker(path: Path) -> tuple[str, str]:
@@ -40,6 +46,16 @@ def _read_error_marker(path: Path) -> tuple[str, str]:
     )
 
 
+def _load_reading(path: Path) -> tuple[Reading | None, str]:
+    try:
+        return Reading.model_validate_json(path.read_text(encoding="utf-8")), ""
+    except ValidationError as exc:
+        details = "；".join(
+            f"{'.'.join(map(str, error['loc']))}：{error['msg']}" for error in exc.errors()[:5]
+        )
+        return None, f"{path} 格式不對（{details}）"
+
+
 def _parse_source(
     *, source: SourceConfig, html: str, label: str, reading_path: Path
 ) -> tuple[list[ParsedFields], list[str]]:
@@ -49,20 +65,21 @@ def _parse_source(
     text = page_text(html)
 
     if reading_path.exists():
-        try:
-            reading = Reading.model_validate_json(reading_path.read_text(encoding="utf-8"))
-        except ValidationError as exc:
-            details = "；".join(
-                f"{'.'.join(map(str, error['loc']))}：{error['msg']}" for error in exc.errors()[:5]
-            )
-            return [], [f"{label} {reading_path} 格式不對（{details}）"]
+        reading, problem = _load_reading(reading_path)
+        if reading is None:
+            return [], [f"{label} {problem}"]
+        second_path = second_reading_path(reading_path)
+        if second_path.exists():
+            second, problem = _load_reading(second_path)
+            found = compare_readings(reading, second) if second else [problem]
+            warnings += [f"{label} 兩次讀取不同：{item}" for item in found]
         announced = extract_announcement_date(text)
         items = [
             replace(item, announcement_date=announced) for item in to_parsed_fields(reading, text)
         ]
         # agent 讀完確認沒有優惠，是正常結果。
         if not items:
-            return [], []
+            return [], warnings
     elif source.parser_id:
         items = parse_bank_html_many(source.parser_id, html)
         warnings.append(f"{label} 還沒有 agent 讀取，先用規則 parser")

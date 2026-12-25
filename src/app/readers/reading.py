@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from datetime import date
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -13,6 +14,46 @@ from app.parsers.base import ParsedFields
 
 VERIFIED_CONFIDENCE = 0.95
 UNVERIFIED_CONFIDENCE = 0.4
+
+
+class BenefitStarts(StrEnum):
+    """客戶開戶（或完成條件）後，從哪一天開始享有利率。"""
+
+    joined = "joined"
+    next_day = "next_day"
+    next_workday = "next_workday"
+    next_month_1st = "next_month_1st"
+    next_month_21st = "next_month_21st"
+    # 當月 21 日；21 日以後開戶的從開戶當天算。
+    month_21st = "month_21st"
+    # 當月 18 日以前開戶從當月 21 日算，19 日以後從次月 21 日算。
+    cutoff_18th = "cutoff_18th"
+
+
+class BenefitEnds(StrEnum):
+    """享有利率的最後一天怎麼算。"""
+
+    days = "days"
+    months = "months"
+    next_month_20th = "next_month_20th"
+    next_month_end = "next_month_end"
+
+
+# 引用裡一定要看得到的字；joined 沒有固定寫法，改成檢查不能出現其他起算方式。
+STARTS_WORDS = {
+    BenefitStarts.next_day: ("次日|翌日",),
+    BenefitStarts.next_workday: ("次一?個?營業日",),
+    BenefitStarts.next_month_1st: ("次月[1一]日",),
+    BenefitStarts.next_month_21st: ("次月21日",),
+    BenefitStarts.month_21st: ("當月21日",),
+    BenefitStarts.cutoff_18th: ("當月18日", "當月21日", "次月21日"),
+}
+ENDS_WORDS = {
+    BenefitEnds.days: "天|日曆日",
+    BenefitEnds.months: "個月",
+    BenefitEnds.next_month_20th: "次月20日",
+    BenefitEnds.next_month_end: "次月底",
+}
 
 
 class ReadTier(BaseModel):
@@ -36,6 +77,9 @@ class ReadOffer(BaseModel):
     benefit_days: int | None = Field(gt=0)
     benefit_period: str | None
     benefit_quote: str | None
+    # 舊的讀取結果沒有這兩欄；有 benefit_days 卻沒填，核對時會要求補上。
+    benefit_starts: BenefitStarts | None = None
+    benefit_ends: BenefitEnds | None = None
     restricted: bool
     eligibility: str | None
     eligibility_quote: str | None
@@ -43,6 +87,9 @@ class ReadOffer(BaseModel):
     # 帳戶裡至少要放多少錢才拿得到這個利率。舊的讀取結果沒有這兩欄。
     min_balance_twd: int | None = Field(default=None, gt=0)
     min_balance_quote: str | None = None
+    # 官網前後矛盾或沒寫清楚、會影響能不能領的地方。
+    unclear: str | None = None
+    unclear_quotes: list[str] = Field(default_factory=list)
 
 
 class Reading(BaseModel):
@@ -120,6 +167,29 @@ def _days_match(days: int, quote: str) -> bool:
     return days in exact or any(28 * n <= days <= 31 * n for n in months)
 
 
+def _period_problems(offer: ReadOffer, quote: str) -> list[str]:
+    """起算日和結束方式必須和引用寫的一樣，網頁才算得出正確的到期日。"""
+    if offer.benefit_days is None:
+        return (
+            ["沒有 benefit_days 時不能填起算或結束方式"]
+            if (offer.benefit_starts or offer.benefit_ends)
+            else []
+        )
+    if offer.benefit_starts is None or offer.benefit_ends is None:
+        return ["有 benefit_days 時，benefit_starts 和 benefit_ends 都要填"]
+    text = _compact(quote)
+    problems: list[str] = []
+    if offer.benefit_starts == BenefitStarts.joined:
+        others = [word for words in STARTS_WORDS.values() for word in words]
+        if re.search("|".join(others), text):
+            problems.append("引用寫了別的起算日，benefit_starts 不是 joined")
+    elif not all(re.search(word, text) for word in STARTS_WORDS[offer.benefit_starts]):
+        problems.append(f"引用沒有寫起算日 {offer.benefit_starts}")
+    if not re.search(ENDS_WORDS[offer.benefit_ends], text):
+        problems.append(f"引用沒有寫結束方式 {offer.benefit_ends}")
+    return problems
+
+
 def find_problems(offer: ReadOffer, page_text: str) -> list[str]:
     """核對引用是否真的在網頁裡，以及引用裡的數字是否等於答案。"""
     page = _compact(page_text)
@@ -158,10 +228,17 @@ def find_problems(offer: ReadOffer, page_text: str) -> list[str]:
 
     if offer.benefit_days is not None or offer.benefit_period is not None:
         quote = offer.benefit_quote or ""
-        if not in_page([quote]):
+        # 起算日和期限常寫在不同地方，用「 … 」隔開好幾段。
+        if not in_page([quote]) and not in_page(re.split(r"\s+…\s+", quote)):
             problems.append("可享期間的引用不在網頁中")
         elif offer.benefit_days is not None and not _days_match(offer.benefit_days, quote):
             problems.append(f"可享 {offer.benefit_days} 天與引用不同")
+        problems += _period_problems(offer, quote)
+    elif offer.benefit_starts or offer.benefit_ends:
+        problems += _period_problems(offer, "")
+
+    if offer.unclear is not None and not in_page(offer.unclear_quotes):
+        problems.append("不清楚之處的引用不在網頁中")
 
     if offer.eligibility is not None:
         quote = offer.eligibility_quote or ""
@@ -177,6 +254,49 @@ def find_problems(offer: ReadOffer, page_text: str) -> list[str]:
         elif offer.min_balance_twd not in _amounts_in(quote):
             problems.append(f"餘額門檻 {offer.min_balance_twd} 元沒有出現在引用裡")
     return problems
+
+
+def _describe(offer: ReadOffer) -> str:
+    who = {"new": "新戶", "existing": "舊戶", "all": "新舊戶", "unclear": "對象不明"}
+    return f"{who[offer.audience]} {max(t.rate_percent for t in offer.tiers)}%"
+
+
+def compare_readings(first: Reading, second: Reading) -> list[str]:
+    """兩次分開讀的結果哪裡不同。原文對得上、卻漏看或看錯條件時，只有這樣才找得到。"""
+    fields = {
+        "tiers": "利率或額度",
+        "start_date": "開始日",
+        "end_date": "到期日",
+        "join_by": "最晚加入日",
+        "benefit_days": "可享天數",
+        "benefit_starts": "起算日",
+        "benefit_ends": "結束方式",
+        "restricted": "是否限特定身分",
+        "min_balance_twd": "餘額門檻",
+    }
+
+    def value(offer: ReadOffer, field: str) -> object:
+        if field == "tiers":
+            return [(t.rate_percent, t.up_to_twd) for t in offer.tiers]
+        return getattr(offer, field)
+
+    def differences(a: ReadOffer, b: ReadOffer) -> list[str]:
+        return [name for field, name in fields.items() if value(a, field) != value(b, field)]
+
+    found: list[str] = []
+    rest = list(second.offers)
+    for offer in first.offers:
+        same = [other for other in rest if _describe(other) == _describe(offer)]
+        if not same:
+            found.append(f"「{offer.label}」（{_describe(offer)}）第二次沒有讀到")
+            continue
+        match = min(same, key=lambda other: len(differences(offer, other)))
+        rest.remove(match)
+        if different := differences(offer, match):
+            found.append(f"「{offer.label}」的{'、'.join(different)}不同")
+        if bool(offer.unclear) != bool(match.unclear):
+            found.append(f"「{offer.label}」只有一次認為官網沒寫清楚")
+    return found + [f"第二次多讀到「{o.label}」（{_describe(o)}）" for o in rest]
 
 
 def to_parsed_fields(reading: Reading, page_text: str) -> list[ParsedFields]:
@@ -199,6 +319,9 @@ def to_parsed_fields(reading: Reading, page_text: str) -> list[ParsedFields]:
                 eligibility=offer.eligibility,
                 benefit_period=offer.benefit_period,
                 benefit_days=offer.benefit_days,
+                benefit_starts=offer.benefit_starts,
+                benefit_ends=offer.benefit_ends,
+                unclear=offer.unclear,
                 min_balance=offer.min_balance_twd,
                 task_summary="；".join(offer.tasks) or None,
                 notes="；".join(problems) or "由 AI agent 讀取，引用原文已由程式核對",

@@ -12,6 +12,43 @@ const dayNumber = iso => {
 // 今天到某一天還有幾天；0 是今天，負數是已經過了。
 const daysUntil = (iso, today) => dayNumber(iso) - dayNumber(today);
 
+const isoOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
+// 某個月的某一天；沒有那一天（例如 2/30）就是月底。by 是往後幾個月。
+function dayInMonth(iso, by, day) {
+  const [year, month] = iso.split("-").map(Number);
+  const last = new Date(Date.UTC(year, month + by, 0)).getUTCDate();
+  return isoOf(Date.UTC(year, month - 1 + by, Math.min(day, last)) / 864e5);
+}
+const dateOf = iso => Number(iso.slice(8));
+// 跳過週末。國定假日沒有算進去，所以連假時會早幾天，提醒寧可早不要晚。
+function nextWorkday(iso) {
+  let n = dayNumber(iso) + 1;
+  while ([0, 6].includes(new Date(n * 864e5).getUTCDay())) n++;
+  return isoOf(n);
+}
+/* 有天數限制的優惠，照官網的規則算。joined 是開戶（或完成條件）那天。 */
+// 從哪天開始領。
+const FIRST_DAY = {
+  joined: joined => joined,
+  next_day: joined => isoOf(dayNumber(joined) + 1),
+  next_workday: nextWorkday,
+  next_month_1st: joined => dayInMonth(joined, 1, 1),
+  next_month_21st: joined => dayInMonth(joined, 1, 21),
+  month_21st: joined => dateOf(joined) < 21 ? dayInMonth(joined, 0, 21) : joined,
+  cutoff_18th: joined => dayInMonth(joined, dateOf(joined) <= 18 ? 0 : 1, 21),
+};
+const firstDay = (o, joined) => FIRST_DAY[o.starts ?? "joined"](joined);
+// 領到哪天，含那一天。
+function finalDay(o, joined) {
+  const first = firstDay(o, joined);
+  if (o.ends === "next_month_end") return dayInMonth(joined, 1, 31);
+  if (o.ends === "next_month_20th") return dayInMonth(joined, 1, 20);
+  if (o.ends !== "months") return isoOf(dayNumber(first) + o.days - 1);
+  // 「1 個月」到下個月同一天的前一天；下個月沒有那一天，就到月底。
+  const same = dayInMonth(first, Math.round(o.days * 12 / YEAR), dateOf(first));
+  return dateOf(same) === dateOf(first) ? isoOf(dayNumber(same) - 1) : same;
+}
+
 // 小日曆的一個月，星期日排第一；blanks 是 1 號前面空幾格。
 const monthDays = month => {
   const [year, number] = month.split("-").map(Number);
@@ -50,10 +87,15 @@ function yearly(o, amount) {
 }
 
 // 高利率能領幾天；官網沒寫天數就算到活動結束那天，也沒有結束日就當作可以長期放。
-const lengthOf = (o, today) => o.days ?? (o.end ? daysUntil(o.end, today) + 1 : Infinity);
+function lengthOf(o, today) {
+  if (!o.days) return o.end ? daysUntil(o.end, today) + 1 : Infinity;
+  const joined = isFuture(o, today) ? o.start : today;
+  return daysUntil(finalDay(o, joined), firstDay(o, joined)) + 1;
+}
 // 有天數限制的優惠，活動截止日其實是最晚加入的日子。
 const joinBy = o => o.join_by ?? (o.days ? o.end : null);
-const isLong = (o, today) => lengthOf(o, today) >= LONG_DAYS;
+// 「3 個月」遇到 2 月只有 89 天，分區時照官網寫的長度，才不會換月就跳區。
+const isLong = (o, today) => (o.days ?? lengthOf(o, today)) >= LONG_DAYS;
 const quarterTotal = o => yearly(o, usualAmount(o)) / 4;
 const wholeTotal = (o, today) => yearly(o, usualAmount(o)) * lengthOf(o, today) / YEAR;
 // 只有幾天的優惠，一個月最多就是領完那幾天。
@@ -99,7 +141,7 @@ function rank(banks, viewOf, today) {
 
 // 撲滿裡這一家還剩幾天；null 是不知道。填了開始日就從那天算起，不管活動是否已停止收件。
 function daysRemaining(o, started, today) {
-  if (o.days && started) return daysUntil(started, today) + o.days - 1;
+  if (o.days && started) return daysUntil(finalDay(o, started), today);
   if (o.days) return null;
   return o.end ? daysUntil(o.end, today) : null;
 }
@@ -112,7 +154,7 @@ function isUsable(o, started, today) {
 function newUntil(o, started) {
   if (o.audience !== "new") return null;
   if (!o.days) return o.end;
-  return started ? new Date((dayNumber(started) + o.days - 1) * 864e5).toISOString().slice(0, 10) : null;
+  return started ? finalDay(o, started) : null;
 }
 // 新戶期過了，就算是舊戶。until 存在瀏覽器裡，銀行撤下那個優惠後也還記得。
 const isGrown = (saved, today) => Boolean(saved?.view === "new" && saved.until && daysUntil(saved.until, today) < 0);
@@ -131,63 +173,115 @@ function afterNew(bank, today) {
 // 這家可以拿來分的方案。已經在用的優先；其餘先看不用做任務的。taskToo 是 false 時，要做任務的一律不看。
 function splitChoices(bank, view, held, today, taskToo = true) {
   if (held) return [held];
+  // 官網沒寫清楚，或引用還沒核對過的，不拿來建議別人放錢。
+  const sure = bank.offers.filter(o => !o.unclear && !o.review);
   const pick = offers => {
     const some = { ...bank, offers };
     return [bestLong(some, view, today), bestShort(some, view, today)].filter(Boolean);
   };
-  const easy = pick(bank.offers.filter(o => !needsTask(o)));
-  return easy.length || !taskToo ? easy : pick(bank.offers);
+  const easy = pick(sure.filter(o => !needsTask(o)));
+  return easy.length || !taskToo ? easy : pick(sure);
 }
-// 每次都把錢放到平均每一元領最多的地方，放滿那一段再找下一個。一家只用一個方案。
-// choices 是 [{id, offers}]，回傳 {puts: {id: {offer, amount}}, left}；left 是放哪裡都沒有利息的錢。
-function splitMoney(total, choices, today) {
-  const puts = {};
-  let left = total;
-  while (left > 0) {
-    let top = null;
-    for (const { id, offers } of choices) {
-      const now = puts[id]?.amount ?? 0;
-      for (const o of puts[id] ? [puts[id].offer] : offers) {
-        const base = now ? monthly(o, now, today) : 0;
-        // 只要比每一段的終點；有零頭的上限收成整千，才好轉帳。
-        const steps = o.tiers.map(t => t.up_to && Math.floor((t.up_to + 1) / 1e3) * 1e3);
+const earnOf = (puts, today) => Object.values(puts).reduce((sum, { offer, amount }) => sum + monthly(offer, amount, today), 0);
+const THOUSAND = 1e3;
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+// 把 total 分到 choices，開 0、1、2…… 家時各自最多能領多少。choices 是 [{id, offers, owned}]，一家只用一個方案。
+// 最好的放法裡，最多只有一家沒有剛好放滿某一段（不然把錢從利率低的那段搬過去，會領更多）。
+// 所以把「剛好放滿」的組合全部算過，再把剩下的錢試著放進每一家，一定找得到最好的。
+function solveSplit(total, choices, today, most) {
+  // 有零頭的上限收成整千，才好轉帳。
+  const items = choices.map(c => ({
+    id: c.id, opens: c.owned ? 0 : 1,
+    offers: c.offers.map(offer => {
+      const ends = offer.tiers.map(t => t.up_to && Math.floor((t.up_to + 1) / THOUSAND) * THOUSAND);
+      const need = Math.ceil((offer.need ?? 0) / THOUSAND) * THOUSAND;
+      return { offer, share: Math.min(YEAR / 12, lengthOf(offer, today)) / YEAR,
         // 超過最後的上限就沒有利息，不再多放。
-        const most = Math.max(steps.at(-1) ?? Infinity, o.need ?? 0);
-        const ends = [...steps, o.need, Math.min(now + left, most)];
-        for (const end of ends) {
-          if (!end || end <= now || end > now + left) continue;
-          const each = (monthly(o, end, today) - base) / (end - now);
-          if (each > 0 && (!top || each > top.each + 1e-12)) top = { id, offer: o, amount: end, each, add: end - now };
+        room: Math.max(ends.at(-1) ?? Infinity, need), ends: [...new Set([...ends, need])].filter(x => x && x <= total) };
+    }),
+  }));
+  for (const item of items) item.full = item.offers.flatMap(({ offer, share, ends }) => ends.map(amount => ({ offer, amount, earn: yearly(offer, amount) * share })));
+  const unit = items.flatMap(item => item.full).reduce((size, x) => gcd(size, x.amount), 0) || THOUSAND;
+  const filled = items.reduce((sum, item) => sum + Math.max(0, ...item.full.map(x => x.amount)), 0);
+  const width = Math.floor(Math.min(total, filled) / unit) + 1;
+  // table[開幾家 × width + 放了幾份] 是最多能領多少；picks 記下選了哪個，最後才找得回來。
+  const add = (table, item, picks) => {
+    const next = table.slice();
+    item.full.forEach(({ amount, earn }, i) => {
+      const step = amount / unit;
+      for (let k = item.opens; k <= most; k++) for (let n = step; n < width; n++) {
+        const value = table[(k - item.opens) * width + n - step] + earn;
+        if (value > next[k * width + n] + 1e-9) {
+          next[k * width + n] = value;
+          if (picks) picks[k * width + n] = i + 1;
         }
       }
+    });
+    return next;
+  };
+  const empty = new Float64Array((most + 1) * width).fill(-Infinity);
+  empty[0] = 0;
+  const best = Array.from({ length: most + 1 }, () => ({ earn: 0, last: null, at: 0, from: -1 }));
+  const settle = (table, last) => {
+    const opens = last === null ? 0 : items[last].opens;
+    for (let n = 0; n < width; n++) {
+      const rest = total - n * unit;
+      let more = 0, offer = null;
+      if (last !== null) for (const x of items[last].offers) {
+        const earn = rest > 0 && rest <= x.room ? yearly(x.offer, rest) * x.share : 0;
+        if (earn > more) [more, offer] = [earn, x.offer];
+      }
+      if (last !== null && !offer) continue;
+      for (let k = opens; k <= most; k++) {
+        const earn = table[(k - opens) * width + n] + more;
+        if (earn > best[k].earn + 1e-9) best[k] = { earn, last, offer, at: n, from: k - opens };
+      }
     }
-    if (!top) break;
-    puts[top.id] = { offer: top.offer, amount: top.amount };
-    left -= top.add;
-  }
+  };
+  // 每一家輪流當「放剩下的錢」的那家；對半分著算，不必每次從頭來。
+  const visit = (table, from, to) => {
+    if (to - from === 1) {
+      settle(table, from);
+      settle(add(table, items[from]), null);
+      return;
+    }
+    const middle = (from + to) >> 1;
+    visit(items.slice(middle, to).reduce((t, item) => add(t, item), table), from, middle);
+    visit(items.slice(from, middle).reduce((t, item) => add(t, item), table), middle, to);
+  };
+  if (items.length) visit(empty, 0, items.length);
+  return best.map(({ earn, last, offer, at, from }) => {
+    const puts = {};
+    if (from >= 0) {
+      const used = items.filter((_, i) => i !== last), picked = [];
+      used.reduce((table, item) => {
+        picked.push(new Uint8Array(table.length));
+        return add(table, item, picked.at(-1));
+      }, empty);
+      for (let i = used.length - 1, k = from, n = at; i >= 0; i--) {
+        const pick = used[i].full[picked[i][k * width + n] - 1];
+        if (!pick) continue;
+        puts[used[i].id] = { offer: pick.offer, amount: pick.amount };
+        k -= used[i].opens;
+        n -= pick.amount / unit;
+      }
+      if (last !== null) puts[items[last].id] = { offer, amount: total - at * unit };
+    }
+    return { puts, earn, left: total - Object.values(puts).reduce((sum, x) => sum + x.amount, 0) };
+  });
+}
+// 不管要開幾家，領最多的分法。left 是放哪裡都沒有利息的錢。
+function splitMoney(total, choices, today) {
+  const { puts, left } = solveSplit(total, choices.map(c => ({ ...c, owned: true })), today, 0)[0];
   return { puts, left };
 }
 // 開不同家數時，各自最划算的分法，由少到多。owned 是已經有的帳戶，不用再開，所以不算家數。
+// 沒有人會為了放一筆錢開超過 8 家。
+const MOST_OPENED = 8;
 function splitPlans(total, choices, today) {
-  const run = opened => {
-    const list = choices.filter(c => c.owned || opened.includes(c));
-    const { puts, left } = splitMoney(total, list, today);
-    const used = opened.filter(c => puts[c.id]);
-    return { count: used.length, opened: used, puts, left, earn: Object.values(puts).reduce((sum, { offer, amount }) => sum + monthly(offer, amount, today), 0) };
-  };
-  const most = run(choices.filter(c => !c.owned));
-  const plans = new Map();
-  const keep = plan => { if (!(plans.get(plan.count)?.earn >= plan.earn)) plans.set(plan.count, plan); };
-  const bestOf = (list, next) => list.map(next).reduce((x, y) => (x && x.earn >= y.earn ? x : y), null);
-  // 從全部開始，每次拿掉影響最小的一家；再從頭每次加上幫助最大的一家。同樣家數取領得多的。
-  for (let now = most; now; now = now.count ? bestOf(now.opened, c => run(now.opened.filter(x => x !== c))) : null) keep(now);
-  for (let now = run([]); now && now.count < most.count;) {
-    keep(now);
-    const more = bestOf(choices.filter(c => !c.owned && !now.opened.includes(c)), c => run([...now.opened, c]));
-    if (!more || more.count <= now.count) break;
-    now = more;
-  }
-  const list = [...plans.values()].filter(x => x.earn > 0).sort((x, y) => x.count - y.count);
+  const fresh = choices.filter(c => !c.owned);
+  const list = solveSplit(total, choices, today, Math.min(MOST_OPENED, fresh.length))
+    .map(plan => ({ ...plan, count: fresh.filter(c => plan.puts[c.id]).length })).filter(x => x.earn > 0);
   // 多開卻沒有多領到 1 元的不列。
   return list.filter((x, i) => !i || x.earn - Math.max(...list.slice(0, i).map(y => y.earn)) >= 1);
 }
@@ -335,11 +429,10 @@ function mainRule(o) {
 }
 
 // 銀行常把同一個優惠分期辦。later 還沒開始，而且利率、上限、對象、可領多久、要做的事都和 now 一樣，才算下一期。
-const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.need ?? null, o.tasks ?? []]);
+const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.unclear ?? null, o.need ?? null, o.tasks ?? []]);
 const isNextRound = (later, now, today) => isFuture(later, today) && isOpen(now, today) && sameTerms(later) === sameTerms(now);
 
 /* 優惠日曆 */
-const isoOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
 // 日曆的一個月，前後用隔壁月份的日子補滿，星期日排第一。固定 6 週，翻頁時高度才不會變。
 const monthWeeks = month => {
   const { blanks, days } = monthDays(month);
@@ -347,7 +440,7 @@ const monthWeeks = month => {
   return Array.from({ length: 42 }, (_, i) => isoOf(first + i));
 };
 // 這筆錢最後一天領得到高利率是哪天。有天數限制的從開始領那天算起，還沒填就不知道。
-const lastDay = (o, started) => !o.days ? o.end : started ? isoOf(dayNumber(started) + o.days - 1) : null;
+const lastDay = (o, started) => !o.days ? o.end : started ? finalDay(o, started) : null;
 
 // 日曆上的事，依日期排好：due 是自己的錢到期，join 是別家最後能加入的日子，start 是新優惠開始。
 // deposits 是投進小豬的帳戶 [{id, date, amount}]，包括不知道哪天到期的。

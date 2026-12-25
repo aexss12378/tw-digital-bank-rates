@@ -64,6 +64,11 @@ class RawOfferCandidate(BaseModel):
     eligibility: str | None = None
     benefit_period: str | None = None
     benefit_days: int | None = None
+    # 從哪天開始算、怎麼結束；值的意思寫在 readers/reading.py。
+    benefit_starts: str | None = None
+    benefit_ends: str | None = None
+    # 官網自己沒寫清楚的地方。有寫就不拿來推薦。
+    unclear: str | None = None
     # 帳戶裡至少要放多少錢才拿得到這個利率。
     min_balance: int | None = None
     task_summary: str | None = None
@@ -96,6 +101,11 @@ class NormalizedOffer(BaseModel):
     eligibility: str | None = None
     benefit_period: str | None = None
     benefit_days: int | None = None
+    # 從哪天開始算、怎麼結束；值的意思寫在 readers/reading.py。
+    benefit_starts: str | None = None
+    benefit_ends: str | None = None
+    # 官網自己沒寫清楚的地方。有寫就不拿來推薦。
+    unclear: str | None = None
     # 帳戶裡至少要放多少錢才拿得到這個利率。
     min_balance: int | None = None
     task_summary: str | None = None

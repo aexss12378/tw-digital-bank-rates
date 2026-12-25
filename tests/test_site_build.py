@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from app.models import NormalizedOffer
+from app.models import DashboardPayload, NormalizedOffer
 from app.site.build_site import SITE_DIR, _calendar, _page_data, build_site
 
 
@@ -71,6 +71,19 @@ def test_build_site_writes_index_and_json(tmp_path: Path) -> None:
     demo = build_site(data_dir, tmp_path / "demo", demo=True).read_text(encoding="utf-8")
     assert "示範版，利率是 2026/02/26 的資料" in demo
     assert '<meta name="robots" content="noindex">' in demo
+
+
+def test_update_date_is_when_pages_were_fetched_not_rebuilt(tmp_path: Path) -> None:
+    offers = [
+        _offer("a", "all", 2.0, source_fetched_at=datetime(2026, 12, day, 1, tzinfo=UTC))
+        for day in (25, 24)
+    ]
+    payload = DashboardPayload(
+        generated_at=datetime(2026, 12, 28, tzinfo=UTC), ranking_mode="headline_rate", offers=offers
+    )
+    (tmp_path / "latest.json").write_text(payload.model_dump_json(), encoding="utf-8")
+    html = build_site(tmp_path, tmp_path / "docs").read_text(encoding="utf-8")
+    assert "2026/12/24 更新" in html and "2026/12/28 更新" not in html
 
 
 def _offer(bank_id: str, audience: str, rate: float | None, **extra: object) -> NormalizedOffer:

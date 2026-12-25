@@ -11,6 +11,8 @@ TRACKED_FIELDS = {
     "promo_start_date": ChangeType.start_date,
     "promo_end_date": ChangeType.end_date,
     "benefit_period": ChangeType.benefit_period,
+    "benefit_starts": ChangeType.benefit_period,
+    "benefit_ends": ChangeType.benefit_period,
     "task_summary": ChangeType.task,
 }
 

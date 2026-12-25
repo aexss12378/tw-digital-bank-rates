@@ -142,6 +142,9 @@ def _page_data(
                 "join_by": offer.join_by.isoformat() if offer.join_by else None,
                 "restricted": offer.restricted,
                 "days": offer.benefit_days,
+                "starts": offer.benefit_starts,
+                "ends": offer.benefit_ends,
+                "unclear": offer.unclear,
                 "period": offer.benefit_period,
                 "need": offer.min_balance,
                 "rule": offer.eligibility,
@@ -202,7 +205,9 @@ def build_site(
     page_data = _page_data(dashboard.offers, names, icons)
     rated = {bank["id"] for bank in page_data}
     missing = dict.fromkeys(o.bank_id for o in dashboard.offers if o.bank_id not in rated)
-    updated_at = dashboard.generated_at.astimezone(TAIPEI)
+    # 寫抓網頁的日子，不是整理資料的日子；各家不同天時寫最早的，不讓舊資料看起來比較新。
+    fetched = [offer.source_fetched_at for offer in dashboard.offers]
+    updated_at = min(fetched, default=dashboard.generated_at).astimezone(TAIPEI)
     index_path = docs_dir / "index.html"
     index_path.write_text(
         env.get_template("page.html.j2").render(

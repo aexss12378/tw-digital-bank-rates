@@ -17,6 +17,7 @@ from app.readers.reading import (
     _amounts_in,
     _dates_in,
     _days_match,
+    compare_readings,
     find_problems,
     to_parsed_fields,
 )
@@ -42,6 +43,8 @@ def make_offer(**changes: object) -> ReadOffer:
         "benefit_days": 180,
         "benefit_period": "6 個月",
         "benefit_quote": "開戶起享6個月",
+        "benefit_starts": "joined",
+        "benefit_ends": "months",
         "restricted": False,
         "eligibility": None,
         "eligibility_quote": None,
@@ -76,6 +79,14 @@ def test_verified_offer_has_no_problems() -> None:
         {"start_date": "2027-04-01", "end_date": "2026-07-02"},
         {"benefit_days": 30},
         {"benefit_quote": None},
+        # 有天數就要寫從哪天算、怎麼結束。
+        {"benefit_starts": None},
+        {"benefit_ends": None},
+        {"benefit_starts": "next_day"},
+        {"benefit_ends": "days"},
+        {"benefit_days": None, "benefit_period": None, "benefit_quote": None},
+        {"unclear": "期限前後不同", "unclear_quotes": []},
+        {"unclear": "期限前後不同", "unclear_quotes": ["網頁沒有這句"]},
         {"eligibility": "2026年7月3日後開戶", "eligibility_quote": "2026年7月2日"},
     ],
 )
@@ -201,3 +212,69 @@ def test_minimum_balance_must_match_its_quote() -> None:
     assert to_parsed_fields(Reading(offers=[good]), page)[0].min_balance == 400000
     for quote in ("平均餘額 50萬", "台幣活期平均餘額", None):
         assert find_problems(make_offer(min_balance_twd=400000, min_balance_quote=quote), page)
+
+
+@pytest.mark.parametrize(
+    ("quote", "starts", "ends", "days", "good"),
+    [
+        ("開戶之次一營業日，享1個月", "next_workday", "months", 30, True),
+        ("開戶之次一營業日，享1個月", "joined", "months", 30, False),
+        ("開戶之次一營業日，享1個月", "next_day", "months", 30, False),
+        ("最快於次營業日享1個月", "next_workday", "months", 30, True),
+        ("開戶次日至次月底", "next_day", "next_month_end", 30, True),
+        ("開戶次日至次月底", "joined", "next_month_end", 30, False),
+        ("自次月1日起算，共計3個月", "next_month_1st", "months", 90, True),
+        ("於次月 21 日起享 6 個月", "next_month_21st", "months", 180, True),
+        ("於次月 21 日起享 6 個月", "next_month_1st", "months", 180, False),
+        ("開戶當月21日~次月20日", "month_21st", "next_month_20th", 28, True),
+        ("開戶成功日當日起算180天", "joined", "days", 180, True),
+        ("開戶成功日當日起算180天", "joined", "months", 180, False),
+        # 起算日和期限寫在不同地方。
+        (
+            "當月18日前開戶：當月21日起 … 當月19日後開戶：次月21日起 … 期間為2個月",
+            *("cutoff_18th", "months", 60, True),
+        ),
+        ("次月21日起 … 期間為2個月", "cutoff_18th", "months", 60, False),
+    ],
+)
+def test_start_and_end_must_say_the_same_as_the_quote(
+    quote: str, starts: str, ends: str, days: int, good: bool
+) -> None:
+    offer = make_offer(
+        benefit_quote=quote, benefit_starts=starts, benefit_ends=ends, benefit_days=days
+    )
+    page = PAGE + "\n".join(["", *quote.split(" … ")[::-1]])
+    assert (find_problems(offer, page) == []) is good
+
+
+def test_two_readings_are_compared_field_by_field() -> None:
+    def differ(first: list[ReadOffer], second: list[ReadOffer]) -> list[str]:
+        return compare_readings(Reading(offers=first), Reading(offers=second))
+
+    base, old = make_offer(), make_offer(audience="existing", label="舊戶")
+    # 順序和說明文字不同沒有關係。
+    assert differ([base, old], [old, make_offer(label="別的名字", tasks=[])]) == []
+    [text] = differ([base], [make_offer(end_date="2027-03-31", benefit_starts="next_day")])
+    assert "到期日、起算日不同" in text
+    assert "第二次沒有讀到" in differ([base, old], [base])[0]
+    assert "第二次多讀到" in differ([base], [base, old])[0]
+    assert "官網沒寫清楚" in differ([base], [make_offer(unclear="前後不同")])[0]
+
+
+def test_a_different_second_reading_is_reported(tmp_path: Path) -> None:
+    html = f"<p>{PAGE}</p>"
+    _write_reading(tmp_path, 0, html, [make_offer()])
+    path = reading_path(tmp_path, "bank", 0, page_text(html))
+    source = SourceConfig(type="html", url="https://example.com", parser_id=None)
+
+    def warnings() -> list[str]:
+        return _parse_source(source=source, html=html, label="b", reading_path=path)[1]
+
+    assert warnings() == []
+    (tmp_path / "second").mkdir()
+    _write_reading(tmp_path / "second", 0, html, [make_offer()])
+    assert warnings() == []
+    _write_reading(tmp_path / "second", 0, html, [])
+    assert "兩次讀取不同" in warnings()[0]
+    (tmp_path / "second" / path.name).write_text("{", encoding="utf-8")
+    assert "格式不對" in warnings()[0]

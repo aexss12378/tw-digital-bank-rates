@@ -18,6 +18,7 @@ from app.paths import (
     DEFAULT_BROWSER_DIR,
     browser_text_path,
     reading_path,
+    second_reading_path,
     source_error_path,
     source_html_path,
 )
@@ -81,6 +82,7 @@ def cmd_prepare(args: argparse.Namespace) -> int:
         print(f"\n{len(todo)} 個網頁要讀，規則在 .agents/skills/update-rates/SKILL.md：")
         for name, page_path, target in todo:
             print(f"- {name}\n    讀 {page_path}\n    寫 {target}")
+            print(f"    第二次讀取寫 {second_reading_path(target)}")
         print("\n全部寫好後執行：uv run rates finish")
     else:
         print("沒有網頁要讀，直接執行：uv run rates finish")

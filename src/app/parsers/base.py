@@ -22,6 +22,9 @@ class ParsedFields:
     eligibility: str | None = None
     benefit_period: str | None = None
     benefit_days: int | None = None
+    benefit_starts: str | None = None
+    benefit_ends: str | None = None
+    unclear: str | None = None
     min_balance: int | None = None
     task_summary: str | None = None
     notes: str | None = None

@@ -31,6 +31,11 @@ def browser_text_path(browser_dir: Path, bank_id: str, idx: int) -> Path:
     return browser_dir / f"{bank_id}__{idx}.txt"
 
 
+def second_reading_path(path: Path) -> Path:
+    """另一個 agent 分開再讀一次的結果，用來互相比對。"""
+    return path.parent / "second" / path.name
+
+
 def reading_path(readings_dir: Path, bank_id: str, idx: int, text: str) -> Path:
     """檔名帶網頁文字的指紋：網頁沒變就沿用上次的讀取結果，變了就會要求重讀。"""
     fingerprint = hashlib.sha256(text.encode()).hexdigest()[:10]
