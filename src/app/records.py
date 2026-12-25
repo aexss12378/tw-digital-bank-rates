@@ -12,13 +12,14 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 
 class Plan(BaseModel):
-    """分錢用的：總共多少錢、有哪幾家、其中哪幾家還是新戶。"""
+    """分錢用的：總共多少錢、不想開的、自己說已經有的，其中哪幾家還是新戶。"""
 
     model_config = ConfigDict(extra="forbid")
 
     total: int | None = None
     banks: list[str] = []
     fresh: list[str] = []
+    skip: list[str] = []
 
 
 class Record(BaseModel):

@@ -128,15 +128,15 @@ function afterNew(bank, today) {
 }
 
 /* 把一筆錢分到各家 */
-// 這家可以拿來分的方案。已經在用的優先；其餘只看不用做任務的，都要做任務時才列出來。
-function splitChoices(bank, view, held, today) {
+// 這家可以拿來分的方案。已經在用的優先；其餘先看不用做任務的。taskToo 是 false 時，要做任務的一律不看。
+function splitChoices(bank, view, held, today, taskToo = true) {
   if (held) return [held];
   const pick = offers => {
     const some = { ...bank, offers };
     return [bestLong(some, view, today), bestShort(some, view, today)].filter(Boolean);
   };
   const easy = pick(bank.offers.filter(o => !needsTask(o)));
-  return easy.length ? easy : pick(bank.offers);
+  return easy.length || !taskToo ? easy : pick(bank.offers);
 }
 // 每次都把錢放到平均每一元領最多的地方，放滿那一段再找下一個。一家只用一個方案。
 // choices 是 [{id, offers}]，回傳 {puts: {id: {offer, amount}}, left}；left 是放哪裡都沒有利息的錢。
@@ -166,6 +166,25 @@ function splitMoney(total, choices, today) {
     left -= top.add;
   }
   return { puts, left };
+}
+// 最划算的分法。多開一家每月多領不到 worthIt 元的就不開；owned 是已經有的帳戶，不算多開。
+const WORTH_IT = 100;
+function bestSplit(total, choices, today, worthIt = WORTH_IT) {
+  const earned = ({ puts }) => Object.values(puts).reduce((sum, { offer, amount }) => sum + monthly(offer, amount, today), 0);
+  let list = choices, now = splitMoney(total, list, today);
+  for (;;) {
+    let least = null;
+    for (const choice of list.filter(c => !c.owned && now.puts[c.id])) {
+      const fewer = list.filter(c => c !== choice && (c.owned || now.puts[c.id]));
+      const result = splitMoney(total, fewer, today);
+      const lost = earned(now) - earned(result);
+      if (lost < worthIt && (!least || lost < least.lost)) least = { lost, fewer, result };
+    }
+    // 至少留一家，錢很少時才不會沒有答案。
+    if (!least || !Object.keys(least.result.puts).length) return now;
+    list = least.fewer;
+    now = least.result;
+  }
 }
 // 計算機螢幕上的字，單位是萬元：可以把幾筆錢加起來。
 const MOST_WAN = 1e6;

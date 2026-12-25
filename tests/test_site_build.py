@@ -792,3 +792,26 @@ def test_every_button_on_the_page_does_something() -> None:
         if wired is None:
             wired = next(value for mark, value in handled.items() if mark in button)
         assert wired in code, button
+
+
+def test_best_split_skips_accounts_that_are_not_worth_opening() -> None:
+    result = _run_logic(
+        """(() => {
+      const choice = (id, rate, up_to, owned = false) => ({
+        id, owned, offers: [{ id, audience: "all", tiers: [{ rate, up_to }] }] });
+      const go = (total, ...choices) => Object.fromEntries(Object.entries(
+        bestSplit(total, choices, "2026-12-26").puts).map(([id, x]) => [id, x.amount]));
+      const big = choice("big", 3, 1e6);
+      return [go(3e5, big, choice("tiny", 10, 1e4)), go(3e5, big, choice("tiny", 10, 1e4, true)),
+        go(3e5, big, choice("good", 10, 5e4)), go(1e4, big), go(0, big)];
+    })()"""
+    )
+    assert result == [
+        # 1 萬元的高利率每月只多領幾十元，不值得多開一家；已經有的就用。
+        {"big": 300000},
+        {"tiny": 10000, "big": 290000},
+        {"good": 50000, "big": 250000},
+        # 錢很少時還是要有答案。
+        {"big": 10000},
+        {},
+    ]

@@ -55,8 +55,8 @@ function fromBrowser(key) {
 let mine = (inFile ? kept.accounts : fromBrowser("jars")) || {};
 // past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
 let past = (inFile ? kept.past : fromBrowser("past")) || [];
-// plan：分錢用的，總共多少錢、有哪幾家、其中哪幾家剛開戶還是新戶。
-const plan = { total: null, banks: Object.keys(mine), fresh: Object.keys(mine).filter(id => mine[id].view === "new"),
+// plan：分錢用的。total 是總共多少錢，skip 是不想開的，banks 是自己說已經有的，其中 fresh 還是新戶。
+const plan = { total: null, banks: [], fresh: [], skip: [],
   ...(inFile ? kept.plan : fromBrowser("plan")) };
 let clearing = false;
 function save() {
@@ -124,7 +124,7 @@ function setPast(id, isPast) {
 const viewOf = bank => standing(bank.id, mine[bank.id], past, TODAY);
 // 銀行下架後移除之前存下的帳戶。
 for (const id of Object.keys(mine)) if (!byId.has(id)) delete mine[id];
-for (const key of ["banks", "fresh"]) plan[key] = plan[key].filter(id => byId.has(id));
+for (const key of ["banks", "fresh", "skip"]) plan[key] = plan[key].filter(id => byId.has(id));
 
 const savedOffer = bank => bank.offers.find(o => o.id === mine[bank.id].offer);
 function noteUntil(bank) {
@@ -780,14 +780,9 @@ function renderJars() {
   renderPig(Object.keys(mine).map(id => owned[jarOrder.indexOf(id)]));
 }
 
-/* 把總金額分到各家：有的銀行是信封，沒有的是下面的小圖示。 */
-function own(id, fresh) {
-  if (!plan.banks.includes(id)) plan.banks.push(id);
-  plan.fresh = plan.fresh.filter(item => item !== id);
-  if (fresh) plan.fresh.push(id);
-}
-// 沒說是新戶就先當舊戶，寧可少算。
-const planView = id => !past.includes(id) && plan.fresh.includes(id) ? "new" : "existing";
+/* 填了總金額就直接給最划算的分法；不想開的按信封拿掉，剩下的重新算。 */
+// 和排名一樣先當新戶，除非記得是舊戶，或自己在信封下面改成舊戶。
+const planView = id => viewOf(byId.get(id)) === "existing" || plan.banks.includes(id) && !plan.fresh.includes(id) ? "existing" : "new";
 // 已經在領的方案要照原本的算，就算銀行已經不收新的人。
 function heldOffer(bank) {
   const saved = mine[bank.id];
@@ -797,8 +792,13 @@ function heldOffer(bank) {
   return fits && isUsable(o, saved.start, TODAY) ? o : null;
 }
 function planned() {
-  const choices = plan.banks.map(id => ({ id, offers: splitChoices(byId.get(id), planView(id), heldOffer(byId.get(id)), TODAY) }));
-  return splitMoney(plan.total ?? 0, choices, TODAY);
+  const choices = banks.filter(bank => !plan.skip.includes(bank.id)).map(bank => {
+    const view = planView(bank.id), held = heldOffer(bank);
+    const owned = Boolean(mine[bank.id]) || view === "existing";
+    // 還沒有的帳戶，不建議要做任務才拿得到的。
+    return { id: bank.id, owned, offers: splitChoices(bank, view, held, TODAY, owned) };
+  });
+  return bestSplit(plan.total ?? 0, choices, TODAY);
 }
 const TILTS = [[0, 0], [2.5, 4], [-3, -5], [3, 7], [-2, -8], [1, 2]];
 function envelope(amount) {
@@ -823,51 +823,44 @@ function envelope(amount) {
     svg("path", { d: "M9 94 40 72M91 94 60 72", stroke: "#efb51c", "stroke-width": 2, "stroke-linecap": "round" }));
 }
 const envelopes = new Map(), spares = new Map();
-// 電腦上平常只有右下角的小計算機，按了才打開；沒選過銀行時才列出全部的圖示。
-let splitOpen = false, picking = !plan.banks.length;
-const addBank = el("button", "add-bank", el("span", "", "＋"), el("small"));
-addBank.type = "button";
-addBank.addEventListener("click", () => { picking = !picking; renderSplit(); });
-const addTile = el("li", "envelope", addBank);
-function setOwned(bank, owned) {
-  if (owned) own(bank.id, false);
-  else {
-    plan.banks = plan.banks.filter(id => id !== bank.id);
-    plan.fresh = plan.fresh.filter(id => id !== bank.id);
-  }
+// 電腦上平常只有右下角的小計算機，按了才打開。
+let splitOpen = false;
+function setSkipped(bank, skipped) {
+  plan.skip = plan.skip.filter(id => id !== bank.id);
+  if (skipped) plan.skip.push(bank.id);
   save();
   renderSplit();
-  (owned ? envelopes.get(bank.id).querySelector(".seal") : spares.get(bank.id)).focus({ preventScroll: true });
-  $("said").textContent = `${bank.account} ${owned ? "加進來" : "拿掉"}了，每月約領 ${$("split-earn").textContent} 元`;
+  (skipped ? spares.get(bank.id) : envelopes.get(bank.id)?.querySelector(".seal"))?.focus({ preventScroll: true });
+  $("said").textContent = `${bank.account} ${skipped ? "拿掉" : "加回來"}了，每月約領 ${$("split-earn").textContent} 元`;
 }
 function makeEnvelope(bank) {
   const seal = el("button", "seal", el("span", "drawing"), token(bank));
   seal.type = "button";
-  seal.title = "拿掉這一家";
-  seal.addEventListener("click", () => setOwned(bank, false));
+  seal.title = "不要這一家";
+  seal.addEventListener("click", () => setSkipped(bank, true));
   const who = el("button", "who-am-i");
   who.type = "button";
   who.addEventListener("click", () => {
-    own(bank.id, planView(bank.id) !== "new");
+    const old = planView(bank.id) === "new";
+    for (const key of ["banks", "fresh"]) plan[key] = plan[key].filter(id => id !== bank.id);
+    if (old) plan.banks.push(bank.id);
     save();
     renderSplit();
+    envelopes.get(bank.id)?.querySelector(".who-am-i").focus({ preventScroll: true });
   });
-  return el("li", "envelope num", seal, el("b", "put"), el("span", "get"), el("p", "tail", who, el("span", "chore", "任務")));
+  return el("li", "envelope num", seal, el("span", "whose", bank.account), el("b", "put"), el("span", "get"),
+    el("p", "tail", who, el("span", "lasts"), el("span", "chore", "任務")));
 }
 function renderSplit() {
   const { puts, left } = planned();
-  const ids = [...plan.banks].sort((a, b) => (puts[b]?.amount ?? 0) - (puts[a]?.amount ?? 0));
+  // 自己改成舊戶的，沒分到錢也留著，才改得回來。
+  const ids = plan.total ? banks.map(bank => bank.id).filter(id => puts[id] || plan.banks.includes(id) && !plan.skip.includes(id) && viewOf(byId.get(id)) === "new") : [];
+  ids.sort((a, b) => (puts[b]?.amount ?? 0) - (puts[a]?.amount ?? 0));
   const earn = id => puts[id] ? monthly(puts[id].offer, puts[id].amount, TODAY) : 0;
   $("split").classList.toggle("unfolded", splitOpen);
   $("calc-open").setAttribute("aria-expanded", splitOpen);
   $("calc-shows").textContent = plan.total ? number.format(Math.round(plan.total / 1e4)).slice(0, 6) : "0";
-  if (!ids.length) picking = true;
-  $("spares").hidden = !picking;
-  addBank.classList.toggle("on", picking);
-  addBank.setAttribute("aria-expanded", picking);
-  addBank.lastChild.textContent = picking ? "選好了" : "加銀行";
-  addBank.firstChild.textContent = picking ? "✓" : "＋";
-  for (const [id, node] of envelopes) if (!plan.banks.includes(id)) { node.remove(); envelopes.delete(id); }
+  for (const [id, node] of envelopes) if (!ids.includes(id)) { node.remove(); envelopes.delete(id); }
   ids.forEach((id, i) => {
     const bank = byId.get(id);
     if (!envelopes.has(id)) envelopes.set(id, makeEnvelope(bank));
@@ -880,35 +873,39 @@ function renderSplit() {
       node.dataset.notes = count;
       node.querySelector(".drawing").replaceChildren(envelope(amount));
     }
-    const text = amount ? wan(amount) : plan.total > 0 ? "不用放" : "";
+    const text = amount ? wan(amount).replace(" 萬元", "萬").replace(" 元", "元") : "不用放";
     node.classList.toggle("none", !amount);
-    node.querySelector(".put").textContent = text.replace(" 元", "元").replace(" 萬元", "萬");
+    node.querySelector(".put").textContent = text;
     node.querySelector(".get").textContent = amount ? `+${number.format(Math.round(earn(id)))}` : "";
+    node.querySelector(".seal").setAttribute("aria-label", `${bank.account} ${text}，按一下不要這一家`);
     node.querySelector(".chore").hidden = !(amount && needsTask(puts[id].offer));
-    node.querySelector(".seal").setAttribute("aria-label", `${bank.account} ${text}，按一下拿掉這一家`);
+    // 不到 3 個月的寫出能領幾天，到時候要換地方放。
+    const held = heldOffer(bank);
+    const days = amount ? (held && mine[id].start ? daysRemaining(held, mine[id].start, TODAY) : lengthOf(puts[id].offer, TODAY)) : Infinity;
+    node.querySelector(".lasts").textContent = days < LONG_DAYS ? `${days} 天` : "";
     const who = node.querySelector(".who-am-i");
     const view = planView(id);
     // 已經知道是舊戶，或新舊戶都一樣的，不用選。
-    who.hidden = past.includes(id) || !bank.offers.some(o => o.audience === "new" && isJoinable(o, TODAY)) && !heldOffer(bank);
+    who.hidden = viewOf(bank) === "existing" || !bank.offers.some(o => o.audience === "new" && isJoinable(o, TODAY));
     who.textContent = AUDIENCE[view];
     who.setAttribute("aria-label", `${bank.account} 現在當${AUDIENCE[view]}算，改成${AUDIENCE[view === "new" ? "existing" : "new"]}`);
   });
-  if ($("envelopes").lastChild !== addTile) $("envelopes").append(addTile);
-  banks.forEach(bank => {
-    if (!spares.has(bank.id)) {
-      const button = el("button", "spare", token(bank), el("small", "", bank.account));
-      button.type = "button";
-      button.setAttribute("aria-label", `我有 ${bank.account}`);
-      button.addEventListener("click", () => setOwned(bank, true));
-      spares.set(bank.id, button);
-      $("spares").append(button);
-    }
-    spares.get(bank.id).hidden = plan.banks.includes(bank.id);
-  });
+  for (const [id, node] of spares) if (!plan.skip.includes(id)) { node.remove(); spares.delete(id); }
+  for (const id of plan.skip) {
+    if (spares.has(id)) continue;
+    const bank = byId.get(id);
+    const button = el("button", "spare", token(bank), el("small", "", bank.account));
+    button.type = "button";
+    button.setAttribute("aria-label", `把 ${bank.account} 加回來`);
+    button.addEventListener("click", () => setSkipped(bank, false));
+    spares.set(id, button);
+    $("spares").append(button);
+  }
   $("envelopes").hidden = !ids.length;
-  $("split-hint").textContent = ids.length ? "" : "點你有的銀行";
-  $("split-earn").textContent = plan.total > 0 && ids.length ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
-  $("split-left").textContent = plan.total > 0 && ids.length && left > 0 ? `還有 ${wan(left)}放這幾家都沒有優惠` : "";
+  $("spares").hidden = !plan.skip.length;
+  $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : plan.skip.length ? "不要的，按一下加回來" : ids.length ? "不想開的，按信封拿掉" : "";
+  $("split-earn").textContent = plan.total > 0 ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
+  $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}放哪裡都沒有優惠` : "";
   const used = Object.keys(puts);
   const same = used.length === Object.keys(mine).length && used.every(id => mine[id] && jarOf(byId.get(id)).amount === puts[id].amount && mine[id].offer === puts[id].offer.id);
   $("split-apply").hidden = !used.length || same;
@@ -929,7 +926,7 @@ function applySplit() {
     noteUntil(byId.get(id));
   }
   jarOrder = careFirst(Object.keys(mine).map(id => jarOf(byId.get(id))), WARN_DAYS).map(x => x.bank.id);
-  splitOpen = picking = false;
+  splitOpen = false;
   // 手機上直接帶去看小豬。
   if (phone.matches) setTab("mine");
   offerUndo(`${jarOrder.length} 家放進小豬了`, () => {
@@ -1224,7 +1221,7 @@ function toggle(bank, box) {
     mine[bank.id] = putIn(bank, zone, viewOf(bank), TODAY);
     noteUntil(bank);
     jarOrder.unshift(bank.id);
-    own(bank.id, mine[bank.id].view === "new");
+    plan.skip = plan.skip.filter(id => id !== bank.id);
   }
   else delete mine[bank.id];
   offerUndo(`${bank.account} ${added ? "投進小豬了" : "拿出來了"}`, () => {
