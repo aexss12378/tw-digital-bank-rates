@@ -154,6 +154,11 @@ function offerDetail(o, showTitle) {
   box.append(el("p", "num", [date, AUDIENCE[o.audience], o.rule].filter(Boolean).join("・")), tierRows(o));
   if (o.period || o.days) box.append(el("p", "muted num", `可領：${o.period || `${o.days} 天`}`));
   if (o.tasks.length) box.append(el("ul", "", ...o.tasks.map(task => el("li", "", task))));
+  // 讓人自己對得回官網：原文、出處、哪天查的。
+  const source = el("a", "", new URL(o.url).hostname.replace(/^www\./, ""));
+  Object.assign(source, { href: o.url, target: "_blank", rel: "noreferrer" });
+  box.append(el("div", "source num", o.quote ? el("q", "", o.quote) : null,
+    el("p", "muted", "官網 ", source, ` ${slash(o.checked)} 查閱`)));
   return box;
 }
 

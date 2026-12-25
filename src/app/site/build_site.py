@@ -24,6 +24,9 @@ ICONS_DIR = SITE_DIR / "icons"
 FONTS_DIR = SITE_DIR / "fonts"
 
 
+TAIPEI = ZoneInfo("Asia/Taipei")
+
+
 def _calendar_name(offer_id: str) -> str:
     return offer_id.replace(":", "-") + ".ics"
 
@@ -90,7 +93,9 @@ def _join_periods(offers: list[dict]) -> list[dict]:
                     for key in ("audience", "tiers", "days", "restricted")
                 )
             ):
-                earlier |= {key: offer[key] for key in ("end", "join_by", "calendar")}
+                earlier |= {
+                    key: offer[key] for key in ("end", "join_by", "calendar", "url", "quote")
+                }
                 earlier["review"] = earlier["review"] or offer["review"]
                 break
         else:
@@ -135,6 +140,8 @@ def _page_data(
                 "tasks": offer.task_summary.split("；") if offer.task_summary else [],
                 "review": offer.status == OfferStatus.manual_required,
                 "url": offer.source_url,
+                "quote": offer.source_quote,
+                "checked": f"{offer.source_fetched_at.astimezone(TAIPEI):%Y-%m-%d}",
                 "calendar": f"calendar/{_calendar_name(offer.offer_id)}" if end else None,
             }
         )
@@ -187,7 +194,7 @@ def build_site(
     page_data = _page_data(dashboard.offers, names, icons)
     rated = {bank["id"] for bank in page_data}
     missing = dict.fromkeys(o.bank_id for o in dashboard.offers if o.bank_id not in rated)
-    updated_at = dashboard.generated_at.astimezone(ZoneInfo("Asia/Taipei"))
+    updated_at = dashboard.generated_at.astimezone(TAIPEI)
     index_path = docs_dir / "index.html"
     index_path.write_text(
         env.get_template("page.html.j2").render(

@@ -193,6 +193,7 @@ def to_parsed_fields(reading: Reading, page_text: str) -> list[ParsedFields]:
                 notes="；".join(problems) or "由 AI agent 讀取，引用原文已由程式核對",
                 confidence=UNVERIFIED_CONFIDENCE if problems else VERIFIED_CONFIDENCE,
                 source_snippet=" ".join(best.quotes),
+                source_quote=None if problems else " … ".join(best.quotes),
                 needs_review=bool(problems),
             )
         )

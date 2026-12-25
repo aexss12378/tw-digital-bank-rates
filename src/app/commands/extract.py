@@ -4,6 +4,7 @@ import argparse
 import json
 import shutil
 from dataclasses import asdict, replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -140,7 +141,8 @@ def _extract_bank(
                 bank_id=bank.bank_id,
                 account_name=bank.account_name,
                 source_url=source.page_url or source.url,
-                fetched_at=utcnow(),
+                # 網頁真正抓下來的時間，不是整理資料的時間。
+                fetched_at=datetime.fromtimestamp(html_path.stat().st_mtime, UTC),
                 candidate=RawOfferCandidate.model_validate(asdict(item) | {"tiers": item.tiers}),
             )
             offers[offer.offer_id] = offer

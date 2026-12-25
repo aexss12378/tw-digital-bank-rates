@@ -42,7 +42,20 @@ The program cannot check meaning. It will not notice if the AI missed a conditio
 
 ## Banks covered
 
-Richart, DAWHO, O-Bank, Bankee, iLEO, LINE Bank, Rakuten International Commercial Bank and NEXT Bank.
+Every rate comes from the bank's own website, never from news, blogs or comparison sites. Open any card to see the sentence it came from, a link to the page and the date it was checked.
+
+| Bank | Account | Official source |
+|---|---|---|
+| Taishin | Richart | [richart.tw](https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40) |
+| SinoPac | DAWHO | [dawho.tw](https://dawho.tw/about/saving/) |
+| O-Bank | O-Bank | [o-bank.com](https://www.o-bank.com/zh-tw/retail/event/event-compaign) |
+| Far Eastern | Bankee | [bankee.com.tw](https://www.bankee.com.tw/deposit.html) |
+| First Bank | iLEO | [ileolife.com](https://www.ileolife.com/) |
+| LINE Bank | LINE Bank | [linebank.com.tw](https://www.linebank.com.tw/deposit/pocket-account) |
+| Rakuten | Rakuten | [rakuten-bank.com.tw](https://www.rakuten-bank.com.tw/product/pay) |
+| NEXT Bank | NEXT Bank | [nextbank.com.tw](https://www.nextbank.com.tw/) |
+
+The full list of addresses is in [`config/banks.yaml`](config/banks.yaml).
 
 Only official pages that can be read without logging in are used. Offer pages sometimes move; your agent will tell you when one cannot be read. To add a bank, ask your agent to follow the "新增銀行" (adding a bank) section in `AGENTS.md`.
 

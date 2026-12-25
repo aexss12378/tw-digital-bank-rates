@@ -40,6 +40,7 @@
     .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: center; gap: 0 32px; }
     h1 { font-size: clamp(2rem, 4.4vw, 2.8rem); line-height: 1.2; }
     .lead { margin-top: 10px; font-size: 1.08rem; }
+    .origin { font-size: .88rem; }
     .sum { margin-top: 22px; }
     .total { font-size: 3.2rem; font-weight: 700; line-height: 1.1; }
     .total.long { font-size: 2.3rem; }
@@ -212,6 +213,8 @@
     .offer h4 { margin-bottom: 4px; font-size: 1rem; }
     .tiers { display: grid; grid-template-columns: max-content max-content; gap: 0 20px; margin: 4px 0; }
     .tiers dt { color: var(--muted); }
+    .source { margin-top: 10px; padding-left: 12px; border-left: 3px solid var(--sun); font-size: .88rem; }
+    .source q { quotes: "「" "」"; }
     .tiers dd { margin: 0; font-weight: 700; }
     .offer ul { max-width: 70ch; margin: 6px 0; padding-left: 1.25em; list-style: disc; }
     .button {
@@ -229,7 +232,7 @@
       .hero { padding-block: 20px 40px; }
       .hero .wrap { grid-template-columns: minmax(128px, 1fr) minmax(0, 206px); gap: 0 10px; }
       .hero-text { display: contents; }
-      h1, .lead { grid-column: 1 / -1; }
+      h1, .lead, .origin { grid-column: 1 / -1; }
       h1 { font-size: 1.6rem; }
       .lead { margin-top: 4px; font-size: .98rem; }
       .sum { margin-top: 0; }
@@ -276,6 +279,7 @@
     <div class="hero-text">
       <h1>數位帳戶活存利率排名</h1>
       <p class="lead">按硬幣，把你有的帳戶投進小豬</p>
+      <p class="origin num">利率都來自銀行官網，{{ updated_at }} 更新</p>
       <div class="sum">
         <p>每月約領</p>
         <p class="total num"><span id="total">0</span><small> 元</small></p>
@@ -354,7 +358,7 @@
   {% endif %}
 
   <footer class="muted">
-    <p>{{ updated_at }} 更新・{{ page_data|length }} 家</p>
+    <p>{{ page_data|length }} 家，每個利率都附官網原文，點開卡片就看得到</p>
     <details>
       <summary>資料說明</summary>
       <p>預設用新戶利率排名，投進小豬後改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>

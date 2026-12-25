@@ -59,6 +59,7 @@ def test_verified_offer_has_no_problems() -> None:
     item = to_parsed_fields(Reading(offers=[make_offer()]), PAGE)[0]
     assert (item.headline_rate, item.promo_cap_amount, len(item.tiers)) == (10, 10000, 2)
     assert not item.needs_review
+    assert item.source_quote
 
 
 @pytest.mark.parametrize(
@@ -81,7 +82,10 @@ def test_verified_offer_has_no_problems() -> None:
 def test_wrong_value_or_missing_quote_needs_review(changes: dict) -> None:
     offer = make_offer(**changes)
     assert find_problems(offer, PAGE)
-    assert to_parsed_fields(Reading(offers=[offer]), PAGE)[0].needs_review
+    item = to_parsed_fields(Reading(offers=[offer]), PAGE)[0]
+    assert item.needs_review
+    # 沒核對過的引用不能當成官網原文顯示。
+    assert item.source_quote is None
 
 
 def test_base_and_bonus_rates_can_be_added() -> None:

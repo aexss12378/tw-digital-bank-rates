@@ -68,6 +68,7 @@ class RawOfferCandidate(BaseModel):
     notes: str | None = None
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
     source_snippet: str | None = None
+    source_quote: str | None = None
     needs_review: bool = False
 
 
@@ -97,6 +98,8 @@ class NormalizedOffer(BaseModel):
     notes: str | None = None
     source_url: str
     source_fetched_at: datetime
+    # 官網上寫著最高利率的那句原文；只有核對過才填。
+    source_quote: str | None = None
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
     status: OfferStatus = OfferStatus.unclear
 

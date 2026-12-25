@@ -100,6 +100,16 @@ def test_page_data_groups_offers_and_fills_in_a_single_tier() -> None:
     assert [bool(offer["calendar"]) for offer in bank["offers"]] == [False, True]
 
 
+def test_page_shows_the_official_quote_and_when_it_was_checked() -> None:
+    quote = "30萬元(含)以內固定年利率3.5%"
+    # 台灣時間已經是隔天。
+    offer = _offer("a", "new", 3.5, source_quote=quote, source_fetched_at="2026-12-25T17:00:00Z")
+    [bank] = _page_data([offer], {}, {})
+    shown = bank["offers"][0]
+    assert (shown["quote"], shown["checked"]) == (quote, "2026-12-26")
+    assert shown["url"] == "https://example.com"
+
+
 def test_back_to_back_periods_with_the_same_terms_become_one_offer() -> None:
     def periods(second_rate: float, second_start: str, **first: object) -> list[tuple]:
         offers = [

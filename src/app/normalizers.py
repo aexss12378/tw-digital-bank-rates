@@ -57,6 +57,7 @@ def candidate_to_offer(
         notes=candidate.notes,
         source_url=source_url,
         source_fetched_at=fetched_at,
+        source_quote=candidate.source_quote,
         confidence=candidate.confidence,
         status=status,
     )

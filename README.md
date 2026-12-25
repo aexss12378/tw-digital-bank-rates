@@ -40,7 +40,20 @@ agent 要能在你的電腦上讀寫檔案、執行指令，只能聊天的網�
 
 ## 目前收錄
 
-Richart、DAWHO、O-Bank、Bankee、iLEO、LINE Bank、樂天國際銀行、將來銀行。
+利率全部來自銀行自己的官網，不用新聞、部落格或比較網站的數字。網頁上每個利率點開，都看得到官網那句原文、出處和查閱日期。
+
+| 銀行 | 數位帳戶 | 利率來源（官網） |
+|---|---|---|
+| 台新銀行 | Richart | [richart.tw](https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40) |
+| 永豐銀行 | DAWHO | [dawho.tw](https://dawho.tw/about/saving/) |
+| 王道銀行 | O-Bank | [o-bank.com](https://www.o-bank.com/zh-tw/retail/event/event-compaign) |
+| 遠東商銀 | Bankee | [bankee.com.tw](https://www.bankee.com.tw/deposit.html) |
+| 第一銀行 | iLEO | [ileolife.com](https://www.ileolife.com/) |
+| LINE Bank | LINE Bank | [linebank.com.tw](https://www.linebank.com.tw/deposit/pocket-account) |
+| 樂天國際銀行 | 樂天國際銀行 | [rakuten-bank.com.tw](https://www.rakuten-bank.com.tw/product/pay) |
+| 將來銀行 | 將來銀行 | [nextbank.com.tw](https://www.nextbank.com.tw/) |
+
+完整網址在 [`config/banks.yaml`](config/banks.yaml)。
 
 只收官方網頁、不登入就看得到的內容。活動網址有時會換，抓不到時 agent 會告訴你。想增加銀行，請 agent 照 `AGENTS.md` 的「新增銀行」做。
 

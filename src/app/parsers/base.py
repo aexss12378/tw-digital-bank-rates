@@ -26,4 +26,5 @@ class ParsedFields:
     notes: str | None = None
     confidence: float = 0.4
     source_snippet: str | None = None
+    source_quote: str | None = None
     needs_review: bool = False
