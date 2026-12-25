@@ -516,6 +516,44 @@ def test_suggested_amount_is_never_below_what_the_bank_requires() -> None:
     }
 
 
+def test_saving_an_account_keeps_its_card_where_it_was() -> None:
+    result = _run_logic("""(() => {
+      const banks = [
+        // 新戶短期 12%，舊戶只有長期 1%：按了短期的卡片，不能跑到長期去。
+        { id: "yuanta", offers: [
+          flat(12, 50000, { id: "y-new", audience: "new", days: 30 }),
+          flat(1, null, { id: "y-old", audience: "existing" })] },
+        // 兩區都有卡片，按哪張就放哪張。
+        { id: "obank", offers: [
+          flat(2, null, { id: "o-all" }),
+          flat(10, 50000, { id: "o-new", audience: "new", days: 30 })] },
+        { id: "other", offers: [flat(1.5, null, { id: "z" })] },
+      ];
+      const order = views => JSON.stringify(
+        Object.values(rank(banks, bank => views[bank.id] ?? "new", today))
+          .map(rows => rows.map(row => row.offer?.id)));
+      const put = (id, zone) => putIn(banks.find(bank => bank.id === id), zone, "new", today);
+      const pressed = [put("yuanta", "short"), put("obank", "long"), put("obank", "short")];
+      return {
+        offers: pressed.map(saved => saved.offer),
+        same: pressed.map(
+          (saved, i) => order({ [i ? "obank" : "yuanta"]: saved.view }) === order({})),
+        only_old: putIn({ id: "x", offers: [flat(1, null, { audience: "existing" })] },
+          "long", "new", today).view,
+        not_yet: putIn({ id: "x", offers: [
+          flat(3, null, { audience: "new", start: "2027-01-01" }),
+          flat(2, null, { audience: "existing", start: "2027-01-01" })] },
+          "long", "new", today).view,
+      };
+    })()""")
+    assert result == {
+        "offers": ["y-new", "o-all", "o-new"],
+        "same": [True, True, True],
+        "only_old": "existing",
+        "not_yet": "new",
+    }
+
+
 def test_same_interest_ranks_offers_without_tasks_first() -> None:
     order = _run_logic("""(() => {
       const bank = (id, ...offers) => ({ id, offers });

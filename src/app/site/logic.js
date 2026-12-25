@@ -74,6 +74,13 @@ function bestShort(bank, view, today) {
   return best(forView(bank, view).filter(o => isJoinable(o, today) && !isLong(o, today)), o => wholeTotal(o, today));
 }
 
+// 按哪張卡片的硬幣，就放那張卡片上的方案，卡片才會留在原位。這家沒有、也不會有新戶方案時，才改看舊戶的。
+function putIn(bank, zone, view, today) {
+  const o = (zone === "long" ? bestLong : bestShort)(bank, view, today);
+  const stay = o || forView(bank, view).some(item => isFuture(item, today));
+  return { view: stay ? view : "existing", offer: o?.id ?? null, amount: null };
+}
+
 // 分成兩區並各自排序；兩區都排不進去的銀行放在第一區最後，offer 是 null。
 function rank(banks, viewOf, today) {
   const long = [], short = [], rest = [];

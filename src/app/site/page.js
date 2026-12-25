@@ -941,7 +941,7 @@ function toggle(bank, box) {
   const before = mine[bank.id];
   const place = jarOrder.indexOf(bank.id);
   if (added) {
-    mine[bank.id] = { view: "existing", amount: null };
+    mine[bank.id] = putIn(bank, zone, viewOf(bank), TODAY);
     jarOrder.unshift(bank.id);
   }
   else delete mine[bank.id];
@@ -951,12 +951,12 @@ function toggle(bank, box) {
       mine[bank.id] = before;
       jarOrder.splice(place, 0, bank.id);
     } else delete mine[bank.id];
-    changed();
+    changed($(zone));
     $("said").textContent = `已復原，${bank.account} ${before ? "在" : "不在"}撲滿裡`;
     [...cards.values()].find(c => c.isConnected && !c.hidden && c.contains(box))?.querySelector(".coin input").focus({ preventScroll: true });
   });
   if (added) saveCoin(bank, from);
-  changed();
+  changed($(zone));
   // 卡片正在換位置，這時候再點會按到別家。
   document.body.classList.add("moving");
   setTimeout(() => document.body.classList.remove("moving"), 700);
@@ -1001,11 +1001,20 @@ function offerUndo(text, action) {
 }
 
 // 重新排名後，讓每張卡從原本的位置滑到新位置。
-function changed() {
+// still 是要留在原位的那一區：第一次投幣時上面會多出存摺，不能把正在看的排名往下推。
+function changed(still = null) {
+  const top = still?.getBoundingClientRect().top;
   const before = new Map([...cards.values()].filter(c => c.isConnected && !c.hidden).map(c => [c, c.getBoundingClientRect().top]));
   save();
   renderRanking();
   renderJars();
+  if (still && scrollY > 0) {
+    // 有的瀏覽器會自己補捲動，先關掉才不會補兩次。
+    const root = document.documentElement;
+    root.style.overflowAnchor = "none";
+    scrollBy({ top: still.getBoundingClientRect().top - top, behavior: "instant" });
+    requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ""; }));
+  }
   if (calm.matches) return;
   for (const [card, top] of before) {
     if (!card.isConnected || card.hidden) continue;
