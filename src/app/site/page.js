@@ -43,18 +43,37 @@ function svg(tag, attributes, ...children) {
   return node;
 }
 
-// mine：投進小豬的帳戶，例如 {richart: {view, amount, offer, start}}。
+// mine：投進小豬的帳戶，例如 {richart: {view, amount, offer, start, until}}。until 是新戶身分的最後一天。
 // amount 是 null 代表存滿；offer 是選定的方案；start 是有天數限制的優惠開始領的日子。
 let mine = {};
 try { mine = JSON.parse(localStorage.getItem("jars")) || {}; } catch {}
 const save = () => { try { localStorage.setItem("jars", JSON.stringify(mine)); } catch {} };
-const viewOf = bank => mine[bank.id]?.view === "existing" ? "existing" : "new";
+// past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
+let past = [];
+try { past = JSON.parse(localStorage.getItem("past")) || []; } catch {}
+function setPast(id, isPast) {
+  past = past.filter(item => item !== id);
+  if (isPast) past.push(id);
+  try { localStorage.setItem("past", JSON.stringify(past)); } catch {}
+}
+const viewOf = bank => standing(bank.id, mine[bank.id], past, TODAY);
 // 銀行下架後移除之前存下的帳戶。
 for (const id of Object.keys(mine)) if (!byId.has(id)) delete mine[id];
 
+const savedOffer = bank => bank.offers.find(o => o.id === mine[bank.id].offer);
+function noteUntil(bank) {
+  const o = savedOffer(bank);
+  if (!o) return;
+  mine[bank.id].until = newUntil(o, mine[bank.id].start);
+  // 改了開始日或方案，新舊戶也跟著更正。
+  if (o.audience === "new") setPast(bank.id, isGrown(mine[bank.id], TODAY));
+}
+// 已經過了新戶期的不重算，銀行再辦一次新戶優惠時才不會又變回新戶。
+for (const id of Object.keys(mine)) isGrown(mine[id], TODAY) ? setPast(id, true) : noteUntil(byId.get(id));
+
 function chosen(bank) {
-  const saved = mine[bank.id];
-  return bank.offers.find(o => o.id === saved.offer)
+  if (isGrown(mine[bank.id], TODAY)) return afterNew(bank, TODAY);
+  return savedOffer(bank)
     ?? bestLong(bank, viewOf(bank), TODAY) ?? bestShort(bank, viewOf(bank), TODAY);
 }
 // 這一家現在的狀況；usable 是 false 代表已經領不到。
@@ -62,13 +81,16 @@ function jarOf(bank) {
   const saved = mine[bank.id];
   const o = chosen(bank);
   const usable = Boolean(o) && isUsable(o, saved.start, TODAY);
-  const amount = saved.amount ?? (o ? usualAmount(o) : 0);
+  const grown = isGrown(saved, TODAY);
+  // 變成舊戶時錢還在裡面，金額不能跟著舊戶方案的建議改。
+  const meant = (grown && savedOffer(bank)) || o;
+  const amount = saved.amount ?? (meant ? usualAmount(meant) : 0);
   const cap = o && capOf(o);
   return {
-    bank, o, usable, amount, cap,
+    bank, o, usable, amount, cap, grown,
     earn: usable ? monthly(o, amount, TODAY) : 0,
     goal: o && stopAt(o)?.amount || amount,
-    left: o ? daysRemaining(o, saved.start, TODAY) : null,
+    left: o && !grown ? daysRemaining(o, saved.start, TODAY) : null,
     metal: coinMetal(usable ? realRate(o, amount) : 0, LINES),
   };
 }
@@ -425,6 +447,7 @@ function startPicker(bank) {
   const toggle = open => showPanel(jars.get(bank.id), open ? ".month" : null);
   const choose = date => {
     mine[bank.id].start = date;
+    noteUntil(bank);
     save();
     renderJars();
     toggle(false);
@@ -570,7 +593,10 @@ function makeJar(bank) {
   plan.setAttribute("aria-label", `${bank.account} 適用的方案`);
   plan.addEventListener("change", event => {
     const o = bank.offers.find(item => item.id === event.target.value);
-    mine[bank.id] = { view: o.audience === "new" ? "new" : "existing", offer: o.id, amount: null };
+    mine[bank.id] = { view: o.audience === "new" ? "new" : "existing", offer: o.id, amount: null, start: o.days ? TODAY : null };
+    // 自己選了舊戶的方案，就是舊戶。
+    if (o.audience === "existing") setPast(bank.id, true);
+    noteUntil(bank);
     changed();
   });
   const pick = el("button", "pick");
@@ -613,7 +639,7 @@ function renderJars() {
   save();
   $("jars").hidden = !owned.length;
   for (const [id, jar] of jars) if (!mine[id]) { jar.remove(); jars.delete(id); }
-  for (const { bank, o, usable, amount, cap, earn, left } of owned) {
+  for (const { bank, o, usable, amount, cap, grown, earn, left } of owned) {
     if (!jars.has(bank.id)) {
       jars.set(bank.id, makeJar(bank));
     }
@@ -627,15 +653,16 @@ function renderJars() {
 
     const over = cap ? amount - cap : 0;
     const next = nextStart(forView(bank, viewOf(bank)));
-    const status = !o ? (next ? startText(next) : "沒有舊戶優惠")
+    const status = grown ? "新戶優惠結束" : !o ? (next ? startText(next) : "沒有舊戶優惠")
       : !usable ? "已到期，該換了"
       : o.need > amount ? `要存到 ${wan(o.need)}`
       : over > 0 ? `多存了 ${wan(over)}`
       : left === null ? (o.days ? `可領 ${o.days} 天` : "") : left === 0 ? "今天到期" : `剩 ${left} 天`;
-    const warn = (!usable && !(!o && next)) || over > 0 || o?.need > amount || (left !== null && left <= WARN_DAYS);
+    const warn = grown || (!usable && !(!o && next)) || over > 0 || o?.need > amount || (left !== null && left <= WARN_DAYS);
     // 剩幾天可以點：有到期日的加到行事曆，看開始日的選哪天開始領。其他狀況只是文字。
     const fine = usable && !(over > 0 || o.need > amount);
-    const shown = o?.days && (fine || !usable) ? ".start" : fine && o.calendar ? ".calendar" : ".days";
+    // 開始日選錯而變成舊戶時，還要能改回來。
+    const shown = grown ? (mine[bank.id].start && savedOffer(bank) ? ".start" : ".days") : o?.days && (fine || !usable) ? ".start" : fine && o.calendar ? ".calendar" : ".days";
     for (const name of [".start", ".calendar", ".days"]) {
       const node = find(name);
       node.hidden = name !== shown || !status;
@@ -645,13 +672,13 @@ function renderJars() {
     if (o?.calendar) find(".calendar").href = o.calendar;
     find(".calendar").setAttribute("aria-label", `${status}，把 ${bank.account} 到期日加到行事曆`);
     find(".start").setAttribute("aria-label", `${status}，選 ${bank.account} 哪天開始領`);
-    if (!o?.days) find(".month").hidden = true;
+    if (shown !== ".start") find(".month").hidden = true;
 
     const input = find("input[type=number]");
     if (document.activeElement !== input) input.value = amount / 10000;
     input.style.width = `${Math.max(1, input.value.length) + .2}ch`;
     const plan = find(".plan");
-    const open = bank.offers.filter(item => item === o || isOpen(item, TODAY));
+    const open = bank.offers.filter(item => item === o || isOpen(item, TODAY) && !(grown && item.audience === "new"));
     // 方案沒有變就不重畫，鍵盤焦點才不會跑掉。
     const ids = open.map(item => item.id).join();
     if (plan.dataset.ids !== ids) {
@@ -673,7 +700,7 @@ function renderJars() {
     pick.hidden = !o && !open.length;
     pick.setAttribute("aria-label", pick.disabled ? pick.textContent : `${pick.textContent}，換 ${bank.account} 的方案`);
     if (pick.disabled) plan.hidden = true;
-    find(".amount").hidden = !o;
+    find(".amount").hidden = !o && !grown;
   }
   showTotal(Math.round(owned.reduce((sum, x) => sum + x.earn, 0)));
   $("deposited").textContent = owned.length ? `共存 ${wan(owned.reduce((sum, x) => sum + x.amount, 0))}` : "";
@@ -942,6 +969,7 @@ function toggle(bank, box) {
   const place = jarOrder.indexOf(bank.id);
   if (added) {
     mine[bank.id] = putIn(bank, zone, viewOf(bank), TODAY);
+    noteUntil(bank);
     jarOrder.unshift(bank.id);
   }
   else delete mine[bank.id];

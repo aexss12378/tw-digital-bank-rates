@@ -8,7 +8,7 @@ Use the AI agent you already have (an assistant that can read and write files an
 
 - **Ranking**: offers are split into "offers of 3 months or more" and "offers under 3 months", so a high rate that lasts only a few days never tops the main list.
 - **Piggy bank**: drop in the accounts you have to see roughly how much you earn each month and which offers end soon.
-- **Rates you can actually get**: for accounts where you are already a customer, switch to the existing-customer offer in the passbook.
+- **Rates you can actually get**: the passbook remembers where you count as a new customer, and switches to existing-customer rates when that offer ends.
 
 No API key is needed. It uses your own agent and its plan. Your accounts and amounts stay in your browser.
 

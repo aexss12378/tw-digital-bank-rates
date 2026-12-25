@@ -78,7 +78,8 @@ function bestShort(bank, view, today) {
 function putIn(bank, zone, view, today) {
   const o = (zone === "long" ? bestLong : bestShort)(bank, view, today);
   const stay = o || forView(bank, view).some(item => isFuture(item, today));
-  return { view: stay ? view : "existing", offer: o?.id ?? null, amount: null };
+  // 有天數限制的先當作今天開始領，日期不對可以在存摺裡改。
+  return { view: stay ? view : "existing", offer: o?.id ?? null, amount: null, start: o?.days ? today : null };
 }
 
 // 分成兩區並各自排序；兩區都排不進去的銀行放在第一區最後，offer 是 null。
@@ -105,6 +106,25 @@ function daysRemaining(o, started, today) {
 function isUsable(o, started, today) {
   if (o.days && started) return daysRemaining(o, started, today) >= 0;
   return isOpen(o, today);
+}
+
+// 新戶身分到哪一天：有天數的從開始日算，沒有的到活動結束；null 是不只限新戶，或不知道。
+function newUntil(o, started) {
+  if (o.audience !== "new") return null;
+  if (!o.days) return o.end;
+  return started ? new Date((dayNumber(started) + o.days - 1) * 864e5).toISOString().slice(0, 10) : null;
+}
+// 新戶期過了，就算是舊戶。until 存在瀏覽器裡，銀行撤下那個優惠後也還記得。
+const isGrown = (saved, today) => Boolean(saved?.view === "new" && saved.until && daysUntil(saved.until, today) < 0);
+
+// 在這家是新戶還是舊戶。past 是記下來的舊戶名單：當過就一直是，帳戶拿出小豬也不會變回新戶。
+const standing = (id, saved, past, today) =>
+  past.includes(id) || saved?.view === "existing" || isGrown(saved, today) ? "existing" : "new";
+
+// 變成舊戶後能領什麼：只算不用做任務就有的，沒有就回傳 null，不替使用者猜。
+function afterNew(bank, today) {
+  const easy = { ...bank, offers: bank.offers.filter(o => !needsTask(o)) };
+  return bestLong(easy, "existing", today) ?? bestShort(easy, "existing", today);
 }
 
 // 小豬肚子裡的硬幣。顏色看這筆錢實際的年利率，lines 是金幣和銀幣的最低利率。
@@ -275,7 +295,7 @@ function calendarEvents(banks, deposits, viewOf, today) {
 }
 
 // 清單順序：已到期、存超過、快到期的在前，再依每月領多少。
-const needsCare = (x, warnDays) => !x.usable || Boolean(x.cap && x.amount > x.cap) || (x.left !== null && x.left <= warnDays);
+const needsCare = (x, warnDays) => !x.usable || Boolean(x.grown) || Boolean(x.cap && x.amount > x.cap) || (x.left !== null && x.left <= warnDays);
 const careFirst = (list, warnDays) => [...list].sort((a, b) => needsCare(b, warnDays) - needsCare(a, warnDays) || b.earn - a.earn);
 
 const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });

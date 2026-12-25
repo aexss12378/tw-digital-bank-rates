@@ -554,6 +554,38 @@ def test_saving_an_account_keeps_its_card_where_it_was() -> None:
     }
 
 
+def test_new_customer_becomes_an_existing_one_when_the_offer_ends() -> None:
+    result = _run_logic("""(() => {
+      const month = flat(12, 50000, { id: "n", audience: "new", days: 30, end: "2027-03-31" });
+      const season = flat(3, 50000, { audience: "new", end: "2026-12-31" });
+      const plain = flat(1.5, null, { id: "plain", audience: "existing" });
+      const hard = flat(3, null, { id: "hard", audience: "existing", tasks: ["刷卡滿 1 萬元"] });
+      const saved = started => ({ view: "new", until: newUntil(month, started) });
+      return {
+        until: [newUntil(month, today), newUntil(month, null), newUntil(season, null),
+          newUntil(flat(1, null, { end: "2026-12-31" }), null)],
+        // 12/25 是第 30 天還算新戶，第 31 天就不是。
+        grown: ["2026-11-26", "2026-11-25", null].map(day => isGrown(saved(day), today)),
+        existing: isGrown({ view: "existing", until: "2026-01-01" }, today),
+        start: putIn({ id: "x", offers: [month] }, "short", "new", today).start,
+        // 還在新戶期、過了新戶期、過了之後拿出小豬、從沒投過。
+        standing: [["x", saved(today), []], ["x", saved("2026-11-01"), []],
+          ["x", undefined, ["x"]], ["x", undefined, []]].map(args => standing(...args, today)),
+        // 3% 要做任務，不能當成自動就有；都要做任務時就不猜。
+        after: [[plain, hard], [hard]].map(
+          offers => afterNew({ id: "x", offers: [month, ...offers] }, today)?.id ?? null),
+      };
+    })()""")
+    assert result == {
+        "until": ["2027-01-23", None, "2026-12-31", None],
+        "grown": [False, True, False],
+        "existing": False,
+        "start": "2026-12-25",
+        "after": ["plain", None],
+        "standing": ["new", "existing", "existing", "new"],
+    }
+
+
 def test_same_interest_ranks_offers_without_tasks_first() -> None:
     order = _run_logic("""(() => {
       const bank = (id, ...offers) => ({ id, offers });
