@@ -295,6 +295,12 @@ def test_accounts_that_need_attention_come_first() -> None:
 
 
 def test_amounts_are_written_the_way_people_say_them() -> None:
+    assert _run_logic("[5000, 38888, 50000, 2000000].map(roughWan)") == [
+        "5,000 元",
+        "3.9 萬",
+        "5 萬",
+        "200 萬",
+    ]
     amounts = _run_logic("[0, 1000, 9999, 38888, 1000000, 100000000, 3000000000].map(wan)")
     assert amounts == [
         "0 元", "1,000 元", "9,999 元", "38,888 元", "100 萬元", "1 億元", "30 億元",

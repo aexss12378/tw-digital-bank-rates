@@ -229,3 +229,5 @@ const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
 // 有零頭的金額（例如 38,888 元）照原樣寫，換成萬會失真。
 const wan = amount => amount < 1e4 || amount % 100 ? `${number.format(amount)} 元`
   : amount >= 1e8 ? `${number.format(amount / 1e8)} 億元` : `${number.format(amount / 1e4)} 萬元`;
+// 收合的卡片用的約略金額：38,888 元寫成 3.9 萬。
+const roughWan = amount => amount < 1e4 ? wan(amount) : `${number.format(Math.round(amount / 1e3) / 10)} 萬`;
