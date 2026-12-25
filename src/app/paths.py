@@ -8,6 +8,7 @@ DEFAULT_SETTINGS_PATH = Path("config/settings.yaml")
 DEFAULT_SETTINGS_EXAMPLE_PATH = Path("config/settings.example.yaml")
 DEFAULT_EXPORT_DIR = Path("data/exports")
 DEFAULT_RAW_DIR = Path("data/raw")
+DEFAULT_BROWSER_DIR = Path("data/browser")
 DEFAULT_PAGES_DIR = Path("data/pages")
 DEFAULT_READINGS_DIR = Path("data/readings")
 DEFAULT_DB_PATH = Path("data/app.db")
@@ -24,6 +25,10 @@ def source_html_path(raw_dir: Path, bank_id: str, idx: int) -> Path:
 
 def source_error_path(raw_dir: Path, bank_id: str, idx: int) -> Path:
     return source_base(raw_dir, bank_id, idx).with_suffix(".error.json")
+
+
+def browser_text_path(browser_dir: Path, bank_id: str, idx: int) -> Path:
+    return browser_dir / f"{bank_id}__{idx}.txt"
 
 
 def reading_path(readings_dir: Path, bank_id: str, idx: int, text: str) -> Path:

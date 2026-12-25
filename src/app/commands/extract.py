@@ -116,6 +116,9 @@ def _extract_bank(
             if classification == "blocked":
                 blocked_urls.append(source.url)
                 warnings.append(f"{label} blocked ({reason})")
+            elif classification == "needs_browser":
+                # 沒有瀏覽器可用時可以略過，不算錯誤。
+                print(f"[略過] {bank.display_name}：{reason}")
             else:
                 warnings.append(f"{label} fetch error ({reason})")
             continue

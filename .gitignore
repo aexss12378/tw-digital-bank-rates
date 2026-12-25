@@ -15,6 +15,7 @@ tmp/
 .env
 config/settings.yaml
 data/raw/
+data/browser/
 data/pages/
 data/readings/
 data/exports/

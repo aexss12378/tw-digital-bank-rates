@@ -2,13 +2,19 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from pathlib import Path
 
 from app.commands._common import load_settings_and_enabled_banks
-from app.config import SUPPORTED_SOURCE_TYPES
-from app.fetchers.http_fetcher import HttpFetcher
+from app.config import SUPPORTED_SOURCE_TYPES, SourceConfig
+from app.fetchers.http_fetcher import FetchResult, HttpFetcher, text_to_html
 from app.models import utcnow
-from app.paths import source_error_path, source_html_path
+from app.paths import (
+    DEFAULT_BROWSER_DIR,
+    browser_text_path,
+    source_error_path,
+    source_html_path,
+)
 
 BLOCKED_HINTS = (
     "incapsula incident id",
@@ -18,6 +24,40 @@ BLOCKED_HINTS = (
     "captcha",
     "官網正在升級維護中",
 )
+
+
+# 用瀏覽器存下來的文字，超過這個時間就要重新打開網頁，才不會一直用舊資料。
+BROWSER_TEXT_MAX_AGE_SECONDS = 24 * 60 * 60
+
+
+class NeedsBrowser(Exception):
+    """要用瀏覽器打開網頁，並把文字存下來。"""
+
+
+def read_browser_text(path: Path, url: str) -> FetchResult:
+    if not path.exists():
+        raise NeedsBrowser("還沒有用瀏覽器存下網頁文字")
+    if time.time() - path.stat().st_mtime > BROWSER_TEXT_MAX_AGE_SECONDS:
+        raise NeedsBrowser("存下來的網頁文字超過一天，要重新打開網頁")
+    text = path.read_text(encoding="utf-8")
+    return FetchResult(url=url, status_code=200, text=text_to_html(text))
+
+
+def fetch_source(fetcher: HttpFetcher, source: SourceConfig, browser_path: Path) -> FetchResult:
+    if source.type == "browser":
+        result = read_browser_text(browser_path, source.url)
+    elif source.parser_id == "rakuten_accessibility_twd_rateboard":
+        result = fetcher.fetch_rakuten_accessibility_twd_rateboard()
+    elif source.type == "json":
+        result = fetcher.fetch_json_text(source.url)
+    elif source.type == "pdf":
+        result = fetcher.fetch_pdf_text(source.url)
+    else:
+        result = fetcher.fetch_text(source.url)
+    if source.posted_rate:
+        line = fetcher.posted_rate_text(source.posted_rate.bank, source.posted_rate.kind)
+        result.text += f"\n<div>{line}</div>"
+    return result
 
 
 def is_blocked_text(text: str) -> bool:
@@ -58,6 +98,8 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     _, banks = load_settings_and_enabled_banks(args)
     raw_dir = Path(args.raw_dir)
     raw_dir.mkdir(parents=True, exist_ok=True)
+    browser_dir = Path(getattr(args, "browser_dir", DEFAULT_BROWSER_DIR))
+    browser_dir.mkdir(parents=True, exist_ok=True)
     fetched = 0
     skipped = 0
     blocked = 0
@@ -80,17 +122,24 @@ def cmd_fetch(args: argparse.Namespace) -> int:
                 html_path = source_html_path(raw_dir, bank.bank_id, idx)
                 error_path = source_error_path(raw_dir, bank.bank_id, idx)
                 try:
-                    if source.parser_id == "rakuten_accessibility_twd_rateboard":
-                        result = fetcher.fetch_rakuten_accessibility_twd_rateboard()
-                    elif source.type == "json":
-                        result = fetcher.fetch_json_text(source.url)
-                    else:
-                        result = fetcher.fetch_text(source.url)
+                    browser_path = browser_text_path(browser_dir, bank.bank_id, idx)
+                    result = fetch_source(fetcher, source, browser_path)
                     # 有預期的字就是正常網頁；一般網頁的程式碼裡也可能出現 forbidden 之類的字。
                     expected = bool(source.must_contain) and source.must_contain in result.text
                     blocked_page = not expected and is_blocked_text(result.text)
                     if source.must_contain and not expected and not blocked_page:
                         raise ValueError(f"網頁沒有「{source.must_contain}」，網址可能已經換了內容")
+                except NeedsBrowser as exc:
+                    write_source_error(
+                        raw_dir=raw_dir,
+                        bank_id=bank.bank_id,
+                        idx=idx,
+                        url=source.url,
+                        classification="needs_browser",
+                        message=str(exc),
+                    )
+                    skipped += 1
+                    continue
                 except Exception as exc:  # noqa: BLE001
                     classification = classify_error_message(str(exc))
                     write_source_error(

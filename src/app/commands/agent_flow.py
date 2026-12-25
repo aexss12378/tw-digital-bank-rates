@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import webbrowser
 from pathlib import Path
 
@@ -12,7 +13,13 @@ from app.commands.diff import cmd_diff
 from app.commands.extract import cmd_extract
 from app.commands.fetch import cmd_fetch
 from app.models import DashboardPayload
-from app.paths import reading_path, source_error_path, source_html_path
+from app.paths import (
+    DEFAULT_BROWSER_DIR,
+    browser_text_path,
+    reading_path,
+    source_error_path,
+    source_html_path,
+)
 from app.readers.page_text import page_text
 
 # 文字比這更少的網頁，內容多半要靠瀏覽器執行 JavaScript 才會出現。
@@ -31,12 +38,20 @@ def cmd_prepare(args: argparse.Namespace) -> int:
 
     todo: list[tuple[str, Path, Path]] = []
     failed: list[str] = []
+    to_open: list[tuple[str, Path]] = []
+    browser_dir = Path(getattr(args, "browser_dir", DEFAULT_BROWSER_DIR))
     done = 0
     for bank in banks:
         for idx, source in enumerate(bank.sources):
             name = f"{bank.display_name} {bank.account_name}"
             html_path = source_html_path(Path(args.raw_dir), bank.bank_id, idx)
-            if source_error_path(Path(args.raw_dir), bank.bank_id, idx).exists():
+            error_path = source_error_path(Path(args.raw_dir), bank.bank_id, idx)
+            if error_path.exists():
+                error = json.loads(error_path.read_text(encoding="utf-8"))
+                if error["classification"] == "needs_browser":
+                    target = browser_text_path(browser_dir, bank.bank_id, idx)
+                    to_open.append((f"{name}：{source.url}", target))
+                    continue
                 failed.append(f"{name}：抓不到 {source.page_url or source.url}")
                 continue
             if not html_path.exists():
@@ -56,6 +71,11 @@ def cmd_prepare(args: argparse.Namespace) -> int:
     print(f"\n{done} 個網頁和上次相同，不用重讀。")
     for line in failed:
         print(f"[讀不到] {line}")
+    if to_open:
+        print(f"\n{len(to_open)} 個網頁要用瀏覽器打開，把頁面文字原樣存成檔案：")
+        for name, target in to_open:
+            print(f"- {name}\n    存到 {target}")
+        print("存好後再執行一次 uv run rates prepare。沒有瀏覽器可用就略過，並告訴使用者。")
     if todo:
         print(f"\n{len(todo)} 個網頁要讀，規則在 .agents/skills/update-rates/SKILL.md：")
         for name, page_path, target in todo:

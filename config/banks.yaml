@@ -162,3 +162,63 @@ banks:
       - url: "https://www.bop.com.tw/Announcement/AnnouncementDetail?aid=1466&scy=Infor&spe=Personal"
         must_contain: "活存利率"
     notes: "每期的公告編號會換"
+
+  - bank_id: bot
+    display_name: 臺灣銀行
+    account_name: 臺銀數位帳戶
+    enabled: true
+    sources:
+      - url: "https://event.bot.com.tw/digital-deposit/campaign/6"
+        type: browser
+        must_contain: "高利活存"
+        posted_rate: {bank: 臺灣銀行, kind: 定期儲蓄存款一年期}
+    notes: "活動編號每年會換"
+
+  - bank_id: landbank
+    display_name: 土地銀行
+    account_name: 土銀數位帳戶
+    enabled: true
+    sources:
+      - url: "https://www.landbank.com.tw/Bulletin/Detail/4827b4f2-618c-436c-968d-ac9200a45092?code=H300"
+        must_contain: "新臺幣數位存款優惠"
+        posted_rate: {bank: 臺灣土地銀行, kind: 定期儲蓄存款一年期}
+
+  - bank_id: megabank
+    display_name: 兆豐銀行
+    account_name: MegaLite
+    enabled: true
+    sources:
+      - url: "https://www.megabank.com.tw/about/announcement/info/public/public-detail?sno=544d3fb1043c44b894e4eefb329fcfbe"
+        must_contain: "優惠活儲年利率"
+        posted_rate: {bank: 兆豐國際商業銀行, kind: 活期儲蓄存款}
+    notes: "每年的公告編號會換"
+
+  - bank_id: hncb
+    display_name: 華南銀行
+    account_name: SnY
+    enabled: true
+    sources:
+      - url: "https://www.hncb.com.tw/wps/wcm/connect/551b296b-76db-4a75-9ca2-6947cc496c24/%E9%99%84%E4%BB%B6%E4%B8%80%E3%80%81116%E5%B9%B4%E5%BA%A6%E5%8F%B0%E5%B9%A3SnY%E6%95%B8%E4%BD%8D%E5%B8%B3%E6%88%B6%E5%84%AA%E6%83%A0%E6%B4%BB%E5%8B%95%E8%BE%A6%E6%B3%95.pdf?MOD=AJPERES"
+        page_url: "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new"
+        type: pdf
+        must_contain: "優惠利率"
+    notes: "PDF 每年會換，從 page_url 的附件找"
+
+  - bank_id: tcbbank
+    display_name: 台中銀行
+    account_name: Lolly Bank
+    enabled: true
+    sources:
+      - url: "https://www.lollybank.com.tw/newsDetail.html?id=820e48b0-f204-41c3-966c-2f6d18695c03"
+        type: browser
+        must_contain: "臺幣高利活儲"
+    notes: "活動編號每期會換，從 https://www.lollybank.com.tw/news.html 找"
+
+  - bank_id: cathay
+    display_name: 國泰世華
+    account_name: 國泰數位帳戶
+    enabled: true
+    sources:
+      - url: "https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission"
+        type: browser
+        must_contain: "優利活存"

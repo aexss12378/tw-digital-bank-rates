@@ -1,11 +1,23 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-SUPPORTED_SOURCE_TYPES = ("html", "json")
+# browser：程式讀不到，由 agent 或使用者用真正的瀏覽器打開，再把文字存下來。
+SUPPORTED_SOURCE_TYPES = ("html", "json", "pdf", "browser")
+
+
+class PostedRateConfig(BaseModel):
+    """官網只寫「牌告利率加碼多少」時，從中央銀行的公開資料補上目前的牌告利率。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # 中央銀行資料裡的銀行全名，例如「臺灣土地銀行」。
+    bank: str
+    kind: Literal["活期儲蓄存款", "定期儲蓄存款一年期"]
 
 
 class SourceConfig(BaseModel):
@@ -17,6 +29,7 @@ class SourceConfig(BaseModel):
     type: str = "html"
     # 網頁一定會有的字；找不到代表抓到攔截頁或網址已經換了內容。
     must_contain: str | None = None
+    posted_rate: PostedRateConfig | None = None
     official: bool = True
     priority: int = 1
     # 沒有填就只由 agent 讀，不套用規則 parser。

@@ -61,32 +61,36 @@ agent 要能在你的電腦上讀寫檔案、執行指令，只能聊天的網�
 | 合作金庫 | 合庫數位帳戶 | [tcb-bank.com.tw](https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/twd-services/digital-demand-deposit/promotion-01) |
 | 彰化銀行 | e財寶 | [bankchb.com](https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359) |
 | 板信銀行 | 祿寶i存 | [bop.com.tw](https://www.bop.com.tw/Announcement/AnnouncementDetail?aid=1466&scy=Infor&spe=Personal) |
+| 臺灣銀行 | 臺銀數位帳戶 | [event.bot.com.tw](https://event.bot.com.tw/digital-deposit/campaign/6) |
+| 土地銀行 | 土銀數位帳戶 | [landbank.com.tw](https://www.landbank.com.tw/Bulletin/Detail/4827b4f2-618c-436c-968d-ac9200a45092?code=H300) |
+| 兆豐銀行 | MegaLite | [megabank.com.tw](https://www.megabank.com.tw/about/announcement/info/public/public-detail?sno=544d3fb1043c44b894e4eefb329fcfbe) |
+| 華南銀行 | SnY | [hncb.com.tw](https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new) |
+| 台中銀行 | Lolly Bank | [lollybank.com.tw](https://www.lollybank.com.tw/newsDetail.html?id=820e48b0-f204-41c3-966c-2f6d18695c03) |
+| 國泰世華 | 國泰數位帳戶 | [cathaybk.com.tw](https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission) |
 
 完整網址在 [`config/banks.yaml`](config/banks.yaml)。
 
 ### 查過但沒有收錄的
 
-要查哪些銀行，依金管會的[數位存款帳戶統計](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure)：2026 年 6 月底有 36 家銀行開辦，收了 17 家，以下是查過但沒收的 19 家。
+要查哪些銀行，依金管會的[數位存款帳戶統計](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure)：2026 年 6 月底有 36 家銀行開辦，收了 23 家，以下是查過但沒收的 13 家。
 
 | 銀行 | 沒收的原因（2026/12/25 查） |
 |---|---|
 | 玉山銀行 | 官網[寫明](https://www.esunbank.com/zh-tw/about/faq/content?q=online_account%2F030)數位帳戶用一般牌告利率，沒有另外的優惠 |
-| 國泰世華 | 網站不接受程式讀取。有一個綁證券交割的活存優惠，到 2026/12/31 為止 |
-| 華南銀行 | SnY 活動網站不接受程式讀取，讀不到 2027 年的新辦法 |
-| 中國信託 | 優惠網頁讀不到內容，還不能確定有沒有活存優惠 |
+| 中國信託 | [數位帳戶頁](<https://www.ctbcbank.com/twrbo/zh_tw/dep_index/dep_product/dep_degital_index.html>)沒看到臺幣活存優惠 |
 | 滙豐銀行 | [有新戶優惠](<https://www.hsbc.com.tw/accounts/time-deposit/offers/extra/>)，但至少要存 75 萬元才有，這個工具還不能表示最低存款 |
-| 土地銀行 | [有優惠](<https://www.landbank.com.tw/Bulletin/Detail/4827b4f2-618c-436c-968d-ac9200a45092?code=H300>)，但只寫「定儲利率加 0.215%」，沒寫算出來是多少 |
-| 兆豐銀行 | [有優惠](<https://www.megabank.com.tw/about/announcement/info/public/public-detail?sno=544d3fb1043c44b894e4eefb329fcfbe>)，寫的 1.2% 是 2026 年初的數字，會隨牌告利率變動，沒寫現在是多少 |
-| 臺灣銀行 | 有優惠，但活動網頁要執行網頁裡的程式才看得到內容，這個工具讀不到 |
 | 渣打銀行 | [上一期活動](<https://service.standardchartered.com.tw/tw/ssl/campaign/casa/index.html>)到 2026/12/20 結束，還沒看到下一期 |
 | 高雄銀行 | [官網](<https://ssl.bok.com.tw/hoyaa/hoyaa.html>)只有 2025 年的舊優惠，已經結束 |
 | 星展銀行 | [官網](<https://www.dbs.com.tw/personal-zh/deposits/your-accounts/millennial-account>)寫明用一般牌告利率 |
 | 瑞興銀行 | [利率表](<https://www.taipeistarbank.com.tw/DepositExchange/DepositRates>)上只有數位帳戶的牌告利率，沒有另外的優惠 |
 | 新光、華泰、三信 | 在官網的數位帳戶相關頁面沒看到活存優惠 |
-| 台中銀行、陽信銀行 | 網站不接受程式讀取，或連不上 |
-| 京城銀行、安泰銀行 | 網頁要執行網頁裡的程式才看得到內容，還不能確定有沒有優惠 |
+| 陽信銀行 | [有優惠](<https://www.sunnybank.com.tw/activityevent/20260701iSunny/web.html>)，到 2026/12/31 為止，但條款做成圖片，程式沒辦法核對原文 |
+| 安泰銀行 | [最高 1.05%](<https://www.entiebank.com.tw/EntieWebMigrateFiles/1080424/1080424.htm>)，要存滿 20 萬元以上，這個工具還不能表示最低存款 |
+| 京城銀行 | [goyee 帳戶頁](<https://goyee.ktb.com.tw/CUST/#/product/product1>)沒看到臺幣活存優惠 |
 
-程式會標明自己是自動讀取，不會假裝成一般瀏覽器；網站不接受就不讀。
+程式會標明自己是自動讀取，不會假裝成一般瀏覽器。程式讀不到的官網（臺灣銀行、台中銀行、國泰世華），由你的 agent 用真正的瀏覽器打開；沒有瀏覽器可用時會略過這幾家。
+
+官網只寫「牌告利率加碼多少」時，目前的牌告利率取自[中央銀行的公開資料](https://data.gov.tw/dataset/9464)。
 
 只收官方網頁、不登入就看得到的內容。活動網址有時會換，抓不到時 agent 會告訴你。想增加銀行，請 agent 照 `AGENTS.md` 的「新增銀行」做。
 

@@ -11,6 +11,7 @@ from app.commands.fetch import cmd_fetch
 from app.models import ChangesPayload, DashboardPayload
 from app.paths import (
     DEFAULT_BANKS_PATH,
+    DEFAULT_BROWSER_DIR,
     DEFAULT_DB_PATH,
     DEFAULT_DOCS_DIR,
     DEFAULT_EXPORT_DIR,
@@ -75,6 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--raw-dir", default=str(DEFAULT_RAW_DIR))
     parser.add_argument("--db-path", default=str(DEFAULT_DB_PATH))
     parser.add_argument("--docs-dir", default=str(DEFAULT_DOCS_DIR))
+    parser.add_argument("--browser-dir", default=str(DEFAULT_BROWSER_DIR))
     parser.add_argument("--pages-dir", default=str(DEFAULT_PAGES_DIR))
     parser.add_argument("--readings-dir", default=str(DEFAULT_READINGS_DIR))
     parser.add_argument("--timeout", type=float, default=20.0)
