@@ -1085,7 +1085,6 @@ function openDay({ date, due, join, start }, at, cell) {
   bubble.setAttribute("role", "dialog");
   bubble.setAttribute("aria-label", cell.getAttribute("aria-label"));
   bubble.style.setProperty("--column", at % 7);
-  bubble.style.setProperty("--rows", monthWeeks(agendaMonth).length / 7);
   bubble.style.setProperty("--row", Math.floor(at / 7));
   const place = () => {
     bubble.classList.toggle("up", at >= 21);
@@ -1121,9 +1120,9 @@ function openDay({ date, due, join, start }, at, cell) {
 function turnAgenda(by) {
   agendaMonth = moveMonth(agendaMonth, by);
   drawAgenda();
-  // 翻到底時按鈕不能再按，把鍵盤留在另一個按鈕上。
+  // 翻到底時按鈕不能再按，把鍵盤移到另一個按鈕上。
   const [same, other] = by < 0 ? ["agenda-back", "agenda-next"] : ["agenda-next", "agenda-back"];
-  $($(same).disabled ? other : same).focus({ preventScroll: true });
+  if ($(same).disabled) $(other).focus({ preventScroll: true });
 }
 
 /* 存錢 */

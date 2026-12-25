@@ -626,13 +626,13 @@ def test_choices_are_separated_from_what_is_required() -> None:
     ]
 
 
-def test_offer_calendar_shows_whole_weeks_of_one_month() -> None:
+def test_offer_calendar_is_always_six_weeks_so_the_page_does_not_jump() -> None:
     months = _run_logic("['2026-12', '2027-01', '2027-02'].map(monthWeeks)")
     assert isinstance(months, list)
     assert [(days[0], days[-1], len(days)) for days in months] == [
-        ("2026-11-29", "2027-01-02", 35),
+        ("2026-11-29", "2027-01-09", 42),
         ("2026-12-27", "2027-02-06", 42),
-        ("2027-01-31", "2027-03-06", 35),
+        ("2027-01-31", "2027-03-13", 42),
     ]
 
 

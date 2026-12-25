@@ -328,11 +328,11 @@ const isNextRound = (later, now, today) => isFuture(later, today) && isOpen(now,
 
 /* 優惠日曆 */
 const isoOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
-// 日曆的一個月，前後用隔壁月份的日子補滿整週，星期日排第一。
+// 日曆的一個月，前後用隔壁月份的日子補滿，星期日排第一。固定 6 週，翻頁時高度才不會變。
 const monthWeeks = month => {
   const { blanks, days } = monthDays(month);
   const first = dayNumber(days[0]) - blanks;
-  return Array.from({ length: Math.ceil((blanks + days.length) / 7) * 7 }, (_, i) => isoOf(first + i));
+  return Array.from({ length: 42 }, (_, i) => isoOf(first + i));
 };
 // 這筆錢最後一天領得到高利率是哪天。有天數限制的從開始領那天算起，還沒填就不知道。
 const lastDay = (o, started) => !o.days ? o.end : started ? isoOf(dayNumber(started) + o.days - 1) : null;

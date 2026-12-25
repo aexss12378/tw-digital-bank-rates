@@ -294,6 +294,7 @@
     .title .face { width: 23px; height: 23px; padding: 2px; border-radius: 6px; }
     .agenda button { border: 0; background: none; }
     .agenda .head button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; }
+    .agenda .head button:focus-visible { outline-offset: -4px; border-radius: 12px; }
     .agenda .head button:disabled { opacity: .32; cursor: default; }
     .agenda .head svg { width: 20px; height: 20px; }
     .week, .cells { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
@@ -318,7 +319,7 @@
     .veil { position: absolute; z-index: 2; inset: -1px; border-radius: 18px; background: rgb(70 55 10 / .18); }
     .bubble { scroll-margin: 12px 0 130px; position: absolute; z-index: 3; left: 0; right: 0; padding: 10px 16px; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgb(90 66 0 / .22); text-align: left; animation: grow .2s ease-out; }
     .bubble.down { top: calc((var(--row) + 1) * var(--cell) + 6px); transform-origin: calc((var(--column) + .5) * 100% / 7) -30px; }
-    .bubble.up { bottom: calc((var(--rows) - var(--row)) * var(--cell) + 6px); transform-origin: calc((var(--column) + .5) * 100% / 7) calc(100% + 30px); }
+    .bubble.up { bottom: calc((6 - var(--row)) * var(--cell) + 6px); transform-origin: calc((var(--column) + .5) * 100% / 7) calc(100% + 30px); }
     @keyframes grow { from { opacity: 0; transform: scale(.7); } }
     /* 泡泡和日期之間用白色接起來，看起來才像從那格長出來。 */
     .bubble::before { content: ""; position: absolute; left: calc((var(--column) + .5) * 100% / 7 - 14px); width: 28px; height: 14px; background: #fff; }
@@ -539,7 +540,7 @@
       .hero:has(.agenda:not([hidden])):has(~ main .jars:not([hidden])) { padding-bottom: 84px; }
       .hero .wrap:has(.agenda:not([hidden])) { grid-template-columns: minmax(0, 1fr) 312px 318px; gap: 0 24px; }
       .hero .wrap:has(.agenda:not([hidden])) h1 { font-size: 2rem; }
-      .hero .agenda { align-self: start; --cell: 39px; margin: 0; padding: 16px 10px 6px; }
+      .hero .agenda { --cell: 36px; margin: 0; padding: 16px 10px 6px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   </style>
