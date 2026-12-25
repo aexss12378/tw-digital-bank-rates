@@ -2,7 +2,11 @@ const $ = id => document.getElementById(id);
 const TOP = 10;
 const WARN_DAYS = 30;
 const COLORS = ["#ffb01f", "#3fa565", "#ff9d5c", "#a9d267", "#1f7f78", "#ffe58a", "#e8806a", "#8fcfb4"];
-const BELLY = { top: 42, bottom: 210 };
+// 小窗的上下緣，以及豬背投幣孔的中心（都是小豬圖裡的座標）。
+const BELLY = { top: 70, bottom: 190, x: 136 };
+const SLOT = { x: 136, y: 40 };
+// 硬幣拋到投幣孔、再落到錢面的時間，合起來要等於 CSS 的 --land。
+const TOSS = 550, FALL = 320;
 
 const now = new Date();
 const TODAY = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
@@ -93,7 +97,7 @@ const expanded = { long: false, short: false };
 function insertCoin() {
   return svg("svg", { viewBox: "0 0 36 36", "aria-hidden": "true" },
     svg("g", { class: "drop" }, svg("use", { href: "#gold", x: 6, y: 0, width: 24, height: 24 })),
-    svg("rect", { x: 5, y: 28, width: 26, height: 4.5, rx: 2.25, fill: "#241c05" }));
+    svg("rect", { x: 5, y: 28, width: 26, height: 4.5, rx: 2.25, fill: "#b85656" }));
 }
 
 function makeCard(zone, bank) {
@@ -216,13 +220,14 @@ function renderRanking() {
 }
 
 /* 小豬 */
+let surface = BELLY.bottom;
 const layers = new Map();
 const jars = new Map();
 
 function makeLayer(bank) {
   const color = COLORS[mine[bank.id].color];
   // 每 80 單位一個波，往左移一個波長剛好接回原樣。
-  const badge = svg("g", { class: "badge" }, svg("circle", { r: 11, fill: "#fff", stroke: "#241c05", "stroke-width": 1.5 }),
+  const badge = svg("g", { class: "badge" }, svg("circle", { r: 11, fill: "#fff" }),
     bank.icon ? svg("image", { href: `icons/${bank.icon}`, x: -7, y: -7, width: 14, height: 14 })
       : svg("text", { "text-anchor": "middle", y: 4.5, "font-size": 13, "font-weight": 700 }, bank.account[0]));
   const layer = svg("g", { class: "layer" }, svg("title", {}),
@@ -257,7 +262,7 @@ function renderPig(owned) {
     y -= thick;
     layer.querySelector("title").textContent = `${bank.account} ${wan(amount)}`;
     const badge = layer.querySelector(".badge");
-    badge.setAttribute("transform", `translate(152 ${thick / 2 + 2})`);
+    badge.setAttribute("transform", `translate(${BELLY.x} ${thick / 2 + 2})`);
     badge.setAttribute("visibility", thick >= 25 ? "visible" : "hidden");
     order.unshift([layer, y]);
   }
@@ -268,6 +273,7 @@ function renderPig(owned) {
   order.forEach(([layer], i) => {
     if ($("layers").children[i] !== layer) $("layers").insertBefore(layer, $("layers").children[i] ?? null);
   });
+  surface = y;
   $("layers").getBoundingClientRect();
   order.forEach(([layer, top]) => { layer.style.transform = `translateY(${top}px)`; });
   $("pig").classList.toggle("empty", !owned.length);
@@ -283,6 +289,13 @@ function makeJar(bank) {
     mine[bank.id].amount = amount.value === "" ? null : Math.max(0, Math.round(amount.valueAsNumber * 10000));
     save();
     renderJars();
+  });
+  // 改完金額，存得比原本多時也投一枚硬幣。
+  let before = 0;
+  amount.addEventListener("focus", () => { before = amount.valueAsNumber || 0; });
+  amount.addEventListener("change", () => {
+    if (amount.valueAsNumber > before) saveCoin(bank, coin.getBoundingClientRect());
+    before = amount.valueAsNumber || 0;
   });
   const plan = el("select");
   plan.setAttribute("aria-label", `${bank.account} 適用的方案`);
@@ -353,7 +366,7 @@ function renderJars() {
     calendar.hidden = !usable || !o.calendar || Boolean(o.days);
     if (o?.calendar) calendar.href = o.calendar;
   }
-  $("total").textContent = format.format(Math.round(owned.reduce((sum, x) => sum + x.earn, 0)));
+  showTotal(Math.round(owned.reduce((sum, x) => sum + x.earn, 0)));
   $("deposited").textContent = owned.length ? `共存 ${wan(owned.reduce((sum, x) => sum + x.amount, 0))}` : "";
   const other = rank(banks.filter(b => !mine[b.id]), () => "new", TODAY).long[0];
   $("next").hidden = !other?.offer;
@@ -361,27 +374,89 @@ function renderJars() {
   renderPig(owned);
 }
 
-/* 投幣 */
-function flyCoin(bank, from) {
+/* 存錢 */
+let shownTotal = 0, goalTotal = 0, counting = 0;
+
+// 存錢時等硬幣落到錢面，金額才往上跳。
+function showTotal(target) {
+  const write = value => {
+    shownTotal = value;
+    $("total").textContent = format.format(value);
+    $("mini-total").textContent = `每月 ${format.format(value)} 元`;
+  };
+  goalTotal = target;
+  cancelAnimationFrame(counting);
+  if (calm.matches || !$("pig-art").classList.contains("saving")) return write(target);
+  const from = shownTotal;
+  const begin = performance.now() + TOSS + FALL;
+  const step = time => {
+    const done = Math.min(1, Math.max(0, (time - begin) / 600));
+    write(Math.round(from + (target - from) * (1 - (1 - done) ** 3)));
+    if (done < 1) counting = requestAnimationFrame(step);
+  };
+  counting = requestAnimationFrame(step);
+}
+
+let resting = 0;
+// 硬幣拋進豬背，落到錢面。要在更新畫面之前呼叫，錢面才會等硬幣落下再升高。
+function saveCoin(bank, from) {
   if (calm.matches) return;
-  const slot = $("slot").getBoundingClientRect();
-  const at = (x, y) => `translate(${x - 17}px, ${y - 17}px)`;
-  const x = slot.left + slot.width / 2;
+  const pig = $("pig");
+  const away = pig.getBoundingClientRect().bottom < 80;
+  $("mini").classList.toggle("show", away);
+  const picture = (away ? $("mini").querySelector("svg") : pig).getBoundingClientRect();
+  const x = picture.left + picture.width * SLOT.x / 320;
+  const y = picture.top + picture.height * SLOT.y / 236;
+  const size = away ? .6 : 1;
+  const at = (left, top, extra = "") => `translate(${left - 17}px, ${top - 17}px) ${extra}`;
+
   const coin = token(bank);
   coin.classList.add("coin-fly");
   paint(coin, bank);
   document.body.append(coin);
-  const flight = coin.animate([
-    { transform: at(from.left + from.width / 2, from.top + from.height / 2), easing: "cubic-bezier(.3, 0, .5, 1)" },
-    { transform: at(x, slot.top - 46), offset: .72, easing: "ease-in" },
-    { transform: `${at(x, slot.top)} scaleX(.25)` },
-  ], { duration: 550 });
-  flight.onfinish = flight.oncancel = () => coin.remove();
-  const pig = $("pig");
-  pig.classList.remove("rippling");
-  pig.getBoundingClientRect();
-  pig.classList.add("flying", "rippling");
-  setTimeout(() => pig.classList.remove("flying"), 1500);
+  const toss = coin.animate([
+    { transform: at(from.left + from.width / 2, from.top + from.height / 2, "rotate(0)"), easing: "cubic-bezier(.3, 0, .4, 1)" },
+    { transform: at(x, y - 54 * size, `rotate(360deg) scale(${size})`), offset: .72, easing: "ease-in" },
+    { transform: at(x, y, `rotate(360deg) scale(${.25 * size}, ${size})`) },
+  ], { duration: TOSS, fill: "both" });
+  toss.onfinish = toss.oncancel = () => coin.remove();
+
+  const top = Math.min(surface, BELLY.bottom - 6);
+  const falling = svg("g", {}, svg("use", { href: "#gold", x: BELLY.x - 13, y: -13, width: 26, height: 26 }));
+  falling.style.opacity = 0;
+  $("falling").append(falling);
+  const land = TOSS + FALL;
+  const total = land + 350;
+  const fall = falling.animate([
+    { transform: `translateY(${BELLY.top - 16}px)`, opacity: 1, easing: "cubic-bezier(.5, 0, .9, .6)" },
+    { transform: `translateY(${top}px)`, opacity: 1, offset: FALL / (total - TOSS), easing: "ease-out" },
+    { transform: `translateY(${top + 20}px)`, opacity: 0 },
+  ], { delay: TOSS, duration: total - TOSS });
+  fall.onfinish = fall.oncancel = () => falling.remove();
+  // 碰到錢面時濺起三滴。
+  for (const [dx, height] of [[-26, 20], [4, 30], [28, 18]]) {
+    const splash = svg("circle", { cx: BELLY.x, cy: top, r: 3.5, fill: "#ffd95a" });
+    splash.style.opacity = 0;
+    $("falling").append(splash);
+    const jump = splash.animate([
+      { transform: "none", opacity: 1, easing: "ease-out" },
+      { transform: `translate(${dx * .6}px, ${-height}px)`, opacity: 1, easing: "ease-in" },
+      { transform: `translate(${dx}px, 4px)`, opacity: 0 },
+    ], { delay: land, duration: 450 });
+    jump.onfinish = jump.oncancel = () => splash.remove();
+  }
+
+  const art = $("pig-art");
+  art.classList.remove("saving");
+  art.getBoundingClientRect();
+  art.classList.add("saving");
+  clearTimeout(resting);
+  resting = setTimeout(() => {
+    art.classList.remove("saving");
+    $("mini").classList.remove("show");
+    // 分頁在背景時動畫會暫停，最後一定要停在正確的金額。
+    showTotal(goalTotal);
+  }, land + 2800);
 }
 
 function toggle(bank, box) {
@@ -390,7 +465,7 @@ function toggle(bank, box) {
   const added = box.checked;
   if (added) mine[bank.id] = { view: "existing", amount: null, color: freeColor() };
   else delete mine[bank.id];
-  if (added) flyCoin(bank, from);
+  if (added) saveCoin(bank, from);
   changed();
   const o = added && chosen(bank);
   $("said").textContent = !added ? `已從撲滿拿出 ${bank.account}`

@@ -9,7 +9,7 @@
     :root {
       --sun: #ffcb2e; --bg: #fff9e3; --surface: #fff; --ink: #241c05;
       --muted: #665b3b; --line: #efe2b4; --money: #08753a; --warn: #9a3d00;
-      --fly: 550ms;
+      --skin: #ffb9b2; --blush: #f59c97; --nose: #b85656; --land: 870ms;
     }
     * { box-sizing: border-box; }
     html { scrollbar-gutter: stable; }
@@ -39,21 +39,42 @@
     .total small { font-size: 1.1rem; }
 
     .pig { display: block; width: 100%; height: auto; overflow: visible; }
-    .pig .skin { fill: #fff4d6; }
-    .pig .line { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-    .pig .ink { fill: var(--ink); }
+    /* 小小豬是複製出來的，所以這些樣式不能依賴外層的 .pig。 */
+    .skin { fill: var(--skin); }
+    .shade { fill: var(--blush); }
+    .dark { fill: var(--nose); }
+    .stroke { fill: none; stroke: var(--nose); stroke-width: 3.5; stroke-linecap: round; }
     .hint { opacity: 0; transition: opacity .3s; }
     .empty .hint { opacity: 1; animation: drop 2.4s ease-in-out 3; }
     @keyframes drop { 50% { transform: translateY(9px); } }
     .layer { cursor: pointer; transition: transform .8s cubic-bezier(.3, .9, .4, 1); }
-    .flying .layer { transition-delay: var(--fly); }
-    .rippling .wave { animation: ripple 1.6s ease-out var(--fly) 2; }
+    .saving .layer { transition-delay: var(--land); }
+    /* 存錢：硬幣碰到錢面後才起波紋，小豬被撐得彈一下，瞇眼笑。 */
+    .saving .wave { animation: ripple 1.4s ease-out var(--land) 2; }
     @keyframes ripple { to { transform: translateX(-80px); } }
+    .art { transform-origin: 150px 222px; }
+    .art.saving { animation: squash .7s ease-out var(--land); }
+    @keyframes squash {
+      25% { transform: scale(1.05, .94); } 55% { transform: scale(.98, 1.04); } 80% { transform: scale(1.01, .99); }
+    }
+    .smile { opacity: 0; }
+    .saving .smile { animation: seen 1.6s step-end var(--land); }
+    .saving .eye { animation: hidden 1.6s step-end var(--land); }
+    @keyframes seen { 0%, 99% { opacity: 1; } }
+    @keyframes hidden { 0%, 99% { opacity: 0; } }
 
-    /* 一家銀行的硬幣：銀行圖示加上一圈顏色，卡片、撲滿裡的錢和明細都用同一枚。 */
+    /* 小豬捲出畫面時，右下角的小小豬接住硬幣。 */
+    .mini {
+      position: fixed; z-index: 4; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex; align-items: center; gap: 10px; padding: 10px 18px 8px 10px; border-radius: 20px; background: var(--sun);
+      box-shadow: 0 6px 24px rgb(90 66 0 / .28); font-weight: 700; opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    .mini.show { opacity: 1; }
+    .mini svg { width: 92px; overflow: visible; }
+
     .token {
       flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 4px solid var(--color);
-      border-radius: 50%; outline: 1.5px solid var(--ink); outline-offset: -1px; background: #fff;
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(90 66 0 / .3);
       font-size: .85rem; font-weight: 700; line-height: 1;
     }
     .token img { width: 18px; height: 18px; object-fit: contain; }
@@ -185,24 +206,27 @@
     </div>
     <svg class="pig empty" id="pig" viewBox="0 0 320 236" role="img" aria-label="空的小豬撲滿">
       <defs>
-        <clipPath id="belly"><path d="M40 128C40 76 88 42 152 42c70 0 118 34 118 86 0 50-48 82-118 82-64 0-112-32-112-82Z"/></clipPath>
+        <clipPath id="belly"><ellipse cx="136" cy="130" rx="76" ry="60"/></clipPath>
         <symbol id="gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffd95a" stroke="#8a5f00" stroke-width="1.6"/><path d="M12 6.5v11M14.8 9c-.6-1-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.600 5.800 4.500 0 1.400-1.300 2.200-3 2.200-1.400 0-2.500-.5-3.100-1.600" fill="none" stroke="#8a5f00" stroke-width="1.5" stroke-linecap="round"/></symbol>
       </defs>
-      <path class="line" d="M42 120c-18 2-28-8-24-18 4-9 17-5 13 5-3 8-15 8-20 1"/>
-      <path class="skin" d="M84 186v30q0 8 8 8h16q8 0 8-8v-20ZM192 198v18q0 8 8 8h16q8 0 8-8v-32Z"/>
-      <path class="line" d="M84 186v30q0 8 8 8h16q8 0 8-8v-20ZM192 198v18q0 8 8 8h16q8 0 8-8v-32Z"/>
-      <path class="skin" d="M40 128C40 76 88 42 152 42c70 0 118 34 118 86 0 50-48 82-118 82-64 0-112-32-112-82Z"/>
-      <g clip-path="url(#belly)" id="layers"></g>
-      <path class="line" d="M40 128C40 76 88 42 152 42c70 0 118 34 118 86 0 50-48 82-118 82-64 0-112-32-112-82Z"/>
-      <path class="skin" d="M190 52c2-20 16-32 34-34 2 18 0 34-8 48Z"/>
-      <path class="line" d="M190 52c2-20 16-32 34-34 2 18 0 34-8 48"/>
-      <rect class="skin" x="254" y="104" width="36" height="46" rx="17"/>
-      <rect class="line" x="254" y="104" width="36" height="46" rx="17"/>
-      <circle class="ink" cx="267" cy="127" r="3.2"/><circle class="ink" cx="278" cy="127" r="3.2"/>
-      <circle cx="231" cy="101" r="9" fill="#fff"/><circle class="ink" cx="232" cy="101" r="5"/>
-      <path class="line" d="M236 158q10 6 20 0"/>
-      <g class="hint"><use href="#gold" x="132" y="-8" width="38" height="38"/></g>
-      <rect class="ink" id="slot" x="126" y="38" width="50" height="8" rx="4"/>
+      <ellipse cx="156" cy="224" rx="104" ry="7" fill="#d9a520" opacity=".45"/>
+      <g class="art" id="pig-art">
+        <path class="stroke" style="stroke: var(--blush); stroke-width: 5" d="M36 112c-16 4-26-6-20-15 5-8 16-3 12 6-3 7-13 8-18 4"/>
+        <g class="shade"><rect x="104" y="180" width="30" height="42" rx="12"/><rect x="204" y="178" width="30" height="44" rx="12"/><path d="M246 66c2-18 14-30 30-32 5-1 8 3 7 8-2 16-9 28-20 36Z"/></g>
+        <g class="skin"><rect x="68" y="180" width="32" height="43" rx="12"/><rect x="172" y="180" width="32" height="43" rx="12"/><path d="M28 126C28 72 78 40 140 40c30 0 52 6 72 14 40 0 74 26 78 62 0 12-2 24-8 34-12 38-62 58-142 58-66 0-112-30-112-82Z"/><path d="M200 66c-6-16-1-32 13-40 5-3 10-1 11 4 4 15 3 27-4 37Z"/></g>
+        <path class="shade" d="M206 60c-3-10 0-19 8-25 2 9 1 17-3 24Z"/>
+        <ellipse cx="136" cy="130" rx="76" ry="60" fill="#fff6ee"/>
+        <g clip-path="url(#belly)"><g id="layers"></g><g id="falling"></g></g>
+        <ellipse cx="136" cy="130" rx="76" ry="60" fill="none" stroke="#f59c97" stroke-width="4" pointer-events="none"/>
+        <path d="M78 112c6-16 18-26 34-31" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7" pointer-events="none"/>
+        <ellipse class="shade" cx="290" cy="124" rx="16" ry="21"/><ellipse class="dark" cx="288" cy="119" rx="2.6" ry="4.5"/><ellipse class="dark" cx="296" cy="122" rx="2.4" ry="4.3"/>
+        <g class="eye"><circle cx="250" cy="104" r="5.5" fill="#4a2b28"/><circle cx="252" cy="102" r="1.8" fill="#fff"/></g>
+        <path class="stroke smile" style="stroke: #4a2b28" d="M243 106q7-9 14 0"/>
+        <ellipse class="shade" cx="240" cy="128" rx="11" ry="7" opacity=".6"/>
+        <path class="stroke" d="M262 146q9 7 17 1"/>
+        <rect class="dark" x="112" y="37" width="48" height="8" rx="4"/>
+      </g>
+      <g class="hint"><use href="#gold" x="117" y="-6" width="38" height="38"/></g>
     </svg>
   </div>
 </header>
@@ -231,6 +255,10 @@
   </section>
   <noscript>請開啟瀏覽器的 JavaScript 才能看到排名。</noscript>
   <p class="spoken" id="said" role="status"></p>
+  <div class="mini num" id="mini" aria-hidden="true">
+    <svg class="pig" viewBox="0 0 320 236"><use href="#pig-art"/></svg>
+    <span id="mini-total"></span>
+  </div>
   {% else %}
   <p class="jars">目前沒有可以排名的優惠。</p>
   {% endif %}
