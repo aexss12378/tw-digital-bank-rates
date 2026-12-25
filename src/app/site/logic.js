@@ -168,8 +168,10 @@ const shortDate = (iso, today) => {
   const [year, month, day] = iso.split("-").map(Number);
   return `${daysUntil(iso, today) >= 365 ? `${year}/` : ""}${month}/${day}`;
 };
+// 只限新戶或舊戶的，標在銀行圖示角落；都能用就不標。
+const onlyFor = o => ({ new: "新戶", existing: "舊戶" })[o.audience] ?? null;
 const keyFacts = (o, today) => [
-  { new: "新戶", existing: "舊戶", unclear: "適用對象待確認" }[o.audience],
+  o.audience === "unclear" && "適用對象待確認",
   // 一年後才截止加入，現在不必趕，點開才寫。
   joinBy(o) ? daysUntil(joinBy(o), today) < 365 && `${shortDate(joinBy(o), today)} 前加入` : o.end && `到 ${shortDate(o.end, today)}`,
 ].filter(Boolean);

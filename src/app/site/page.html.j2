@@ -223,6 +223,13 @@
       grid-template: "place mark facts coin" / 26px 42px minmax(0, 1fr) 48px;
     }
     .place { grid-area: place; font-size: 1.4rem; font-weight: 700; text-align: center; }
+    .badge { grid-area: mark; position: relative; display: grid; place-items: center; }
+    .for {
+      position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 22px; height: 22px;
+      border: 2px solid var(--surface); border-radius: 50%; background: var(--money); color: #fff; font-size: .72rem; line-height: 1;
+    }
+    .for[hidden] { display: none; }
+    .for.old { background: #5c6875; }
     .mark {
       grid-area: mark; display: grid; place-items: center; width: 42px; height: 42px; padding: 4px;
       border: 1px solid var(--line); border-radius: 11px; background: #fff; object-fit: contain; font-size: 1.1rem; font-weight: 700;
@@ -337,6 +344,7 @@
       .main { gap: 0 9px; padding: 8px 6px 8px 8px; grid-template-columns: 20px 36px minmax(0, 1fr) 44px; }
       .place { font-size: 1.1rem; }
       .mark { width: 36px; height: 36px; }
+      .for { width: 19px; height: 19px; right: -5px; bottom: -5px; font-size: .62rem; }
       .bank-name, .wide { display: none; }
       .line { gap: 8px; }
       .who-can { font-size: .84rem; }
@@ -357,6 +365,7 @@
       .earners button { flex-direction: column; gap: 1px; padding: 6px 7px; font-size: .86rem; }
       .main { column-gap: 6px; grid-template-columns: 14px 30px minmax(0, 1fr) 38px; }
       .mark { width: 30px; height: 30px; }
+      .for { width: 17px; height: 17px; right: -4px; bottom: -6px; font-size: .56rem; }
       .coin { width: 38px; }
       .rate { font-size: 1.15rem; }
       .facts h3 { font-size: .95rem; }
@@ -480,6 +489,7 @@
       <summary>資料說明</summary>
       <p>預設用新戶利率排名，投進小豬後改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
+      <p>銀行圖示角落的「新」是只限新戶，「舊」是只限舊戶，沒有就是都能用。</p>
       <p>CP 值是存建議金額時，平均每一元能領多少利息；一樣高時，不用做任務的排前面。</p>
       <p>泳圈裡是我們建議存的金額，不是銀行說的：存到利率還有 {{ coin_rates.gold }}% 的地方就停；都不到的，存到利率最高的那段。銀行規定要放更多錢才給優惠時，就用銀行規定的金額。</p>
       <p>沒有建議金額的帳戶（沒有上限，或上限大到很難存滿），先以 30 萬元計算。小豬只存在這個瀏覽器，換手機會消失。</p>

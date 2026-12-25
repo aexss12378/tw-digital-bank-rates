@@ -129,7 +129,7 @@ function makeCard(zone, bank) {
   const coin = el("label", "coin", box, insertCoin(),
     svg("svg", { class: "kept", viewBox: "0 0 304 226", "aria-hidden": "true" }, svg("use", { href: "#piglet" })));
   return el("li", "bank",
-    el("div", "main", el("p", "place num"), mark, el("div", "facts",
+    el("div", "main", el("p", "place num"), el("div", "badge", mark, el("span", "for")), el("div", "facts",
       el("div", "line", el("h3", "", open), el("p", "rate num")),
       el("div", "line", el("p", "who-can num"), el("p", "gain num"))), coin),
     more);
@@ -254,6 +254,12 @@ function fillCard(card, zone, { bank, offer, total }, place) {
   const info = card.querySelector(".who-can");
   info.className = `who-can num ${offer?.review || offer?.audience === "unclear" ? "warn" : "muted"}`;
   const facts = offer?.review ? ["待人工確認"] : offer || soon ? keyFacts(offer ?? soon, TODAY) : [];
+  const only = offer?.review || !(offer ?? soon) ? null : onlyFor(offer ?? soon);
+  const badge = card.querySelector(".for");
+  badge.hidden = !only;
+  badge.className = `for ${only === "新戶" ? "new" : "old"}`;
+  badge.title = only ? `限${only}` : "";
+  badge.replaceChildren(...(only ? [only[0], el("span", "spoken", only[1])] : []));
   info.replaceChildren(...facts.flatMap(fact => {
       // 手機窄，「12/31 前加入」只留「12/31 前」。
       const join = fact.endsWith("加入");
