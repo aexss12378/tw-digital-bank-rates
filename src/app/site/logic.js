@@ -171,6 +171,16 @@ const keyFacts = (o, today) => [
 // 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
 const needsTask = o => (o.tasks ?? []).some(task => /推薦/.test(task) || !/開立|開戶|會員$|存入口袋|轉入.*子帳戶$/.test(task));
 
+// 點開卡片時先給人看的條件。重複的不寫：開戶本身不算要做的事；「哪段期間首次開戶」和加入期限是同一件事。
+const plainOpening = task => /^(首次|線上)?開(立|戶)/.test(task) && !/並|子帳戶|口袋|推薦/.test(task);
+const mainTasks = o => (o.tasks ?? []).filter(task => !plainOpening(task));
+function mainRule(o) {
+  if (!o.rule || o.restricted) return o.rule || null;
+  if (o.audience === "new" && joinBy(o) && /首次(開立|開戶)[^，、]*$/.test(o.rule) && /^\d/.test(o.rule)) return null;
+  if (o.audience === "all" && /(數位存款帳戶|自然人)$/.test(o.rule)) return null;
+  return o.rule;
+}
+
 // 銀行常把同一個優惠分期辦。later 還沒開始，而且利率、上限、對象、可領多久、要做的事都和 now 一樣，才算下一期。
 const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.tasks ?? []]);
 const isNextRound = (later, now, today) => isFuture(later, today) && isOpen(now, today) && sameTerms(later) === sameTerms(now);

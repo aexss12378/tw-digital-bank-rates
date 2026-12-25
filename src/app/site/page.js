@@ -145,38 +145,57 @@ function tierRows(o) {
   return list;
 }
 
-function offerDetail(o, showTitle, nextRound) {
-  const box = el("div", "offer");
-  if (showTitle) box.append(el("h4", "num", `${o.label || "其他方案"} ${headline(o)} `, isFuture(o, TODAY) ? el("span", "task", startText(o.start)) : null));
-  if (o.review) box.append(el("p", "warn", "資料待人工確認"));
-  const date = isEnded(o, TODAY) ? "已到期" : isFuture(o, TODAY) ? `${slash(o.start)} 開始`
-    : joinBy(o) === o.end && o.end ? `${slash(o.end)} 前加入` : o.end ? `活動到 ${slash(o.end)}` : "到期日未標示";
-  const join = o.join_by && o.join_by !== o.end && !isEnded(o, TODAY)
-    ? daysUntil(o.join_by, TODAY) < 0 ? "已截止加入" : `${slash(o.join_by)} 前加入` : null;
-  const table = el("dl", "terms num");
-  const row = (name, ...content) => table.append(el("dt", "", name), el("dd", "", ...content));
-  row("利率", tierRows(o));
-  row("資格", o.restricted ? el("span", "warn", "限特定身分　") : null, [AUDIENCE[o.audience], o.rule].filter(Boolean).join("・"));
-  // 分期辦的同一個優惠，兩期的日期並排寫，才看得出差在哪。
-  const period = [join, date].filter(Boolean).join("・");
-  row(nextRound ? "這一期" : "期限", period);
-  if (nextRound) {
-    const by = joinBy(nextRound);
-    row("下一期", `${slash(nextRound.start)} ${by ? `到 ${slash(by)} 加入` : "開始"}，利率一樣`);
-  }
-  if (o.period || o.days) row("可領", o.period || `${o.days} 天`);
-  if (o.tasks.length) {
-    // 「以下 5 選 1」是說明，不是其中一件事。
-    const lead = /選 ?\d/.test(o.tasks[0]) ? o.tasks[0] : null;
-    row("要做", lead, el("ul", "", ...o.tasks.slice(lead ? 1 : 0).map(task => el("li", "", task))));
-  }
-  box.append(table);
-  // 讓人自己對得回官網：原文、出處、哪天查的。
-  const source = el("a", "button", "前往官網");
-  Object.assign(source, { href: o.url, target: "_blank", rel: "noreferrer" });
-  box.append(el("div", "source num", o.quote ? el("q", "", o.quote) : null,
-    el("div", "from", el("p", "muted", el("span", "", new URL(o.url).hostname.replace(/^www\./, "")), " ", el("span", "", `${slash(o.checked)} 查閱`)), source)));
-  return box;
+// 先寫會影響決定的幾行；完整條件和官網原文按了才展開。
+function offerDetail(o, folded, nextRound) {
+  const rows = () => {
+    const table = el("dl", "terms num");
+    const add = (name, ...content) => content.some(Boolean) && table.append(el("dt", "", name), el("dd", "", ...content));
+    return [table, add];
+  };
+  // 一件事一行。「以下 5 選 1」是說明，用淡色寫在最前面。
+  const lines = tasks => tasks.map(task => el("p", /選 ?\d/.test(task) ? "muted" : "", task));
+  const short = iso => shortDate(iso, TODAY);
+
+  const by = joinBy(o);
+  const late = by && daysUntil(by, TODAY) < 0;
+  const when = isEnded(o, TODAY) ? "已到期"
+    : isFuture(o, TODAY) ? [`${short(o.start)} 開始`, by && `${short(by)} 前加入`].filter(Boolean).join("，")
+    : by ? [late ? "已截止加入" : `${short(by)} 前加入`, o.end && o.end !== by && !o.period && !o.days && `領到 ${short(o.end)}`].filter(Boolean).join("，")
+    : o.end ? `到 ${short(o.end)}` : "官網沒寫到期日";
+  const [main, add] = rows();
+  if (o.tiers.length > 1) add("利率", tierRows(o));
+  else add("上限", capOf(o) ? wan(capOf(o)) : "官網沒寫上限");
+  add("資格", o.restricted ? el("span", "warn", "限特定身分　") : null, mainRule(o));
+  add(nextRound ? "這一期" : "期限", when);
+  if (nextRound) add("下一期", `${short(nextRound.start)} ${joinBy(nextRound) ? `到 ${short(joinBy(nextRound))} 加入` : "開始"}，利率一樣`);
+  add("可領", o.period || (o.days ? `${o.days} 天` : null));
+  add("要做", ...lines(mainTasks(o)));
+
+  const [rest, addRest] = rows();
+  addRest("對象", [AUDIENCE[o.audience], o.rule].filter(Boolean).join("，"));
+  addRest("活動", o.start || o.end ? `${o.start ? slash(o.start) : ""} 到 ${o.end ? slash(o.end) : "官網沒寫"}` : null);
+  addRest("步驟", ...lines(o.tasks));
+  addRest("原文", o.quote ? el("q", "", o.quote) : null);
+  addRest("出處", `${new URL(o.url).hostname.replace(/^www\./, "")}，${slash(o.checked)} 查閱`);
+  const full = el("div", "full", rest);
+  full.hidden = true;
+  const toggle = el("button", "act fold", "完整條件與原文");
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.addEventListener("click", () => {
+    full.hidden = !full.hidden;
+    toggle.setAttribute("aria-expanded", String(!full.hidden));
+  });
+  const site = el("a", "button", "前往官網");
+  Object.assign(site, { href: o.url, target: "_blank", rel: "noreferrer" });
+
+  const body = [o.review ? el("p", "warn", "資料待人工確認") : null, main, el("div", "from", toggle, site), full];
+  if (!folded) return el("div", "offer", ...body);
+  // 其他方案先只列名稱和利率。
+  const label = o.label || "其他方案";
+  return el("details", "offer", el("summary", "fold num", el("span", "", label),
+    /%/.test(label) ? null : el("strong", "", headline(o)),
+    isFuture(o, TODAY) ? el("span", "task", startText(o.start)) : null), ...body);
 }
 
 function fillCard(card, zone, { bank, offer, total }, place) {

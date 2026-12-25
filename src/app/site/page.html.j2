@@ -262,19 +262,25 @@
 
     .more { padding: 14px 16px 16px; border-top: 1px solid var(--line); font-size: .94rem; }
     .in .more { border-color: #e9cf74; }
-    .offer + .offer { margin-top: 16px; padding-top: 16px; border-top: 1px dashed #dccb8f; }
-    .offer h4 { margin-bottom: 6px; font-size: 1rem; }
-    .terms { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; margin: 0; }
+    .offer + .offer { margin-top: 12px; border-top: 1px solid var(--line); }
+    .offer > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 48px; margin-bottom: -12px; list-style: none; }
+    .offer > summary::-webkit-details-marker { display: none; }
+    .offer[open] > summary { margin-bottom: 2px; font-weight: 700; }
+    .fold::after {
+      content: ""; width: 7px; height: 7px; margin: -4px 4px 0 2px; transform: rotate(45deg);
+      border: solid var(--muted); border-width: 0 2px 2px 0;
+    }
+    .offer > .fold::after { margin-left: auto; }
+    [open] > .fold::after, .fold[aria-expanded=true]::after { margin-top: 4px; transform: rotate(225deg); }
+    .terms { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; }
     .terms dt { color: var(--muted); }
-    .terms dd { margin: 0; }
+    .terms dd { margin: 0; overflow-wrap: anywhere; }
+    .terms q { quotes: none; }
     .tiers { display: grid; grid-template-columns: max-content max-content; gap: 0 18px; }
-    .terms ul { padding-left: 1.15em; list-style: disc; }
-    .source { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: #fff9e3; font-size: .88rem; }
-    .in .source { background: #fff6d3; }
-    .source q { display: block; margin-bottom: 8px; quotes: "「" "」"; overflow-wrap: anywhere; }
-    .from { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .from p { min-width: 0; line-height: 1.4; }
-    .from span { display: inline-block; }
+    .from { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+    .from .act { color: var(--muted); }
+    .full { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: #fff9e3; font-size: .9rem; }
+    .in .full { background: #fff6d3; }
     .button {
       flex: none; display: inline-grid; place-items: center; min-height: 44px; padding: 0 18px;
       border-radius: 22px; background: var(--money); color: #fff; font-weight: 600; text-decoration: none;
@@ -443,7 +449,7 @@
   {% endif %}
 
   <footer class="muted">
-    <p>{{ page_data|length }} 家，每個利率都附官網原文，點開卡片就看得到</p>
+    <p>{{ page_data|length }} 家，每個利率都附官網原文，點開卡片就查得到</p>
     <details>
       <summary>資料說明</summary>
       <p>預設用新戶利率排名，投進小豬後改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>

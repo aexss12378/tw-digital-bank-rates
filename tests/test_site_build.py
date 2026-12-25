@@ -392,3 +392,33 @@ def test_next_round_is_merged_only_when_nothing_but_dates_differs() -> None:
     assert _run_logic(
         f"{json.dumps(candidates)}.map(o => isNextRound(o, {json.dumps(now)}, '2026-12-25'))"
     ) == [True, False, False, False, False, False, False]
+
+
+def test_card_hides_only_conditions_that_repeat_something_else() -> None:
+    tasks = [
+        "首次開立New New Bank數位帳戶",
+        "線上開立e財寶",
+        "首次開戶並完成裝置綁定",
+        "開立口袋帳戶",
+        "推薦至少1位新戶完成開戶",
+    ]
+    assert _run_logic(f"mainTasks({{ tasks: {json.dumps(tasks)} }})") == tasks[2:]
+    offers = [
+        {"audience": "new", "join_by": "2026-12-31", "rule": "2026/7/1~12/31首次開立New New Bank"},
+        {"audience": "all", "rule": "合庫數位存款帳戶"},
+        {"audience": "new", "join_by": "2026-12-31", "rule": "從未持有任何台北富邦存款帳戶"},
+        {"audience": "new", "rule": "2026年6月1日(含)後首次開立Richart帳戶"},
+        {
+            "audience": "new",
+            "join_by": "2026-12-30",
+            "rule": "2026/7/1~12/30首次開戶，6個月內未銷戶",
+        },
+        {
+            "audience": "new",
+            "join_by": "2026-12-31",
+            "restricted": True,
+            "rule": "2026/1/1後首次開戶",
+        },
+    ]
+    shown = _run_logic(f"{json.dumps(offers)}.map(mainRule)")
+    assert shown == [None, None, *(offer["rule"] for offer in offers[2:])]
