@@ -208,7 +208,7 @@ function offerDetail(o, folded, nextRound) {
   add(nextRound ? "本期" : "期限", when);
   if (nextRound) add("下期", `${short(nextRound.start)} ${joinBy(nextRound) ? `到 ${short(joinBy(nextRound))} 加入` : "開始"}，利率一樣`);
   add("可領", o.period || (o.days ? `${o.days} 天` : null));
-  add("要做", ...lines(mainTasks(o)));
+  add(needsTask(o) ? "任務" : "步驟", ...lines(mainTasks(o)));
 
   addRest("對象", [AUDIENCE[o.audience], o.rule].filter(Boolean).join("，"));
   addRest("活動", o.start || o.end ? `${o.start ? slash(o.start) : ""} 到 ${o.end ? slash(o.end) : "官網沒寫"}` : null);
@@ -255,7 +255,7 @@ function fillCard(card, zone, { bank, offer, total }, place) {
       const join = fact.endsWith("加入");
       return [el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null), " "];
     }),
-    ...(needsTask(offer ?? soon ?? {}) ? [el("span", "task", "要做任務")] : []));
+    ...(needsTask(offer ?? soon ?? {}) ? [el("span", "task", "任務")] : []));
 
   // 還沒開始的也寫出利率，才知道值不值得等。
   const shown = offer ?? soon;
