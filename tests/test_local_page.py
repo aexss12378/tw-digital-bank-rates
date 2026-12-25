@@ -10,6 +10,7 @@ import pytest
 from app import local_page
 from app.local_page import RECORD_MARK, make_server
 from app.records import Outdated, Record, RecordStore
+from app.site.build_site import SITE_DIR
 
 MINE = {
     "accounts": {"yuanta": {"view": "new", "amount": 50000, "start": None}},
@@ -142,3 +143,18 @@ def test_record_from_an_older_version_can_still_be_read(tmp_path: Path) -> None:
     store.path.write_text('{"plan": {"total": 800000, "way": "most"}, "past": ["ubot"]}')
     assert store.load().plan.total == 800000
     assert store.load().past == ["ubot"]
+
+
+def test_page_knows_when_the_file_was_last_saved(tmp_path: Path) -> None:
+    store = RecordStore(tmp_path)
+    assert store.saved_at() == 0
+    store.save(Record(past=["ubot"]), Record().rev())
+    assert store.saved_at() == store.path.stat().st_mtime_ns // 1_000_000
+    # 清除之後，不能讓瀏覽器留著的舊修改把資料帶回來，所以網頁清除時也會刪掉它。
+    store.clear()
+    assert store.saved_at() == 0
+
+
+def test_page_never_asks_people_to_run_a_command() -> None:
+    for name in ("page.html.j2", "page.js"):
+        assert "uv run" not in (SITE_DIR / name).read_text(encoding="utf-8")

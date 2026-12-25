@@ -196,3 +196,12 @@ def test_split_handles_tiny_odd_and_huge_amounts() -> None:
         [38000, 85456, 0],
         [38000, 9999962000, 0],
     ]
+
+
+def test_changes_kept_in_the_browser_are_used_only_when_newer_than_the_file() -> None:
+    result = _run_logic("""[
+      keepWaiting({ at: 200, record: {} }, 100), keepWaiting({ at: 100, record: {} }, 100),
+      keepWaiting({ at: 50, record: {} }, 100), keepWaiting({ at: 200, record: {} }, 0),
+      keepWaiting({ at: 200 }, 100), keepWaiting(null, 0), keepWaiting({ at: "x", record: {} }, 0),
+    ]""")
+    assert result == [True, False, False, True, False, False, False]

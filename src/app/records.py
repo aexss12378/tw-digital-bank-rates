@@ -71,6 +71,13 @@ class RecordStore:
     def exists(self) -> bool:
         return self.path.exists() or self.backup.exists()
 
+    def saved_at(self) -> int:
+        """最後存檔的時間（毫秒），和網頁暫時留著的修改比哪個新。"""
+        try:
+            return self.path.stat().st_mtime_ns // 1_000_000
+        except FileNotFoundError:
+            return 0
+
     def load(self) -> Record:
         with self._lock:
             return self._load()

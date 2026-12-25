@@ -173,6 +173,9 @@ function afterNew(bank, today) {
   return bestLong(easy, "existing", today) ?? bestShort(easy, "existing", today);
 }
 
+// 小程式不在時，修改先留在瀏覽器。waiting 是留著的那份，比檔案新才用；savedAt 是檔案最後存的時間。
+const keepWaiting = (waiting, savedAt) => Number(waiting?.at) > savedAt && Boolean(waiting.record);
+
 /* 把一筆錢分到各家 */
 // 這家可以拿來分的方案。已經在用的優先；其餘先看不用做任務的。taskToo 是 false 時，要做任務的一律不看。
 function splitChoices(bank, view, held, today, taskToo = true) {

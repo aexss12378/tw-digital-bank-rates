@@ -26,9 +26,10 @@ from app.records import Outdated, Record, RecordStore, home_dir, write_private
 HOST = "127.0.0.1"
 PORT = 47261
 MAX_BODY = 256 * 1024
-# 網頁每分鐘會來一次；電腦睡眠時不計時，醒來才不會馬上結束。
+# 網頁開著時每分鐘會來一次，但分頁放在背景太久，瀏覽器會讓它休眠，所以等 12 小時沒消息才結束。
+# 電腦睡眠時不計時。結束後網頁上的修改會先留在瀏覽器，下次打開再存進來。
 TICK_SECONDS = 30
-IDLE_TICKS = 60
+IDLE_TICKS = 12 * 60 * 60 // TICK_SECONDS
 RECORD_MARK = "<!-- record -->"
 MOVE_FILE = "move.js"
 
@@ -119,7 +120,8 @@ def _handler(docs: Path, store: RecordStore, token: str) -> type[SimpleHTTPReque
                 record = store.load()
                 text = json.dumps(record.model_dump(), ensure_ascii=False).replace("<", "\\u003c")
                 tag = (
-                    f'<script type="application/json" id="record" data-rev="{record.rev()}">'
+                    f'<script type="application/json" id="record" data-rev="{record.rev()}" '
+                    f'data-at="{store.saved_at()}">'
                     f"{text}</script>"
                 )
                 page = (docs / "index.html").read_text(encoding="utf-8")

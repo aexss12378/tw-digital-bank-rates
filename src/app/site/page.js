@@ -48,10 +48,17 @@ function svg(tag, attributes, ...children) {
 // 用 rates open 打開時，紀錄在 #record，由本機小程式存進檔案（local_page.py）；
 // 其他方式打開時，存在瀏覽器裡。
 const inFile = $("record");
-const kept = inFile ? JSON.parse(inFile.textContent) : {};
 function fromBrowser(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
+// 小程式不在時留在瀏覽器的修改，存進檔案後就刪掉。
+const WAITING = "waiting";
+const waiting = inFile && fromBrowser(WAITING);
+const kept = !inFile ? {} : keepWaiting(waiting, Number(inFile.dataset.at)) ? waiting.record : JSON.parse(inFile.textContent);
+function dropWaiting() {
+  try { localStorage.removeItem(WAITING); } catch {}
+}
+if (waiting && kept !== waiting.record) dropWaiting();
 let mine = (inFile ? kept.accounts : fromBrowser("jars")) || {};
 // past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
 let past = (inFile ? kept.past : fromBrowser("past")) || [];
@@ -70,24 +77,34 @@ function save() {
 }
 // 一次只送一份，送出時又有新的修改就再送一次。rev 是檔案內容的指紋，別的分頁改過就會不同。
 let rev = inFile?.dataset.rev, sending = false, again = false, unsaved = false;
-function markUnsaved(failed) {
-  unsaved = failed;
-  $("unsaved").hidden = !failed;
+function warn(text) {
+  $("unsaved").textContent = text;
+  $("unsaved").hidden = !text;
+}
+function saveLater(record) {
+  unsaved = true;
+  try {
+    localStorage.setItem(WAITING, JSON.stringify({ at: Date.now(), record }));
+    warn("");
+  } catch { warn("這次的修改存不了，關掉網頁就會不見"); }
 }
 async function saveToFile() {
   if (sending) { again = true; return; }
   sending = true;
   again = false;
+  const record = { accounts: mine, past, plan }, body = JSON.stringify(record);
   try {
     const answer = await fetch("record", {
       method: "PUT", keepalive: true, headers: { "Content-Type": "application/json", "If-Match": rev },
-      body: JSON.stringify({ accounts: mine, past, plan }),
+      body,
     });
     if (answer.status === 409) { sending = false; if (!clearing) location.reload(); return; }
     if (!answer.ok) throw new Error(answer.status);
     rev = await answer.text();
-    markUnsaved(false);
-  } catch { markUnsaved(true); }
+    unsaved = false;
+    dropWaiting();
+    warn("");
+  } catch { saveLater(JSON.parse(body)); }
   sending = false;
   if (again) save();
 }
@@ -99,7 +116,7 @@ async function checkIn(back) {
   try {
     const latest = await (await fetch("rev")).text();
     if (back && !sending && rev === before && latest !== rev) location.reload();
-  } catch { markUnsaved(true); }
+  } catch { /* 沒有修改，連不上也沒關係。 */ }
 }
 if (inFile) {
   setInterval(checkIn, 60000, false);
@@ -110,11 +127,12 @@ async function clearAll() {
   try {
     if (inFile) {
       if (!(await fetch("record", { method: "DELETE" })).ok) throw new Error();
+      dropWaiting();
     } else for (const key of ["jars", "past", "plan"]) localStorage.removeItem(key);
     location.reload();
   } catch {
     clearing = false;
-    markUnsaved(true);
+    warn("現在還不能清除，請你的 AI agent 重新打開網頁再試一次");
   }
 }
 function setPast(id, isPast) {
