@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
+  {% if demo %}
+  <meta name="robots" content="noindex">
+  {% endif %}
   <title>台灣數位帳戶活存利率排名</title>
   <style>
     @font-face { font-family: Huninn; src: url("fonts/Huninn-Regular.ttf"); font-display: swap; }
@@ -31,6 +34,8 @@
     .warn { color: var(--warn); }
     .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+    .demo { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; padding: 8px 14px; background: var(--ink); color: #fff; font-size: .9rem; }
+    .demo a { color: var(--sun); }
     .hero { padding-block: 28px 48px; background: var(--sun); }
     .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: center; gap: 0 32px; }
     h1 { font-size: clamp(2rem, 4.4vw, 2.8rem); line-height: 1.2; }
@@ -263,6 +268,9 @@
   </style>
 </head>
 <body data-gold="{{ coin_rates.gold }}" data-silver="{{ coin_rates.silver }}">
+{% if demo %}
+<p class="demo num"><span>示範版，利率是 {{ updated_at }} 的資料</span> <a href="https://github.com/aexss12378/tw-digital-bank-rates#readme">用自己的 AI 更新</a></p>
+{% endif %}
 <header class="hero">
   <div class="wrap">
     <div class="hero-text">

@@ -7,7 +7,7 @@
 照 `.agents/skills/update-rates/SKILL.md` 的步驟做（你的工具不支援 skill 時，直接讀這個檔案）。簡單說：
 
 ```bash
-uv sync                # 第一次才需要
+uv sync                # 第一次才需要；沒有 uv 就先照 SKILL.md 的「安裝 uv」裝好
 uv run rates prepare   # 抓網頁，列出要你讀的檔案
 # 你讀 data/pages/*.txt，寫 data/readings/*.json
 uv run rates finish    # 核對並產生網頁
@@ -34,6 +34,10 @@ uv run rates open      # 打開網頁
 還沒有 agent 讀取結果時，Richart 會退回 `parsers/banks/` 裡的規則 parser；其他銀行沒有設定規則 parser。
 
 `data/`、`docs/` 的內容都是在各自電腦上產生的，不放進 git，更新工具時才不會衝突。
+
+### 更新線上示範版（只有專案維護者需要）
+
+先照上面的步驟更新利率，確認 `finish` 沒有警告，再執行 `scripts/publish_demo.sh`。它會產生標明資料日期的網頁，蓋掉 GitHub 的 `gh-pages` 分支。
 
 ### 新增銀行
 

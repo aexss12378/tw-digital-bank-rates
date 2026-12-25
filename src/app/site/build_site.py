@@ -148,6 +148,7 @@ def build_site(
     docs_dir: Path,
     bank_names: dict[str, str] | None = None,
     coin_rates: CoinRates | None = None,
+    demo: bool = False,
 ) -> Path:
     latest_path = data_dir / "latest.json"
     changes_path = data_dir / "changes.json"
@@ -194,6 +195,7 @@ def build_site(
             missing_names=[names.get(bank_id, bank_id) for bank_id in missing],
             coin_rates={k: f"{v:g}" for k, v in (coin_rates or CoinRates())},
             updated_at=updated_at.strftime("%Y/%m/%d"),
+            demo=demo,
         ),
         encoding="utf-8",
     )

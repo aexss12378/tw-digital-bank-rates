@@ -31,6 +31,8 @@ def cmd_build_site(args: argparse.Namespace) -> int:
     docs_dir = Path(args.docs_dir)
     _ensure_placeholder_exports(export_dir, settings.ranking_mode)
     bank_names = {b.bank_id: b.display_name for b in load_banks_config(Path(args.banks))}
-    output = build_site(export_dir, docs_dir, bank_names, settings.coin_rates)
+    output = build_site(
+        export_dir, docs_dir, bank_names, settings.coin_rates, demo=getattr(args, "demo", False)
+    )
     print(f"site built -> {output}")
     return 0

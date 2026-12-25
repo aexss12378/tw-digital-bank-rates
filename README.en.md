@@ -4,6 +4,8 @@
 
 Use the AI agent you already have (an assistant that can read and write files and run commands, such as Claude Code, Codex, OpenCode or Gemini CLI) to collect savings offers from Taiwan's digital banks and see which one pays the most. Everything runs on your own computer.
 
+**[Try it online](https://aexss12378.github.io/tw-digital-bank-rates/)**: nothing to install, works on a phone. This demo shows the rates from the date at the top of the page and does not update itself.
+
 - **Ranking**: offers are split into "high rate lasts 3 months or more" and "high rate lasts under 3 months", so a high rate that lasts only a few days never tops the main list.
 - **Piggy bank**: drop in the accounts you have to see roughly how much you earn each month and which offers end soon.
 - **Rates you can actually get**: accounts you already have are calculated with existing-customer rates.
@@ -14,20 +16,23 @@ The web page itself is in Traditional Chinese only.
 
 ## Getting started
 
-Install [uv](https://docs.astral.sh/uv/) (it installs and runs Python) and any AI agent.
+Paste this link to your AI agent:
 
-1. Download this project and open your agent in the project folder.
-2. Tell it:
+```
+https://github.com/aexss12378/tw-digital-bank-rates
+```
 
-   > Update the rates
+That is all. The agent downloads and installs everything, reads the bank pages, has the quotes checked and opens the ranking page. For the latest rates later on, open your agent in the project folder and say "update the rates". Pages that have not changed are not read again.
 
-The agent downloads the bank pages, reads the offers, has the quotes checked and opens the ranking page. Say it again whenever you want the latest rates. Pages that have not changed are not read again.
+The agent must be able to read and write files and run commands on your computer; a chat-only web assistant will not work. Claude Code is the only agent tested from start to finish so far. Others should work, but have not been fully tested.
 
-Claude Code is the only agent tested from start to finish so far. Others that can read and write files and run commands should work, but have not been fully tested.
+### For AI agents
 
-If your agent does something else, paste this:
+A user who gives you this link wants to see the ranking of Taiwan's digital bank savings rates on their own computer. Do it for them instead of handing the steps back:
 
-> Read `AGENTS.md` in this project and follow its steps for updating the rates. When you finish, open the page and tell me the top three banks and any banks you could not read.
+1. Download the project into the current folder: `git clone https://github.com/aexss12378/tw-digital-bank-rates.git`. If it is already there, run `git pull` inside it. Without git, download and unpack the [ZIP](https://github.com/aexss12378/tw-digital-bank-rates/archive/refs/heads/main.zip).
+2. In the project folder, read `.agents/skills/update-rates/SKILL.md` and follow it until the page is open. It also explains how to install uv if that is missing.
+3. Tell the user the top three banks, any banks you could not read, and where the project folder is.
 
 ## Can I trust the data?
 

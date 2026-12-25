@@ -65,6 +65,11 @@ def test_build_site_writes_index_and_json(tmp_path: Path) -> None:
     assert (docs_dir / "fonts" / "Huninn-Regular.ttf").exists()
     assert "fonts.googleapis.com" not in html
     assert '<body data-gold="2" data-silver="1">' in html
+    # 只有公開的示範版要標明資料日期，免得有人把舊利率當成最新的。
+    assert "示範版" not in html
+    demo = build_site(data_dir, tmp_path / "demo", demo=True).read_text(encoding="utf-8")
+    assert "示範版，利率是 2026/02/26 的資料" in demo
+    assert '<meta name="robots" content="noindex">' in demo
 
 
 def _offer(bank_id: str, audience: str, rate: float | None, **extra: object) -> NormalizedOffer:

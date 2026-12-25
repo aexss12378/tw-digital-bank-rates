@@ -82,7 +82,9 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     for name, help_text in COMMANDS.items():
-        subparsers.add_parser(name, help=help_text)
+        command = subparsers.add_parser(name, help=help_text)
+        if name == "build-site":
+            command.add_argument("--demo", action="store_true", help="標明這是示範版和資料日期")
 
     return parser
 

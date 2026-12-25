@@ -11,11 +11,21 @@ description: 更新台灣數位帳戶活存利率排名。使用者說「更新�
 
 在專案根目錄執行。
 
-1. `uv sync`（第一次才需要）
+1. 執行 `uv --version`。找不到 `uv` 就先幫使用者裝好（見下面「安裝 uv」），再執行 `uv sync`（第一次才需要）。
 2. `uv run rates prepare`：抓網頁，並列出要「讀」和要「寫」的檔案。網頁和上次相同就不會列出來。
 3. 逐一讀每個 `data/pages/*.txt`，照下面的格式寫到指定的 `data/readings/*.json`。檔案可能很長，要分段讀到最後。能開子代理的話，可以一家銀行分給一個，但要等全部讀完才能結束；不確定能不能等到，就自己逐一讀。
 4. `uv run rates finish`：核對並產生網頁。出現 `[warning] …引用核對沒過` 就回去看原文，改正 JSON 後再執行一次。
 5. `uv run rates open`：打開網頁，並用使用者的語言，簡短告訴他們前幾名和讀不到的銀行。
+
+## 安裝 uv
+
+uv 是安裝和執行 Python 的工具，使用者不必先裝 Python。先用一句話告訴使用者你要裝 uv，再執行[官方文件](https://docs.astral.sh/uv/getting-started/installation/)的指令：
+
+- 有 Homebrew：`brew install uv`
+- 其他 macOS、Linux：`curl -LsSf https://astral.sh/uv/install.sh | sh`
+- Windows：`winget install --id=astral-sh.uv -e`
+
+裝完還是找不到 `uv`，通常是終端機還沒讀到新路徑：開新的終端機，或改用完整路徑（macOS、Linux 的官方安裝程式會放在 `~/.local/bin/uv`）。不要用 `sudo`。裝不起來或使用者不同意，就停下來說明原因，不要改用系統的 Python。
 
 ## 規則
 
