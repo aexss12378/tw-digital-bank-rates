@@ -45,16 +45,77 @@ function svg(tag, attributes, ...children) {
 
 // mine：投進小豬的帳戶，例如 {richart: {view, amount, offer, start, until}}。until 是新戶身分的最後一天。
 // amount 是 null 代表存滿；offer 是選定的方案；start 是有天數限制的優惠開始領的日子。
-let mine = {};
-try { mine = JSON.parse(localStorage.getItem("jars")) || {}; } catch {}
-const save = () => { try { localStorage.setItem("jars", JSON.stringify(mine)); } catch {} };
+// 用 rates open 打開時，紀錄在 #record，由本機小程式存進檔案（local_page.py）；
+// 其他方式打開時，存在瀏覽器裡。
+const inFile = $("record");
+const kept = inFile ? JSON.parse(inFile.textContent) : {};
+function fromBrowser(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+let mine = (inFile ? kept.accounts : fromBrowser("jars")) || {};
 // past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
-let past = [];
-try { past = JSON.parse(localStorage.getItem("past")) || []; } catch {}
+let past = (inFile ? kept.past : fromBrowser("past")) || [];
+let clearing = false;
+function save() {
+  if (clearing) return;
+  if (inFile) return void saveToFile();
+  try {
+    localStorage.setItem("jars", JSON.stringify(mine));
+    localStorage.setItem("past", JSON.stringify(past));
+  } catch {}
+}
+// 一次只送一份，送出時又有新的修改就再送一次。rev 是檔案內容的指紋，別的分頁改過就會不同。
+let rev = inFile?.dataset.rev, sending = false, again = false, unsaved = false;
+function markUnsaved(failed) {
+  unsaved = failed;
+  $("unsaved").hidden = !failed;
+}
+async function saveToFile() {
+  if (sending) { again = true; return; }
+  sending = true;
+  again = false;
+  try {
+    const answer = await fetch("record", {
+      method: "PUT", keepalive: true, headers: { "Content-Type": "application/json", "If-Match": rev },
+      body: JSON.stringify({ accounts: mine, past }),
+    });
+    if (answer.status === 409) { sending = false; if (!clearing) location.reload(); return; }
+    if (!answer.ok) throw new Error(answer.status);
+    rev = await answer.text();
+    markUnsaved(false);
+  } catch { markUnsaved(true); }
+  sending = false;
+  if (again) save();
+}
+// 告訴小程式網頁還開著；沒存到的重存，回到這個分頁時看看別的分頁有沒有改過。
+async function checkIn(back) {
+  if (sending || clearing) return;
+  if (unsaved) return save();
+  const before = rev;
+  try {
+    const latest = await (await fetch("rev")).text();
+    if (back && !sending && rev === before && latest !== rev) location.reload();
+  } catch { markUnsaved(true); }
+}
+if (inFile) {
+  setInterval(checkIn, 60000, false);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkIn(true); });
+}
+async function clearAll() {
+  clearing = true;
+  try {
+    if (inFile) {
+      if (!(await fetch("record", { method: "DELETE" })).ok) throw new Error();
+    } else for (const key of ["jars", "past"]) localStorage.removeItem(key);
+    location.reload();
+  } catch {
+    clearing = false;
+    markUnsaved(true);
+  }
+}
 function setPast(id, isPast) {
   past = past.filter(item => item !== id);
   if (isPast) past.push(id);
-  try { localStorage.setItem("past", JSON.stringify(past)); } catch {}
 }
 const viewOf = bank => standing(bank.id, mine[bank.id], past, TODAY);
 // 銀行下架後移除之前存下的帳戶。
@@ -1054,6 +1115,18 @@ function changed(still = null) {
 // 螢幕夠寬時日曆放在小豬右邊，不夠寬就放在存摺下面。寬度要和 CSS 的一樣。
 const roomy = matchMedia("(min-width: 1100px)");
 const placeAgenda = () => roomy.matches ? document.querySelector(".hero .wrap").append($("agenda")) : $("jars").after($("agenda"));
+
+if (inFile) $("kept-in").textContent = "你的紀錄存在這台電腦的檔案裡（個人資料夾的 .tw-digital-bank-rates），不會上傳。換手機看不到。";
+$("clear").addEventListener("click", event => {
+  // 按第二次才清除，清掉就找不回來了。
+  if (event.target.dataset.sure) return void clearAll();
+  event.target.dataset.sure = "yes";
+  event.target.textContent = "確定清除？無法復原";
+});
+$("clear").addEventListener("blur", event => {
+  delete event.target.dataset.sure;
+  event.target.textContent = "清除我的資料";
+});
 
 if (banks.length) {
   placeAgenda();
