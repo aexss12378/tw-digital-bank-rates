@@ -787,24 +787,27 @@ def test_every_button_on_the_page_does_something() -> None:
         assert wired in code, button
 
 
-def test_best_split_skips_accounts_that_are_not_worth_opening() -> None:
+def test_ready_answers_go_from_least_effort_to_most_interest() -> None:
     result = _run_logic(
         """(() => {
       const choice = (id, rate, up_to, owned = false) => ({
         id, owned, offers: [{ id, audience: "all", tiers: [{ rate, up_to }] }] });
-      const go = (total, ...choices) => Object.fromEntries(Object.entries(
-        bestSplit(total, choices, "2026-12-26").puts).map(([id, x]) => [id, x.amount]));
-      const big = choice("big", 3, 1e6);
-      return [go(3e5, big, choice("tiny", 10, 1e4)), go(3e5, big, choice("tiny", 10, 1e4, true)),
-        go(3e5, big, choice("good", 10, 5e4)), go(1e4, big), go(0, big)];
+      const go = (total, ...choices) => readyAnswers(splitPlans(total, choices, "2026-12-26"))
+        .map(x => [x.way, x.count, Object.keys(x.puts).sort().join()]);
+      const big = choice("big", 3, 1e6), good = choice("good", 10, 5e4);
+      const tiny = choice("tiny", 10, 5e3), mine = choice("mine", 2, 1e6, true);
+      return [go(3e5, big, good, tiny), go(3e5, big), go(3e5, big, tiny), go(3e5, big, mine),
+        go(3e5, mine), go(0, big), go(3e5)];
     })()"""
     )
     assert result == [
-        # 1 萬元的高利率每月只多領幾十元，不值得多開一家；已經有的就用。
-        {"big": 300000},
-        {"tiny": 10000, "big": 290000},
-        {"good": 50000, "big": 250000},
-        # 錢很少時還是要有答案。
-        {"big": 10000},
-        {},
+        [["least", 1, "big"], ["right", 2, "big,good"], ["most", 3, "big,good,tiny"]],
+        [["right", 1, "big"]],
+        # 多開一家只多一點點，剛剛好就停在 1 家。
+        [["right", 1, "big"], ["most", 2, "big,tiny"]],
+        # 已經有的帳戶不用再開。
+        [["least", 0, "mine"], ["right", 1, "big"]],
+        [["right", 0, "mine"]],
+        [],
+        [],
     ]

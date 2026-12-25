@@ -55,8 +55,8 @@ function fromBrowser(key) {
 let mine = (inFile ? kept.accounts : fromBrowser("jars")) || {};
 // past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
 let past = (inFile ? kept.past : fromBrowser("past")) || [];
-// plan：分錢用的。total 是總共多少錢，skip 是不想開的，banks 是自己說已經有的，其中 fresh 還是新戶。
-const plan = { total: null, banks: [], fresh: [], skip: [],
+// plan：分錢用的。total 是總共多少錢，way 是選了哪個答案，skip 是不想開的，banks 是自己說已經有的，其中 fresh 還是新戶。
+const plan = { total: null, banks: [], fresh: [], skip: [], way: "right",
   ...(inFile ? kept.plan : fromBrowser("plan")) };
 let clearing = false;
 function save() {
@@ -791,15 +791,17 @@ function heldOffer(bank) {
   const fits = o && forView(bank, planView(bank.id)).includes(o);
   return fits && isUsable(o, saved.start, TODAY) ? o : null;
 }
-function planned() {
+const WAYS = { least: "最省事", right: "剛剛好", most: "領最多" };
+function answers() {
   const choices = banks.filter(bank => !plan.skip.includes(bank.id)).map(bank => {
     const view = planView(bank.id), held = heldOffer(bank);
     const owned = Boolean(mine[bank.id]) || view === "existing";
     // 還沒有的帳戶，不建議要做任務才拿得到的。
     return { id: bank.id, owned, offers: splitChoices(bank, view, held, TODAY, owned) };
   });
-  return bestSplit(plan.total ?? 0, choices, TODAY);
+  return readyAnswers(splitPlans(plan.total ?? 0, choices, TODAY));
 }
+const chosenWay = list => list.find(x => x.way === plan.way) ?? list.find(x => x.way === "right") ?? { puts: {}, left: plan.total ?? 0 };
 const TILTS = [[0, 0], [2.5, 4], [-3, -5], [3, 7], [-2, -8], [1, 2]];
 function envelope(amount) {
   const count = noteCount(amount);
@@ -852,7 +854,8 @@ function makeEnvelope(bank) {
     el("p", "tail", who, el("span", "lasts"), el("span", "chore", "任務")));
 }
 function renderSplit() {
-  const { puts, left } = planned();
+  const list = answers();
+  const { puts, left, way } = chosenWay(list);
   // 自己改成舊戶的，沒分到錢也留著，才改得回來。
   const ids = plan.total ? banks.map(bank => bank.id).filter(id => puts[id] || plan.banks.includes(id) && !plan.skip.includes(id) && viewOf(byId.get(id)) === "new") : [];
   ids.sort((a, b) => (puts[b]?.amount ?? 0) - (puts[a]?.amount ?? 0));
@@ -905,14 +908,24 @@ function renderSplit() {
   $("spares").hidden = !plan.skip.length;
   $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : plan.skip.length ? "不要的，按一下加回來" : ids.length ? "不想開的，按信封拿掉" : "";
   $("split-earn").textContent = plan.total > 0 ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
-  $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}放哪裡都沒有優惠` : "";
+  // 只有一個答案時沒得選，直接寫每月領多少。
+  $("ways").hidden = list.length < 2;
+  $("only-way").hidden = list.length > 1;
+  $("ways-list").replaceChildren(...list.map(x => {
+    const button = el("button", "", WAYS[x.way], el("b", "", number.format(Math.round(x.earn))), el("small", "", x.count ? `開 ${x.count} 家` : "不用開戶"));
+    button.type = "button";
+    button.dataset.way = x.way;
+    button.setAttribute("aria-pressed", x.way === way);
+    return button;
+  }));
+  $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}${way === list.at(-1)?.way ? "放哪裡都沒有優惠" : "沒放"}` : "";
   const used = Object.keys(puts);
   const same = used.length === Object.keys(mine).length && used.every(id => mine[id] && jarOf(byId.get(id)).amount === puts[id].amount && mine[id].offer === puts[id].offer.id);
   $("split-apply").hidden = !used.length || same;
 }
 // 照信封的分法換掉小豬裡的帳戶。
 function applySplit() {
-  const { puts } = planned();
+  const { puts } = chosenWay(answers());
   const before = JSON.stringify({ mine, past });
   const order = jarOrder;
   const next = {};
@@ -1341,10 +1354,17 @@ if (banks.length) {
   $("calc").classList.toggle("typing", !plan.total);
   screen.addEventListener("focus", () => $("calc").classList.add("typing"));
   screen.addEventListener("click", () => $("calc").classList.add("typing"));
-  screen.addEventListener("input", () => show(screen.value.replaceAll("＋", "+").replace(/[^\d.+]/g, "")));
+  screen.addEventListener("input", () => { done = false; show(screen.value.replaceAll("＋", "+").replace(/[^\d.+]/g, "")); });
+  // 算完以後再按數字，是重新輸入，不是接在後面。
+  let done = true;
+  const fold = () => { if (plan.total) $("calc").classList.remove("typing"); };
   const equals = () => {
     show(pressKey(screen.value, "="));
-    if (plan.total) $("calc").classList.remove("typing");
+    done = true;
+    // 選起來，用鍵盤打字時才會直接換掉；手機用畫面上的按鍵，不需要。
+    if (phone.matches) screen.blur();
+    else screen.select();
+    fold();
   };
   screen.addEventListener("keydown", event => {
     if (event.key !== "Enter" && event.key !== "=") return;
@@ -1353,17 +1373,40 @@ if (banks.length) {
   });
   $("keys").addEventListener("click", event => {
     const { key } = event.target.dataset;
-    if (key === "=") equals();
-    else if (key) show(pressKey(screen.value, key));
+    if (key === "=") return equals();
+    if (!key) return;
+    show(pressKey(done && /[\d.]/.test(key) ? "" : screen.value, key));
+    done = false;
+  });
+  $("ways-list").addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    plan.way = button.dataset.way;
+    save();
+    renderSplit();
+    $("ways-list").querySelector(`[data-way=${plan.way}]`).focus({ preventScroll: true });
   });
   const openCalc = open => {
     splitOpen = open;
     renderSplit();
-    (open ? screen : $("calc-open")).focus({ preventScroll: true });
+    if (open) {
+      done = true;
+      screen.focus({ preventScroll: true });
+      screen.select();
+    } else $("calc-open").focus({ preventScroll: true });
   };
   $("calc-open").addEventListener("click", () => openCalc(!splitOpen));
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && splitOpen && !phone.matches && $("split").contains(document.activeElement)) openCalc(false);
+    if (event.key === "Escape" && splitOpen && !phone.matches) openCalc(false);
+  });
+  // 按旁邊就收起來。用 pointerdown，這時候按到的東西還在畫面上，才分得出是裡面還是外面。
+  document.addEventListener("pointerdown", event => {
+    if (phone.matches) {
+      if (!$("calc").contains(event.target)) { fold(); done = true; }
+    } else if (splitOpen && !$("split").contains(event.target) && !$("calc-open").contains(event.target)) {
+      splitOpen = false;
+      renderSplit();
+    }
   });
   $("split-apply").addEventListener("click", applySplit);
   document.addEventListener("click", event => {

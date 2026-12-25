@@ -14,7 +14,13 @@ from app.records import Outdated, Record, RecordStore
 MINE = {
     "accounts": {"yuanta": {"view": "new", "amount": 50000, "start": None}},
     "past": ["ubot"],
-    "plan": {"total": 800000, "banks": ["yuanta"], "fresh": ["yuanta"], "skip": ["ubot"]},
+    "plan": {
+        "total": 800000,
+        "banks": ["yuanta"],
+        "fresh": ["yuanta"],
+        "skip": ["ubot"],
+        "way": "most",
+    },
 }
 
 

@@ -20,6 +20,7 @@ class Plan(BaseModel):
     banks: list[str] = []
     fresh: list[str] = []
     skip: list[str] = []
+    way: str = "right"
 
 
 class Record(BaseModel):

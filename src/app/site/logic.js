@@ -167,24 +167,38 @@ function splitMoney(total, choices, today) {
   }
   return { puts, left };
 }
-// 最划算的分法。多開一家每月多領不到 worthIt 元的就不開；owned 是已經有的帳戶，不算多開。
-const WORTH_IT = 100;
-function bestSplit(total, choices, today, worthIt = WORTH_IT) {
-  const earned = ({ puts }) => Object.values(puts).reduce((sum, { offer, amount }) => sum + monthly(offer, amount, today), 0);
-  let list = choices, now = splitMoney(total, list, today);
-  for (;;) {
-    let least = null;
-    for (const choice of list.filter(c => !c.owned && now.puts[c.id])) {
-      const fewer = list.filter(c => c !== choice && (c.owned || now.puts[c.id]));
-      const result = splitMoney(total, fewer, today);
-      const lost = earned(now) - earned(result);
-      if (lost < worthIt && (!least || lost < least.lost)) least = { lost, fewer, result };
-    }
-    // 至少留一家，錢很少時才不會沒有答案。
-    if (!least || !Object.keys(least.result.puts).length) return now;
-    list = least.fewer;
-    now = least.result;
+// 開不同家數時，各自最划算的分法，由少到多。owned 是已經有的帳戶，不用再開，所以不算家數。
+function splitPlans(total, choices, today) {
+  const run = opened => {
+    const list = choices.filter(c => c.owned || opened.includes(c));
+    const { puts, left } = splitMoney(total, list, today);
+    const used = opened.filter(c => puts[c.id]);
+    return { count: used.length, opened: used, puts, left, earn: Object.values(puts).reduce((sum, { offer, amount }) => sum + monthly(offer, amount, today), 0) };
+  };
+  const most = run(choices.filter(c => !c.owned));
+  const plans = new Map();
+  const keep = plan => { if (!(plans.get(plan.count)?.earn >= plan.earn)) plans.set(plan.count, plan); };
+  const bestOf = (list, next) => list.map(next).reduce((x, y) => (x && x.earn >= y.earn ? x : y), null);
+  // 從全部開始，每次拿掉影響最小的一家；再從頭每次加上幫助最大的一家。同樣家數取領得多的。
+  for (let now = most; now; now = now.count ? bestOf(now.opened, c => run(now.opened.filter(x => x !== c))) : null) keep(now);
+  for (let now = run([]); now && now.count < most.count;) {
+    keep(now);
+    const more = bestOf(choices.filter(c => !c.owned && !now.opened.includes(c)), c => run([...now.opened, c]));
+    if (!more || more.count <= now.count) break;
+    now = more;
   }
+  const list = [...plans.values()].filter(x => x.earn > 0).sort((x, y) => x.count - y.count);
+  // 多開卻沒有多領到 1 元的不列。
+  return list.filter((x, i) => !i || x.earn - Math.max(...list.slice(0, i).map(y => y.earn)) >= 1);
+}
+// 給人選的現成答案：最省事、剛剛好、領最多；一樣的不重複。再多開一家，利息多不到一成就停，是剛剛好。
+const WORTH = .1;
+function readyAnswers(plans) {
+  if (!plans.length) return [];
+  let at = 0;
+  while (plans[at + 1] && plans[at + 1].earn >= plans[at].earn * (1 + WORTH)) at++;
+  const last = plans.length - 1;
+  return [at > 0 && { way: "least", ...plans[0] }, { way: "right", ...plans[at] }, at < last && { way: "most", ...plans[last] }].filter(Boolean);
 }
 // 計算機螢幕上的字，單位是萬元：可以把幾筆錢加起來。
 const MOST_WAN = 1e6;
