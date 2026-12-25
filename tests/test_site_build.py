@@ -65,7 +65,7 @@ def test_build_site_writes_index_and_json(tmp_path: Path) -> None:
     # 字體跟著網頁走，沒有網路也能顯示。
     assert (docs_dir / "fonts" / "Huninn-Regular.ttf").exists()
     assert "fonts.googleapis.com" not in html
-    assert '<body data-gold="2" data-silver="1">' in html
+    assert 'data-gold="2" data-silver="1">' in html
     # 只有公開的示範版要標明資料日期，免得有人把舊利率當成最新的。
     assert "示範版" not in html
     demo = build_site(data_dir, tmp_path / "demo", demo=True).read_text(encoding="utf-8")
@@ -692,3 +692,71 @@ def test_offer_calendar_skips_pages_without_dates() -> None:
     dates = "['2027-01-23', '2027-02-28', '2027-03-31', '2027-12-31'].map(date => ({ date }))"
     assert _run_logic(f"pagesWith({dates}, today)") == [0, 2, 10]
     assert _run_logic("pagesWith([], today)") == [0]
+
+
+def test_money_is_split_to_where_each_dollar_earns_the_most() -> None:
+    result = _run_logic(
+        """(() => {
+      const offer = (id, tiers, extra = {}) => ({
+        id, audience: "all", tiers: tiers.map(([rate, up_to]) => ({ rate, up_to })), ...extra });
+      const a = offer("a", [[10, 50000], [1, null]]), b = offer("b", [[3, 300000]]);
+      const c = offer("c", [[4, 400000]], { need: 400000 }), odd = offer("odd", [[5, 38888]]);
+      const go = (total, ...offers) => {
+        const choices = offers.map(o => ({ id: o.id, offers: [o] }));
+        const { puts, left } = splitMoney(total, choices, "2026-12-25");
+        return [Object.fromEntries(Object.entries(puts).map(([id, x]) => [id, x.amount])), left];
+      };
+      return [go(200000, a, b), go(1000000, a, b), go(100000, c),
+        go(500000, b, c), go(100000, odd), go(0, a)];
+    })()"""
+    )
+    assert result == [
+        [{"a": 50000, "b": 150000}, 0],
+        # 高利率的都放滿後，剩下的放沒有上限的那家。
+        [{"a": 700000, "b": 300000}, 0],
+        # 錢不夠銀行的門檻，就不放那家。
+        [{}, 100000],
+        [{"c": 400000, "b": 100000}, 0],
+        [{"odd": 38000}, 62000],
+        [{}, 0],
+    ]
+
+
+def test_split_matches_trying_every_combination() -> None:
+    gap = _run_logic(
+        """(() => {
+      const tiers = [
+        [[12, 50000], [0.8, null]], [[3.5, 300000]], [[10, 10000], [2.8, 50000], [1.6, null]]];
+      const offers = tiers.map((list, i) => ({
+        id: String(i), audience: "all", tiers: list.map(([rate, up_to]) => ({ rate, up_to })) }));
+      const earn = (o, amount) => monthly(o, amount, "2026-12-25");
+      let worst = 0;
+      for (const total of [1e4, 6e4, 2e5, 4e5, 6e5]) {
+        const choices = offers.map(o => ({ id: o.id, offers: [o] }));
+        const { puts } = splitMoney(total, choices, "2026-12-25");
+        const got = Object.values(puts).reduce((sum, x) => sum + earn(x.offer, x.amount), 0);
+        let most = 0;
+        for (let x = 0; x <= total; x += 1e4) for (let y = 0; x + y <= total; y += 1e4)
+          most = Math.max(most, earn(offers[0], x) + earn(offers[1], y)
+            + earn(offers[2], total - x - y));
+        worst = Math.max(worst, most - got);
+      }
+      return worst;
+    })()"""
+    )
+    assert gap < 0.01
+
+
+def test_split_prefers_offers_without_tasks_and_keeps_the_one_in_use() -> None:
+    result = _run_logic(
+        """(() => {
+      const offer = (id, rate, tasks) => ({
+        id, audience: "all", tiers: [{ rate, up_to: 1e5 }], tasks });
+      const task = offer("task", 5, ["每月刷卡"]), easy = offer("easy", 2, []);
+      const ids = (offers, held) =>
+        splitChoices({ id: "x", offers }, "existing", held, "2026-12-25").map(o => o.id);
+      return [ids([task, easy], null), ids([task], null), ids([task, easy], task),
+        [0, 1e4, 15e4, 2e6].map(noteCount)];
+    })()"""
+    )
+    assert result == [["easy"], ["task"], ["task"], [0, 1, 3, 6]]

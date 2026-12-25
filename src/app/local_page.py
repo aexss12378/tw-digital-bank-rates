@@ -181,7 +181,9 @@ def _handler(docs: Path, store: RecordStore, token: str) -> type[SimpleHTTPReque
                         return empty
 
                 try:
-                    record = Record(accounts=old("jars", {}), past=old("past", []))
+                    record = Record(
+                        accounts=old("jars", {}), past=old("past", []), plan=old("plan", None)
+                    )
                     store.save(record, Record().rev())
                 except ValidationError:
                     return self._reply(400, "以前的紀錄讀不懂，沒有搬過來。")

@@ -11,11 +11,22 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 
+class Plan(BaseModel):
+    """分錢用的：總共多少錢、有哪幾家、其中哪幾家還是新戶。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    total: int | None = None
+    banks: list[str] = []
+    fresh: list[str] = []
+
+
 class Record(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     accounts: dict[str, dict[str, str | int | float | None]] = {}
     past: list[str] = []
+    plan: Plan | None = None
 
     def text(self) -> str:
         return json.dumps(self.model_dump(), ensure_ascii=False, indent=2, sort_keys=True)

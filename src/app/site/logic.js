@@ -127,6 +127,49 @@ function afterNew(bank, today) {
   return bestLong(easy, "existing", today) ?? bestShort(easy, "existing", today);
 }
 
+/* 把一筆錢分到各家 */
+// 這家可以拿來分的方案。已經在用的優先；其餘只看不用做任務的，都要做任務時才列出來。
+function splitChoices(bank, view, held, today) {
+  if (held) return [held];
+  const pick = offers => {
+    const some = { ...bank, offers };
+    return [bestLong(some, view, today), bestShort(some, view, today)].filter(Boolean);
+  };
+  const easy = pick(bank.offers.filter(o => !needsTask(o)));
+  return easy.length ? easy : pick(bank.offers);
+}
+// 每次都把錢放到平均每一元領最多的地方，放滿那一段再找下一個。一家只用一個方案。
+// choices 是 [{id, offers}]，回傳 {puts: {id: {offer, amount}}, left}；left 是放哪裡都沒有利息的錢。
+function splitMoney(total, choices, today) {
+  const puts = {};
+  let left = total;
+  while (left > 0) {
+    let top = null;
+    for (const { id, offers } of choices) {
+      const now = puts[id]?.amount ?? 0;
+      for (const o of puts[id] ? [puts[id].offer] : offers) {
+        const base = now ? monthly(o, now, today) : 0;
+        // 只要比每一段的終點；有零頭的上限收成整千，才好轉帳。
+        const steps = o.tiers.map(t => t.up_to && Math.floor((t.up_to + 1) / 1e3) * 1e3);
+        // 超過最後的上限就沒有利息，不再多放。
+        const most = Math.max(steps.at(-1) ?? Infinity, o.need ?? 0);
+        const ends = [...steps, o.need, Math.min(now + left, most)];
+        for (const end of ends) {
+          if (!end || end <= now || end > now + left) continue;
+          const each = (monthly(o, end, today) - base) / (end - now);
+          if (each > 0 && (!top || each > top.each + 1e-12)) top = { id, offer: o, amount: end, each, add: end - now };
+        }
+      }
+    }
+    if (!top) break;
+    puts[top.id] = { offer: top.offer, amount: top.amount };
+    left -= top.add;
+  }
+  return { puts, left };
+}
+// 信封裡露出幾張鈔票：一張 5 萬，最多 6 張。
+const noteCount = amount => amount > 0 ? Math.min(6, Math.max(1, Math.round(amount / 5e4))) : 0;
+
 // 小豬肚子裡的硬幣。顏色看這筆錢實際的年利率，lines 是金幣和銀幣的最低利率。
 const coinMetal = (rate, lines) => rate >= lines.gold ? "gold" : rate >= lines.silver ? "silver" : "copper";
 // 還沒存錢時看最高利率；存超過上限或分段計息時，看平均下來是多少。

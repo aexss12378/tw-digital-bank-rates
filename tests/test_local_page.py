@@ -11,7 +11,11 @@ from app import local_page
 from app.local_page import RECORD_MARK, make_server
 from app.records import Outdated, Record, RecordStore
 
-MINE = {"accounts": {"yuanta": {"view": "new", "amount": 50000, "start": None}}, "past": ["ubot"]}
+MINE = {
+    "accounts": {"yuanta": {"view": "new", "amount": 50000, "start": None}},
+    "past": ["ubot"],
+    "plan": {"total": 800000, "banks": ["yuanta"], "fresh": ["yuanta"]},
+}
 
 
 @pytest.fixture
@@ -82,7 +86,13 @@ def test_clearing_removes_every_copy(ask, home: Path) -> None:
 
 
 def test_browser_record_moves_once_and_never_overwrites(ask, home: Path) -> None:
-    old = urlencode({"jars": json.dumps(MINE["accounts"]), "past": json.dumps(MINE["past"])})
+    old = urlencode(
+        {
+            "jars": json.dumps(MINE["accounts"]),
+            "past": json.dumps(MINE["past"]),
+            "plan": json.dumps(MINE["plan"]),
+        }
+    )
     assert ask("POST", "move", old)[0] == 303
     assert json.loads((home / "my-accounts.json").read_text(encoding="utf-8")) == MINE
     ask("DELETE", "record")
