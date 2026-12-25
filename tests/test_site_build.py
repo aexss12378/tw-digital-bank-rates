@@ -1,5 +1,6 @@
 import json
 import math
+import re
 import shutil
 import subprocess
 from datetime import UTC, datetime
@@ -338,3 +339,9 @@ def test_card_marks_offers_that_need_more_than_opening_the_account() -> None:
     assert _run_logic(f"{json.dumps(tasks)}.map(tasks => needsTask({{ tasks }}))") == [
         False, False, False, False, True, True, True,
     ]  # fmt: skip
+
+
+def test_page_has_no_left_accent_bar() -> None:
+    site = Path(__file__).parents[1] / "src/app/site"
+    source = "".join((site / name).read_text() for name in ("page.html.j2", "page.js"))
+    assert not re.search(r"border-left|border-inline-start|border-l-|borderLeft", source)

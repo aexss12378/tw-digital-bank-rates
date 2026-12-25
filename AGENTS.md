@@ -19,6 +19,7 @@ uv run rates open      # 打開網頁
 - 一律用 `uv run`，不要用 `python`、`python3`、`pip`、`pip3`。
 - 改完執行 `uv run pytest`、`uv run ruff check src tests`、`uv run ruff format src tests`。
 - 引用核對（`src/app/readers/reading.py`）是資料可信的關鍵，不要為了讓資料通過而放寬。
+- 網頁的卡片不使用左側粗色裝飾線（`border-left`、`border-l-*`，或用陰影、偽元素畫出的同樣效果）。
 
 ### 資料怎麼流動
 
