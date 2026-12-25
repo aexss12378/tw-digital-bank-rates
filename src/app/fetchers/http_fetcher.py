@@ -6,10 +6,8 @@ from dataclasses import dataclass
 
 import httpx
 
-DEFAULT_USER_AGENT = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
-)
+# 誠實標明是自動程式，不假裝成瀏覽器；網站不接受就不讀。
+DEFAULT_USER_AGENT = "rates-reader/1.0 (automated; public pages only)"
 
 
 CHINESE = re.compile(r"[\u4e00-\u9fff]")

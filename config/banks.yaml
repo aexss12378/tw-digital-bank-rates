@@ -85,3 +85,30 @@ banks:
       - url: "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1274"
         must_contain: "活期儲蓄存款"
     notes: "活動編號每期會換"
+
+  - bank_id: fubon
+    display_name: 台北富邦
+    account_name: 富邦數位帳戶
+    enabled: true
+    sources:
+      - url: "https://www.fubon.com/banking/event/deposit/FubonDSAPromotion/index.html"
+        must_contain: "台幣活儲"
+
+  - bank_id: ubot
+    display_name: 聯邦銀行
+    account_name: New New Bank
+    enabled: true
+    sources:
+      - url: "https://newnewbank.com.tw/deposits2026.htm"
+        must_contain: "高利活儲"
+      - url: "https://newnewbank.com.tw/deposits.htm"
+        must_contain: "高利活儲"
+    notes: "第一個來源是 2026 下半年，第二個是 2027 上半年；網址每半年會換"
+
+  - bank_id: kgi
+    display_name: 凱基銀行
+    account_name: Karry
+    enabled: true
+    sources:
+      - url: "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html"
+        must_contain: "臺幣活儲"

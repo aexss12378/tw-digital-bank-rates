@@ -254,7 +254,8 @@
       .rate { align-self: end; font-size: 1.6rem; text-align: right; }
       .gain { align-self: start; font-size: .88rem; }
       .gain small { display: inline; font-size: inherit; }
-      .gain .cap { display: none; }
+      /* 左邊已經寫了到期日，不重複寫剩幾天。 */
+      .gain .cap, .gain .left { display: none; }
       .none { grid-row: 1 / 3; grid-column: rate; font-size: .88rem; }
       .coin { width: 46px; }
       .more { padding: 12px 14px 16px; }

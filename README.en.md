@@ -54,8 +54,24 @@ Every rate comes from the bank's own website, never from news, blogs or comparis
 | LINE Bank | LINE Bank | [linebank.com.tw](https://www.linebank.com.tw/deposit/pocket-account) |
 | Rakuten | Rakuten | [rakuten-bank.com.tw](https://www.rakuten-bank.com.tw/product/pay) |
 | NEXT Bank | NEXT Bank | [nextbank.com.tw](https://www.nextbank.com.tw/) |
+| Taipei Fubon | Fubon digital account | [fubon.com](https://www.fubon.com/banking/event/deposit/FubonDSAPromotion/index.html) |
+| Union Bank of Taiwan | New New Bank | [newnewbank.com.tw](https://newnewbank.com.tw/deposits2026.htm) |
+| KGI Bank | Karry | [kgibank.com.tw](https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html) |
 
 The full list of addresses is in [`config/banks.yaml`](config/banks.yaml).
+
+### Checked but not included
+
+The list of banks to check comes from the regulator's [digital account statistics](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure): 36 banks offered digital accounts at the end of June 2026. Eleven are included, the four below were checked and left out, and the rest have not been checked yet.
+
+| Bank | Why it is not included (checked 2026/12/25) |
+|---|---|
+| E.SUN | Its site [says](https://www.esunbank.com/zh-tw/about/faq/content?q=online_account%2F030) digital accounts earn the standard posted rate, with no separate offer |
+| Cathay United | The site does not accept automated reading. It has one offer tied to a brokerage account, ending 2026/12/31 |
+| Hua Nan | The SnY offer site does not accept automated reading, so the 2027 terms could not be read |
+| CTBC | The offers page could not be read, so it is not known whether there is an offer |
+
+The program says openly that it is automated and does not pose as a browser. If a site refuses it, the site is not read.
 
 Only official pages that can be read without logging in are used. Offer pages sometimes move; your agent will tell you when one cannot be read. To add a bank, ask your agent to follow the "新增銀行" (adding a bank) section in `AGENTS.md`.
 

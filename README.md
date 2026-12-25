@@ -52,8 +52,24 @@ agent 要能在你的電腦上讀寫檔案、執行指令，只能聊天的網�
 | LINE Bank | LINE Bank | [linebank.com.tw](https://www.linebank.com.tw/deposit/pocket-account) |
 | 樂天國際銀行 | 樂天國際銀行 | [rakuten-bank.com.tw](https://www.rakuten-bank.com.tw/product/pay) |
 | 將來銀行 | 將來銀行 | [nextbank.com.tw](https://www.nextbank.com.tw/) |
+| 台北富邦 | 富邦數位帳戶 | [fubon.com](https://www.fubon.com/banking/event/deposit/FubonDSAPromotion/index.html) |
+| 聯邦銀行 | New New Bank | [newnewbank.com.tw](https://newnewbank.com.tw/deposits2026.htm) |
+| 凱基銀行 | Karry | [kgibank.com.tw](https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html) |
 
 完整網址在 [`config/banks.yaml`](config/banks.yaml)。
+
+### 查過但沒有收錄的
+
+要查哪些銀行，依金管會的[數位存款帳戶統計](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure)：2026 年 6 月底有 36 家銀行開辦，目前收了 11 家，以下是查過但沒收的，其餘還沒查。
+
+| 銀行 | 沒收的原因（2026/12/25 查） |
+|---|---|
+| 玉山銀行 | 官網[寫明](https://www.esunbank.com/zh-tw/about/faq/content?q=online_account%2F030)數位帳戶用一般牌告利率，沒有另外的優惠 |
+| 國泰世華 | 網站不接受程式讀取。有一個綁證券交割的活存優惠，到 2026/12/31 為止 |
+| 華南銀行 | SnY 活動網站不接受程式讀取，讀不到 2027 年的新辦法 |
+| 中國信託 | 優惠網頁讀不到內容，還不能確定有沒有活存優惠 |
+
+程式會標明自己是自動讀取，不會假裝成一般瀏覽器；網站不接受就不讀。
 
 只收官方網頁、不登入就看得到的內容。活動網址有時會換，抓不到時 agent 會告訴你。想增加銀行，請 agent 照 `AGENTS.md` 的「新增銀行」做。
 

@@ -182,7 +182,7 @@ function fillCard(card, zone, { bank, offer, total }, place) {
     card.querySelector(".view").replaceChildren(
       el("p", "rate", many ? el("small", "", "最高 ") : null, percent(topRate(offer)), el("small", "", "%")),
       zone === "short"
-        ? el("p", "gain", el("small", "", `${offer.days ? "" : "剩 "}${lengthOf(offer, TODAY)} 天`), `共 ${yuan(total)}`)
+        ? el("p", "gain", el("small", offer.days ? "" : "left", `${offer.days ? "" : "剩 "}${lengthOf(offer, TODAY)} 天`), `共 ${yuan(total)}`)
         : el("p", "gain", `約 ${yuan(total)}`, el("small", "cap", cap ? `上限 ${wan(cap)}` : many ? "分段計息" : "沒有寫上限")));
   } else {
     const next = nextStart(group);
