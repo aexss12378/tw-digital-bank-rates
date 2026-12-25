@@ -7,6 +7,8 @@ name = "taiwan-digital-account-rates"
 version = "0.1.0"
 description = "Track Taiwan digital account savings rates and promotions (HTML-only v1)"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "beautifulsoup4>=4.12.3",

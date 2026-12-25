@@ -33,6 +33,8 @@ uv run rates open      # 打開網頁
 
 還沒有 agent 讀取結果時，Richart 會退回 `parsers/banks/` 裡的規則 parser；其他銀行沒有設定規則 parser。
 
+`data/`、`docs/` 的內容都是在各自電腦上產生的，不放進 git，更新工具時才不會衝突。
+
 ### 新增銀行
 
 1. 在 `config/banks.yaml` 加一筆：`bank_id`、`display_name`、`account_name`、`enabled`、`sources`。

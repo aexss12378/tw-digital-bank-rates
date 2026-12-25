@@ -51,6 +51,10 @@ Your agent runs these for you, but you can also run them yourself:
 | `uv run rates finish` | Checks what the agent read and builds the page |
 | `uv run rates open` | Opens the page |
 
+## License
+
+The code is under the [MIT License](LICENSE). The bank icons in `src/app/site/icons/` are not covered; they belong to the banks.
+
 ## Disclaimer
 
 This project is not affiliated with any bank. Trademarks belong to their owners. Rates can change at any time, and the banks' own announcements are final. Nothing here is investment or financial advice.

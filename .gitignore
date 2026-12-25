@@ -17,6 +17,7 @@ config/settings.yaml
 data/raw/
 data/pages/
 data/readings/
-data/exports/latest.previous.json
+data/exports/
+docs/
 .playwright-cli/
 .claude/settings.local.json
