@@ -80,3 +80,64 @@ function isUsable(o, started, today) {
   if (o.days && started) return daysRemaining(o, started, today) >= 0;
   return isOpen(o, today);
 }
+
+// 小豬肚子裡的硬幣。顏色看這筆錢實際的年利率，lines 是金幣和銀幣的最低利率。
+const coinMetal = (rate, lines) => rate >= lines.gold ? "gold" : rate >= lines.silver ? "silver" : "copper";
+// 還沒存錢時看最高利率；存超過上限或分段計息時，看平均下來是多少。
+function realRate(o, amount) {
+  return amount > 0 ? Math.round(yearly(o, amount) / amount * 1e5) / 1e3 : topRate(o);
+}
+// 大小看上限，像真的硬幣一樣只有四種。
+const coinRadius = goal => goal <= 1e5 ? 17 : goal <= 3e5 ? 22 : goal <= 5e5 ? 27 : 33;
+// 裡面的錢有多高（0 到 1）。有存錢就看得到，差一點沒存滿也看得出來。
+const coinLevel = (amount, goal) => amount <= 0 ? 0 : amount >= goal ? 1 : Math.min(.88, Math.max(.14, amount / goal));
+
+// 一家一枚；超過 most 枚時留下存最多的，其餘合成一枚（members 有好幾家）。
+function pickCoins(items, most) {
+  const one = item => ({ members: [item], amount: item.amount, goal: item.goal, r: coinRadius(item.goal) });
+  if (items.length <= most) return items.map(one);
+  const sorted = [...items].sort((a, b) => b.amount - a.amount);
+  const rest = sorted.slice(most - 1);
+  const sum = key => rest.reduce((total, item) => total + item[key], 0);
+  return [...sorted.slice(0, most - 1).map(one), { members: rest, amount: sum("amount"), goal: sum("goal"), r: 22 }];
+}
+
+// 把硬幣放進橢圓形的肚子：大的先沉到底，後面的找最低的空位；放不下就全部等比縮小。
+function placeCoins(radii, { x: cx, y: cy, rx, ry }) {
+  const order = radii.map((r, i) => ({ r, i })).sort((a, b) => b.r - a.r || a.i - b.i);
+  const fits = (x, y, r) => {
+    for (let k = 0; k < 20; k++) {
+      const angle = k * Math.PI / 10;
+      if (((x + r * Math.cos(angle) - cx) / rx) ** 2 + ((y + r * Math.sin(angle) - cy) / ry) ** 2 > 1) return false;
+    }
+    return true;
+  };
+  for (let scale = 1; scale > .1; scale *= .96) {
+    const placed = [];
+    for (const coin of order) {
+      const r = coin.r * scale;
+      let spot = null;
+      for (let x = cx - rx + r; x <= cx + rx - r; x += 2) {
+        for (let y = cy + ry - r; y >= cy - ry + r; y -= 2) {
+          if (spot && y < spot.y) break;
+          if (placed.some(p => Math.hypot(p.x - x, p.y - y) < p.r + r + 1) || !fits(x, y, r)) continue;
+          if (!spot || y > spot.y || Math.abs(x - cx) < Math.abs(spot.x - cx)) spot = { x, y };
+          break;
+        }
+      }
+      if (!spot) break;
+      placed.push({ ...spot, r, i: coin.i });
+    }
+    if (placed.length === order.length) return placed.sort((a, b) => a.i - b.i).map(({ x, y, r }) => ({ x, y, r }));
+  }
+  return [];
+}
+
+// 清單順序：已到期、存超過、快到期的在前，再依每月領多少。
+const needsCare = (x, warnDays) => !x.usable || Boolean(x.cap && x.amount > x.cap) || (x.left !== null && x.left <= warnDays);
+const careFirst = (list, warnDays) => [...list].sort((a, b) => needsCare(b, warnDays) - needsCare(a, warnDays) || b.earn - a.earn);
+
+const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
+// 有零頭的金額（例如 38,888 元）照原樣寫，換成萬會失真。
+const wan = amount => amount < 1e4 || amount % 100 ? `${number.format(amount)} 元`
+  : amount >= 1e8 ? `${number.format(amount / 1e8)} 億元` : `${number.format(amount / 1e4)} 萬元`;

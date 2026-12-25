@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>台灣數位帳戶活存利率排名</title>
   <style>
+    @font-face { font-family: Huninn; src: url("fonts/Huninn-Regular.ttf"); font-display: swap; }
     :root {
       --sun: #ffcb2e; --bg: #fff9e3; --surface: #fff; --ink: #241c05;
       --muted: #665b3b; --line: #efe2b4; --money: #08753a; --warn: #9a3d00;
@@ -15,7 +16,7 @@
     html { scrollbar-gutter: stable; }
     body {
       margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6;
-      font-family: system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-family: Huninn, system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
     }
     h1, h2, h3, h4, p, ol, ul { margin: 0; }
     h1, h2, h3 { text-wrap: balance; }
@@ -36,6 +37,7 @@
     .lead { margin-top: 10px; font-size: 1.08rem; }
     .sum { margin-top: 22px; }
     .total { font-size: 3.2rem; font-weight: 700; line-height: 1.1; }
+    .total.long { font-size: 2.3rem; }
     .total small { font-size: 1.1rem; }
 
     .pig { display: block; width: 100%; height: auto; overflow: visible; }
@@ -47,11 +49,16 @@
     .hint { opacity: 0; transition: opacity .3s; }
     .empty .hint { opacity: 1; animation: drop 2.4s ease-in-out 3; }
     @keyframes drop { 50% { transform: translateY(9px); } }
-    .layer { cursor: pointer; transition: transform .8s cubic-bezier(.3, .9, .4, 1); }
-    .saving .layer { transition-delay: var(--land); }
-    /* 存錢：硬幣碰到錢面後才起波紋，小豬被撐得彈一下，瞇眼笑。 */
-    .saving .wave { animation: ripple 1.4s ease-out var(--land) 2; }
-    @keyframes ripple { to { transform: translateX(-80px); } }
+    .piece { cursor: pointer; transition: transform .6s cubic-bezier(.3, .9, .4, 1), opacity .3s; }
+    .piece circle, .piece path { transition: fill .3s, stroke .3s; }
+    .piece .money { fill: var(--face); transition: transform .8s cubic-bezier(.3, .9, .4, 1), fill .3s; }
+    .pale { fill: var(--pale); }
+    .rim { fill: none; stroke: var(--rim); stroke-width: 3.2; }
+    .shine { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+    .dim { opacity: .3; }
+    /* 存錢：硬幣從投幣孔落下，小豬被撐得彈一下，瞇眼笑。 */
+    .saving .piece { transition: transform .32s cubic-bezier(.5, 0, .9, .6) 550ms, opacity .3s; }
+    .saving .piece .money { transition-delay: var(--land), 0s; }
     .art { transform-origin: 150px 222px; }
     .art.saving { animation: squash .7s ease-out var(--land); }
     @keyframes squash {
@@ -87,16 +94,57 @@
     .jar summary { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 0; list-style: none; cursor: pointer; }
     .jar summary::-webkit-details-marker { display: none; }
     .jar summary:focus-visible { outline-offset: -3px; border-radius: 10px; }
-    .who { font-weight: 700; }
+    #deposited { display: flex; flex-wrap: wrap; gap: 0 .6em; }
+    #deposited span { white-space: nowrap; }
+    .who { overflow: hidden; min-width: 0; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    [open] > summary > .who { white-space: normal; }
     .days { margin-left: auto; font-size: .9rem; text-align: right; white-space: nowrap; }
     .earn { min-width: 5.2em; font-weight: 700; color: var(--money); text-align: right; white-space: nowrap; }
-    .edit { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 2px 0 16px 46px; font-size: .95rem; }
-    .edit input, .edit select {
-      min-height: 44px; max-width: 100%; border: 1px solid #a8975c; border-radius: 10px; background: #fff; color: var(--ink); font: inherit;
+    .edit { display: grid; gap: 14px; padding: 4px 0 20px 46px; }
+    .amount { display: flex; align-items: baseline; gap: 6px; }
+    .amount input {
+      min-width: 1.2em; max-width: 7em; padding: 0; border: 0; border-bottom: 2px dotted #cdbb7c; border-radius: 0; background: none; color: var(--ink);
+      font: inherit; font-size: 1.7rem; font-weight: 700; line-height: 1.25; appearance: textfield;
     }
-    .edit input { padding: 0 8px; }
-    .edit input[type=number] { width: 5.4em; text-align: right; font-weight: 700; }
-    .edit select { padding: 0 6px; }
+    .amount input::-webkit-inner-spin-button { appearance: none; }
+    .amount input:hover, .amount input:focus { border-bottom: 2px solid var(--money); outline: none; }
+    .capacity { margin-left: auto; font-size: .92rem; }
+    /* 拉桿的把手是一枚金幣，拉過的部分是這家硬幣的顏色。 */
+    .slide { --track: linear-gradient(90deg, var(--color) var(--part), #f1e7c4 var(--part)); width: 100%; height: 44px; margin: -8px 0; appearance: none; background: none; cursor: grab; }
+    .slide:active { cursor: grabbing; }
+    .slide::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: var(--track); }
+    .slide::-moz-range-track { height: 10px; border-radius: 5px; background: var(--track); }
+    .slide::-webkit-slider-thumb {
+      width: 30px; height: 30px; margin-top: -10px; border: 3px solid #8a5f00; border-radius: 50%; appearance: none;
+      background: radial-gradient(circle, #ffe58a 42%, #ffd95a 45%); box-shadow: 0 2px 5px rgb(90 66 0 / .35); transition: transform .15s;
+    }
+    .slide::-moz-range-thumb {
+      box-sizing: border-box; width: 30px; height: 30px; border: 3px solid #8a5f00; border-radius: 50%;
+      background: radial-gradient(circle, #ffe58a 42%, #ffd95a 45%); box-shadow: 0 2px 5px rgb(90 66 0 / .35);
+    }
+    .slide:active::-webkit-slider-thumb { transform: scale(1.12); }
+    .slide:focus-visible { outline: none; }
+    .slide:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--money); outline-offset: 2px; }
+    .slide:focus-visible::-moz-range-thumb { outline: 3px solid var(--money); outline-offset: 2px; }
+    .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .92rem; }
+    .plan { display: contents; }
+    .chip {
+      position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 15px;
+      border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); text-decoration: none; cursor: pointer;
+    }
+    .chip:hover { border-color: #cdbb7c; }
+    .chip input { position: absolute; inset: 0; margin: 0; border: 0; opacity: 0; cursor: pointer; }
+    .chip:has(input[type=radio]:checked) { border-color: transparent; background: #fbedb8; font-weight: 700; }
+    .chip:has(input:focus-visible) { outline: 3px solid var(--money); outline-offset: 2px; }
+    .chip small { font-size: .86em; font-weight: 400; color: var(--muted); }
+    .chip svg { width: 17px; height: 17px; }
+    .calendar { color: var(--money); }
+    .rest { color: var(--muted); font: inherit; }
+    .metals { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .86rem; }
+    .metals span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+    .metals .gold::before { background: #f9bd1c; border-color: #cf8a00; }
+    .metals .silver::before { background: #b3bec9; border-color: #7f8b98; }
+    .metals .copper::before { background: #d58b60; border-color: #a2572d; }
     .note { padding-top: 10px; border-top: 1px solid var(--line); font-size: .92rem; }
 
     .zone-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-bottom: 12px; }
@@ -162,13 +210,14 @@
     @media (max-width: 700px) {
       .wrap { padding-inline: 14px; }
       .hero { padding-block: 20px 40px; }
-      .hero .wrap { grid-template-columns: minmax(0, 1fr) 176px; gap: 0 10px; }
+      .hero .wrap { grid-template-columns: minmax(128px, 1fr) minmax(0, 206px); gap: 0 10px; }
       .hero-text { display: contents; }
       h1, .lead { grid-column: 1 / -1; }
       h1 { font-size: 1.6rem; }
       .lead { margin-top: 4px; font-size: .98rem; }
       .sum { margin-top: 0; }
       .total { font-size: 2.3rem; }
+      .total.long { font-size: 1.6rem; }
       .pig { margin-top: 24px; }
       main { gap: 28px; padding-top: 20px; }
       .jars { margin-top: -46px; padding: 2px 14px 12px; }
@@ -189,10 +238,18 @@
       .coin { width: 46px; }
       .more { padding: 12px 14px 16px; }
     }
+    @media (max-width: 350px) {
+      .main { column-gap: 7px; grid-template-columns: 14px 30px minmax(0, 1fr) auto 38px; }
+      .mark { width: 30px; height: 30px; }
+      .coin { width: 38px; }
+      .rate { font-size: 1.25rem; }
+      .rate small { font-size: .75rem; }
+      .gain { font-size: .8rem; }
+    }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   </style>
 </head>
-<body>
+<body data-gold="{{ coin_rates.gold }}" data-silver="{{ coin_rates.silver }}">
 <header class="hero">
   <div class="wrap">
     <div class="hero-text">
@@ -206,7 +263,8 @@
     </div>
     <svg class="pig empty" id="pig" viewBox="0 0 320 236" role="img" aria-label="空的小豬撲滿">
       <defs>
-        <clipPath id="belly"><ellipse cx="136" cy="130" rx="76" ry="60"/></clipPath>
+        <clipPath id="belly"><ellipse cx="130" cy="126" rx="88" ry="72"/></clipPath>
+        <clipPath id="round"><circle r="29"/></clipPath>
         <symbol id="gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffd95a" stroke="#8a5f00" stroke-width="1.6"/><path d="M12 6.5v11M14.8 9c-.6-1-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.600 5.800 4.500 0 1.400-1.300 2.200-3 2.200-1.400 0-2.500-.5-3.100-1.600" fill="none" stroke="#8a5f00" stroke-width="1.5" stroke-linecap="round"/></symbol>
       </defs>
       <ellipse cx="156" cy="224" rx="104" ry="7" fill="#d9a520" opacity=".45"/>
@@ -215,18 +273,18 @@
         <g class="shade"><rect x="104" y="180" width="30" height="42" rx="12"/><rect x="204" y="178" width="30" height="44" rx="12"/><path d="M246 66c2-18 14-30 30-32 5-1 8 3 7 8-2 16-9 28-20 36Z"/></g>
         <g class="skin"><rect x="68" y="180" width="32" height="43" rx="12"/><rect x="172" y="180" width="32" height="43" rx="12"/><path d="M28 126C28 72 78 40 140 40c30 0 52 6 72 14 40 0 74 26 78 62 0 12-2 24-8 34-12 38-62 58-142 58-66 0-112-30-112-82Z"/><path d="M200 66c-6-16-1-32 13-40 5-3 10-1 11 4 4 15 3 27-4 37Z"/></g>
         <path class="shade" d="M206 60c-3-10 0-19 8-25 2 9 1 17-3 24Z"/>
-        <ellipse cx="136" cy="130" rx="76" ry="60" fill="#fff6ee"/>
-        <g clip-path="url(#belly)"><g id="layers"></g><g id="falling"></g></g>
-        <ellipse cx="136" cy="130" rx="76" ry="60" fill="none" stroke="#f59c97" stroke-width="4" pointer-events="none"/>
-        <path d="M78 112c6-16 18-26 34-31" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7" pointer-events="none"/>
+        <ellipse cx="130" cy="126" rx="88" ry="72" fill="#fffaf4"/>
+        <g clip-path="url(#belly)"><g id="coins"></g><g id="falling"></g></g>
+        <ellipse cx="130" cy="126" rx="88" ry="72" fill="none" stroke="#f59c97" stroke-width="4" pointer-events="none"/>
+        <path d="M58 104c6-18 17-29 32-36" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8" pointer-events="none"/>
         <ellipse class="shade" cx="290" cy="124" rx="16" ry="21"/><ellipse class="dark" cx="288" cy="119" rx="2.6" ry="4.5"/><ellipse class="dark" cx="296" cy="122" rx="2.4" ry="4.3"/>
         <g class="eye"><circle cx="250" cy="104" r="5.5" fill="#4a2b28"/><circle cx="252" cy="102" r="1.8" fill="#fff"/></g>
         <path class="stroke smile" style="stroke: #4a2b28" d="M243 106q7-9 14 0"/>
-        <ellipse class="shade" cx="240" cy="128" rx="11" ry="7" opacity=".6"/>
+        <ellipse class="shade" cx="247" cy="128" rx="10" ry="6.5" opacity=".6"/>
         <path class="stroke" d="M262 146q9 7 17 1"/>
-        <rect class="dark" x="112" y="37" width="48" height="8" rx="4"/>
+        <rect class="dark" x="106" y="37" width="48" height="8" rx="4"/>
       </g>
-      <g class="hint"><use href="#gold" x="117" y="-6" width="38" height="38"/></g>
+      <g class="hint"><use href="#gold" x="111" y="-6" width="38" height="38"/></g>
     </svg>
   </div>
 </header>
@@ -235,6 +293,8 @@
   {% if page_data %}
   <section class="jars" id="jars" aria-label="撲滿裡的帳戶" hidden>
     <ul id="jar-list"></ul>
+    <button class="show-all" id="more-jars" type="button" hidden></button>
+    <p class="metals num muted">利率 <span class="gold">{{ coin_rates.gold }}% 以上</span><span class="silver">{{ coin_rates.silver }}% 以上</span><span class="copper">更低</span></p>
     <p class="note num" id="next"></p>
   </section>
   <section id="long" aria-labelledby="long-title">
@@ -268,6 +328,7 @@
     <details>
       <summary>資料說明</summary>
       <p>預設用新戶利率排名，投進小豬後改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
+      <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是優惠上限，裡面的高度是存了多少，整枚有顏色就是存滿。</p>
       <p>沒有上限或上限超過 100 萬元的帳戶，小豬先以 30 萬元計算。小豬只存在這個瀏覽器，換手機會消失。</p>
       {% if missing_names %}<p>{{ missing_names|join("、") }}暫時沒有利率資料。</p>{% endif %}
       <p>本站與各銀行無關，商標屬於各銀行。</p>

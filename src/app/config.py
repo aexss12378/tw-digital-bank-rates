@@ -62,6 +62,15 @@ class UserPreferences(BaseModel):
     max_accounts: str = "2-3"
 
 
+class CoinRates(BaseModel):
+    """小豬裡的硬幣：年利率（%）至少多少算金幣、銀幣，再低的是銅幣。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    gold: float = 2
+    silver: float = 1
+
+
 class AppSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -70,6 +79,7 @@ class AppSettings(BaseModel):
     review_threshold: float = 0.8
     github: GitHubSettings = Field(default_factory=GitHubSettings)
     notify: NotifySettings = Field(default_factory=NotifySettings)
+    coin_rates: CoinRates = Field(default_factory=CoinRates)
     user_preferences: UserPreferences = Field(default_factory=UserPreferences)
 
 

@@ -15,3 +15,7 @@ user_preferences:
   capital_range: 10-50萬
   max_accounts: 2-3
 
+# 小豬裡的硬幣：年利率（%）至少多少算金幣、銀幣，再低的是銅幣。
+coin_rates:
+  gold: 2
+  silver: 1

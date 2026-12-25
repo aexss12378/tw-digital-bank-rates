@@ -51,7 +51,7 @@ agent 會自己執行，你也可以手動用：
 
 ## 授權
 
-程式採用 [MIT 授權](LICENSE)，可以自由使用和修改，只要保留原本的授權文字。`src/app/site/icons/` 裡的銀行圖示不在授權範圍內，權利屬於各銀行。
+程式採用 [MIT 授權](LICENSE)，可以自由使用和修改，只要保留原本的授權文字。`src/app/site/icons/` 裡的銀行圖示不在授權範圍內，權利屬於各銀行。網頁字體是 justfont 的[粉圓](https://github.com/justfont/Huninn)，採用 [SIL Open Font License](src/app/site/fonts/OFL.txt)。
 
 ## 聲明
 

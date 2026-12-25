@@ -1,11 +1,18 @@
 const $ = id => document.getElementById(id);
 const TOP = 10;
 const WARN_DAYS = 30;
-const COLORS = ["#ffb01f", "#3fa565", "#ff9d5c", "#a9d267", "#1f7f78", "#ffe58a", "#e8806a", "#8fcfb4"];
-// 小窗的上下緣，以及豬背投幣孔的中心（都是小豬圖裡的座標）。
-const BELLY = { top: 70, bottom: 190, x: 136 };
-const SLOT = { x: 136, y: 40 };
-// 硬幣拋到投幣孔、再落到錢面的時間，合起來要等於 CSS 的 --land。
+const JAR_TOP = 5;
+const MOST_COINS = 8;
+// 硬幣的底色、邊、還沒存到的部分。mix 是好幾家合成的一枚。
+const METALS = {
+  gold: ["#f9bd1c", "#cf8a00", "#fff0c0"], silver: ["#b3bec9", "#7f8b98", "#eef1f4"],
+  copper: ["#d58b60", "#a2572d", "#f8dfd0"], mix: ["#d9c79a", "#a58f55", "#f3ead0"],
+};
+const LINES = { gold: Number(document.body.dataset.gold), silver: Number(document.body.dataset.silver) };
+// 放得下硬幣的範圍，以及豬背投幣孔的中心（都是小豬圖裡的座標）。
+const BELLY = { x: 130, y: 126, rx: 84, ry: 68 };
+const SLOT = { x: 130, y: 40 };
+// 硬幣拋到投幣孔、再落進肚子的時間，合起來要等於 CSS 的 --land。
 const TOSS = 550, FALL = 320;
 
 const now = new Date();
@@ -14,9 +21,7 @@ const banks = JSON.parse($("data").textContent);
 const byId = new Map(banks.map(b => [b.id, b]));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-const format = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
-const wan = amount => amount >= 10000 ? `${format.format(amount / 10000)} 萬元` : `${format.format(amount)} 元`;
-const yuan = amount => `${format.format(Math.round(amount))} 元`;
+const yuan = amount => `${number.format(Math.round(amount))} 元`;
 const slash = iso => iso.replaceAll("-", "/");
 const percent = rate => rate.toFixed(3).replace(/0$/, "");
 const headline = o => `${o.tiers.length > 1 ? "最高 " : ""}${percent(topRate(o))}%`;
@@ -36,22 +41,14 @@ function svg(tag, attributes, ...children) {
   return node;
 }
 
-// mine：投進小豬的帳戶，例如 {richart: {view, amount, offer, start, color}}。
+// mine：投進小豬的帳戶，例如 {richart: {view, amount, offer, start}}。
 // amount 是 null 代表存滿；offer 是選定的方案；start 是有天數限制的優惠開始領的日子。
 let mine = {};
 try { mine = JSON.parse(localStorage.getItem("jars")) || {}; } catch {}
 const save = () => { try { localStorage.setItem("jars", JSON.stringify(mine)); } catch {} };
 const viewOf = bank => mine[bank.id]?.view === "existing" ? "existing" : "new";
-const freeColor = () => {
-  const used = Object.values(mine).map(m => m.color);
-  const free = COLORS.findIndex((_, i) => !used.includes(i));
-  return free < 0 ? used.length % COLORS.length : free;
-};
-// 銀行下架後移除之前存下的帳戶；舊格式沒有顏色，補上。
-for (const id of Object.keys(mine)) {
-  if (!byId.has(id)) delete mine[id];
-  else mine[id].color ??= freeColor();
-}
+// 銀行下架後移除之前存下的帳戶。
+for (const id of Object.keys(mine)) if (!byId.has(id)) delete mine[id];
 
 function chosen(bank) {
   const saved = mine[bank.id];
@@ -70,6 +67,7 @@ function jarOf(bank) {
     earn: usable ? monthly(o, amount, TODAY) : 0,
     goal: cap && cap <= BIG_CAP ? cap : amount,
     left: o ? daysRemaining(o, saved.start, TODAY) : null,
+    metal: coinMetal(usable ? realRate(o, amount) : 0, LINES),
   };
 }
 
@@ -84,7 +82,8 @@ function token(bank) {
   node.setAttribute("aria-hidden", "true");
   return node;
 }
-const paint = (node, bank) => node.style.setProperty("--color", COLORS[mine[bank.id].color]);
+// 顏色放在整頁共用的變數，清單和卡片上的同一家才會一起換色。
+const paint = (node, bank) => node.style.setProperty("--color", `var(--c-${bank.id})`);
 
 const nextStart = offers => offers.filter(o => isFuture(o, TODAY)).map(o => o.start).sort()[0];
 const startText = iso => `${slash(iso).slice(5)} 開始`;
@@ -199,6 +198,7 @@ function fillCard(card, zone, { bank, offer, total }, place) {
 }
 
 function renderRanking() {
+  const few = Object.keys(mine).length <= JAR_TOP;
   for (const [zone, rows] of Object.entries(rank(banks, viewOf, TODAY))) {
     const section = $(zone);
     const list = section.querySelector("ol");
@@ -208,8 +208,8 @@ function renderRanking() {
       if (!cards.has(key)) cards.set(key, makeCard(zone, row.bank));
       const card = cards.get(key);
       fillCard(card, zone, row, i + 1);
-      // 自己的帳戶一定留在畫面上，才能和前幾名比較。
-      card.hidden = !expanded[zone] && i >= TOP && !mine[row.bank.id];
+      // 自己的帳戶留在畫面上，才能和前幾名比較；有很多家時上面的清單已經列了，不再重複。
+      card.hidden = !expanded[zone] && i >= TOP && !(few && mine[row.bank.id]);
       return card;
     });
     list.replaceChildren(...shown);
@@ -220,65 +220,84 @@ function renderRanking() {
 }
 
 /* 小豬 */
-let surface = BELLY.bottom;
-const layers = new Map();
+const coins = new Map();
 const jars = new Map();
+const coinOf = id => [...coins.values()].find(x => x.members.includes(id));
 
-function makeLayer(bank) {
-  const color = COLORS[mine[bank.id].color];
-  // 每 80 單位一個波，往左移一個波長剛好接回原樣。
-  const badge = svg("g", { class: "badge" }, svg("circle", { r: 11, fill: "#fff" }),
-    bank.icon ? svg("image", { href: `icons/${bank.icon}`, x: -7, y: -7, width: 14, height: 14 })
-      : svg("text", { "text-anchor": "middle", y: 4.5, "font-size": 13, "font-weight": 700 }, bank.account[0]));
-  const layer = svg("g", { class: "layer" }, svg("title", {}),
-    svg("path", { class: "wave", d: `M0 0${"q20-7 40 0t40 0".repeat(5)}V240H0Z`, fill: color }), badge);
-  layer.style.transform = `translateY(${BELLY.bottom + 8}px)`;
-  layer.addEventListener("click", () => openJar(bank));
-  return layer;
+// 每枚都畫成半徑 30，再縮放成該有的大小。
+function makeCoin(key) {
+  const bank = byId.get(key);
+  const face = bank?.icon ? svg("image", { href: `icons/${bank.icon}`, x: -12, y: -12, width: 24, height: 24 })
+    : svg("text", { "text-anchor": "middle", y: 6, "font-size": 17, "font-weight": 700 }, bank ? bank.account[0] : "");
+  const node = svg("g", { class: "piece" }, svg("title", {}),
+    svg("circle", { class: "pale", r: 30 }),
+    svg("g", { "clip-path": "url(#round)" }, svg("path", { class: "money", d: "M-34 0q17-7 34 0t34 0V70H-34Z" })),
+    svg("circle", { class: "rim", r: 28.4 }),
+    ...(bank ? [svg("circle", { r: 17.5, fill: "#fff" })] : []), face,
+    svg("path", { class: "shine", d: "M-22-7a23 23 0 0 1 13-14" }));
+  // 從投幣孔掉下來。
+  node.style.transform = `translate(${SLOT.x}px, ${SLOT.y - 24}px) scale(.6)`;
+  node.addEventListener("click", () => openJar(coins.get(key).members));
+  return { node, members: [], spot: null };
 }
 
-function openJar(bank) {
-  const details = jars.get(bank.id).querySelector("details");
-  details.open = true;
-  details.querySelector("summary").focus({ preventScroll: true });
-  details.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+function openJar(members) {
+  if (members.length > 1 || !jars.get(members[0]).checkVisibility()) showAllJars();
+  const jar = jars.get(members[0]);
+  // 合成的那枚有好幾家，只帶到清單，不替使用者選一家。
+  if (members.length === 1) jar.querySelector("details").open = true;
+  jar.querySelector("summary").focus({ preventScroll: true });
+  jar.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
 }
 
-function renderPig(owned) {
-  const filled = owned.filter(x => x.amount > 0);
-  const deposited = filled.reduce((sum, x) => sum + x.amount, 0);
+// 打開某一家的細節時，那一枚維持原色，其他變淡。
+function lightCoin() {
+  const id = [...jars].find(([, jar]) => jar.querySelector("details").open)?.[0];
+  const lit = coinOf(id);
+  for (const x of coins.values()) x.node.classList.toggle("dim", Boolean(lit) && x !== lit);
+}
+
+function shareOf(owned) {
   const goal = owned.reduce((sum, x) => sum + Math.max(x.goal, x.amount), 0);
-  const share = goal ? deposited / goal : 0;
-  // 存滿時也在豬背下留一點空，看得到最上面的錢面。
-  const height = (BELLY.bottom - BELLY.top - 16) * share;
-  const thin = Math.min(8, height / (filled.length || 1));
-  const spare = height - thin * filled.length;
-  let y = BELLY.bottom;
-  const order = [];
-  for (const { bank, amount } of filled) {
-    if (!layers.has(bank.id)) layers.set(bank.id, makeLayer(bank));
-    const layer = layers.get(bank.id);
-    const thick = thin + spare * amount / deposited;
-    y -= thick;
-    layer.querySelector("title").textContent = `${bank.account} ${wan(amount)}`;
-    const badge = layer.querySelector(".badge");
-    badge.setAttribute("transform", `translate(${BELLY.x} ${thick / 2 + 2})`);
-    badge.setAttribute("visibility", thick >= 25 ? "visible" : "hidden");
-    order.unshift([layer, y]);
-  }
-  for (const [id, layer] of layers) {
-    if (!filled.some(x => x.bank.id === id)) { layer.remove(); layers.delete(id); }
-  }
-  // 上層先畫、下層後畫，所以每層只要移動上緣。位置沒變的不重新插入，動畫才會接續。
-  order.forEach(([layer], i) => {
-    if ($("layers").children[i] !== layer) $("layers").insertBefore(layer, $("layers").children[i] ?? null);
+  return goal ? owned.reduce((sum, x) => sum + x.amount, 0) / goal : 0;
+}
+
+// 位置只看有哪幾枚、多大；拉金額時不必重算。
+let layout = { key: "", spots: [] };
+function renderPig(owned) {
+  const picked = pickCoins(owned.map(x => ({ id: x.bank.id, amount: x.amount, goal: x.goal, metal: x.metal })), MOST_COINS);
+  const layoutKey = picked.map(x => `${x.members.map(m => m.id)}:${x.r}`).join("|");
+  if (layout.key !== layoutKey) layout = { key: layoutKey, spots: placeCoins(picked.map(x => x.r), BELLY) };
+  const keys = new Set();
+  const names = [];
+  const moves = picked.map(({ members, amount, goal }, i) => {
+    const many = members.length > 1;
+    const key = many ? "others" : members[0].id;
+    keys.add(key);
+    if (!coins.has(key)) {
+      coins.set(key, makeCoin(key));
+      $("coins").append(coins.get(key).node);
+    }
+    const x = coins.get(key);
+    x.members = members.map(item => item.id);
+    x.spot = layout.spots[i];
+    const name = `${many ? `其他 ${members.length} 家` : byId.get(key).account} ${wan(amount)}`;
+    names.push(name);
+    x.node.querySelector("title").textContent = name;
+    if (many) x.node.querySelector("text").textContent = `+${members.length}`;
+    METALS[many ? "mix" : members[0].metal].forEach((color, n) => x.node.style.setProperty(["--face", "--rim", "--pale"][n], color));
+    return [x, coinLevel(amount, goal)];
   });
-  surface = y;
-  $("layers").getBoundingClientRect();
-  order.forEach(([layer, top]) => { layer.style.transform = `translateY(${top}px)`; });
+  for (const [key, x] of coins) if (!keys.has(key)) { x.node.remove(); coins.delete(key); }
+  $("coins").getBoundingClientRect();
+  for (const [{ node, spot }, level] of moves) {
+    node.style.transform = `translate(${spot.x}px, ${spot.y}px) scale(${spot.r / 30})`;
+    node.querySelector(".money").style.transform = `translateY(${level === 1 ? -36 : 32 - 60 * level}px)`;
+  }
+  lightCoin();
   $("pig").classList.toggle("empty", !owned.length);
-  $("pig").setAttribute("aria-label", !filled.length ? "空的小豬撲滿"
-    : `小豬撲滿，存了 ${Math.round(share * 100)}%：${filled.map(x => `${x.bank.account} ${wan(x.amount)}`).join("、")}`);
+  $("pig").setAttribute("aria-label", !owned.length ? "空的小豬撲滿"
+    : `小豬撲滿，存了 ${Math.round(shareOf(owned) * 100)}%：${names.join("、")}`);
 }
 
 function makeJar(bank) {
@@ -297,44 +316,91 @@ function makeJar(bank) {
     if (amount.valueAsNumber > before) saveCoin(bank, coin.getBoundingClientRect());
     before = amount.valueAsNumber || 0;
   });
-  const plan = el("select");
+  const slide = el("input", "slide");
+  Object.assign(slide, { type: "range", min: 0, step: "any" });
+  slide.setAttribute("aria-label", `調整 ${bank.account} 存多少`);
+  let dragged = null;
+  slide.addEventListener("input", () => {
+    dragged ??= jarOf(bank).amount;
+    // 拉桿一格是 1 萬元，額度小的是 1 千元；拉到底就是剛好存滿。
+    const max = Number(slide.max), step = max <= 100000 ? 1000 : 10000;
+    mine[bank.id].amount = slide.valueAsNumber >= max - step / 2 ? max : Math.round(slide.valueAsNumber / step) * step;
+    save();
+    renderJars();
+  });
+  slide.addEventListener("change", () => {
+    if (mine[bank.id].amount > dragged) saveCoin(bank, coin.getBoundingClientRect());
+    dragged = null;
+  });
+  const plan = el("div", "plan");
+  plan.setAttribute("role", "radiogroup");
   plan.setAttribute("aria-label", `${bank.account} 適用的方案`);
-  plan.addEventListener("change", () => {
-    const o = bank.offers.find(item => item.id === plan.value);
-    mine[bank.id] = { view: o?.audience === "new" ? "new" : "existing", offer: o?.id, amount: null, color: mine[bank.id].color };
-    amount.value = "";
+  const rest = el("button", "chip rest", "更多方案");
+  rest.type = "button";
+  rest.addEventListener("click", () => {
+    plan.dataset.all = "1";
+    renderJars();
+    plan.querySelector("[data-rare] input")?.focus();
+  });
+  plan.addEventListener("change", event => {
+    const o = bank.offers.find(item => item.id === event.target.value);
+    mine[bank.id] = { view: o.audience === "new" ? "new" : "existing", offer: o.id, amount: null };
     changed();
   });
   const start = el("input");
   Object.assign(start, { type: "date", max: TODAY });
+  start.setAttribute("aria-label", `${bank.account} 從哪天開始領`);
+  start.addEventListener("click", () => start.showPicker?.());
   start.addEventListener("change", () => {
     mine[bank.id].start = start.value || null;
     save();
     renderJars();
   });
-  const calendar = el("a", "calendar", "到期提醒");
+  const calendar = el("a", "chip calendar", svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+    "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+    svg("path", { d: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" })), "到期提醒我");
   calendar.download = "";
   calendar.setAttribute("aria-label", `把 ${bank.account} 到期日加到行事曆`);
   const coin = token(bank);
   paint(coin, bank);
-  return el("li", "jar", el("details", "",
+  paint(slide, bank);
+  const details = el("details", "",
     el("summary", "", coin, el("span", "who num"), el("span", "days num"), el("span", "earn num")),
     el("div", "edit",
-      el("label", "num", "存了 ", amount, " 萬元"),
-      el("label", "plan", "方案 ", plan),
-      el("label", "start", "開始日 ", start),
-      el("span", "muted num capacity"), calendar)));
+      el("div", "amount num", amount, "萬元", el("span", "capacity num")),
+      slide,
+      el("div", "choices num", plan, rest),
+      el("div", "choices extra num", el("label", "chip start", el("span", "start-text"), start), calendar)));
+  // 同名的 details 一次只會開一個，家數多時清單才不會越拉越長。
+  details.name = "jar";
+  details.addEventListener("toggle", lightCoin);
+  return el("li", "jar", details);
+}
+
+// 只在載入和投幣時排順序，編輯時清單才不會跳來跳去。
+let jarOrder = careFirst(Object.keys(mine).map(id => jarOf(byId.get(id))), WARN_DAYS).map(x => x.bank.id);
+let allJars = false;
+function showAllJars() {
+  allJars = true;
+  renderJars();
 }
 
 function renderJars() {
-  const owned = Object.keys(mine).map(id => jarOf(byId.get(id)));
+  jarOrder = jarOrder.filter(id => mine[id]);
+  const owned = jarOrder.map(id => jarOf(byId.get(id)));
+  for (const { bank, metal } of owned) document.documentElement.style.setProperty(`--c-${bank.id}`, METALS[metal][1]);
+  save();
   $("jars").hidden = !owned.length;
   for (const [id, jar] of jars) if (!mine[id]) { jar.remove(); jars.delete(id); }
   for (const { bank, o, usable, amount, cap, earn, left } of owned) {
     if (!jars.has(bank.id)) {
       jars.set(bank.id, makeJar(bank));
-      $("jar-list").append(jars.get(bank.id));
     }
+    const place = jarOrder.indexOf(bank.id);
+    const row = jars.get(bank.id);
+    if ($("jar-list").children[place] !== row) $("jar-list").insertBefore(row, $("jar-list").children[place] ?? null);
+    // 只多一家時直接列出，不必為它放一個按鈕。
+    row.hidden = !allJars && place >= JAR_TOP && jarOrder.length > JAR_TOP + 1;
     const find = selector => jars.get(bank.id).querySelector(selector);
     find(".who").replaceChildren(bank.account, el("span", "jar-rate", usable ? ` ${headline(o)}` : ""));
     find(".earn").textContent = yuan(earn);
@@ -350,39 +416,75 @@ function renderJars() {
 
     const input = find("input[type=number]");
     if (document.activeElement !== input) input.value = amount / 10000;
-    const plan = find("select");
-    const options = bank.offers.filter(item => item === o || isOpen(item, TODAY));
-    plan.replaceChildren(...options.map(item => new Option(
-      `${AUDIENCE[item.audience]} ${headline(item)}${item.days ? `・${item.days} 天` : ""}`, item.id)));
-    if (!o) plan.prepend(new Option("目前沒有舊戶優惠", ""));
-    plan.value = o?.id ?? "";
-    find(".plan").hidden = plan.length < 2;
+    input.style.width = `${Math.max(1, input.value.length) + .6}ch`;
+    const slide = find(".slide");
+    // 沒有上限的帳戶，拉桿先到 100 萬元；打字輸入更大的金額時再拉長。
+    slide.max = cap && cap <= BIG_CAP ? cap : Math.max(BIG_CAP, amount, Number(slide.max));
+    slide.value = amount;
+    const part = Math.min(1, amount / slide.max);
+    // 把手寬 30px，兩端各留半個，顏色才會剛好停在把手中間。
+    slide.style.setProperty("--part", `calc(15px + (100% - 30px) * ${part})`);
+    slide.setAttribute("aria-valuetext", wan(amount));
+
+    const plan = find(".plan");
+    const open = bank.offers.filter(item => item === o || isOpen(item, TODAY));
+    // 限特定身分或已截止加入的方案，多數人用不到，先收起來。
+    const rare = item => item !== o && !isJoinable(item, TODAY);
+    const options = plan.dataset.all ? open : open.filter(item => !rare(item));
+    // 方案沒有變就不重畫，鍵盤焦點才不會跑掉。
+    const ids = options.map(item => item.id).join();
+    if (plan.dataset.ids !== ids) {
+      plan.dataset.ids = ids;
+      plan.replaceChildren(...options.map(item => {
+        const radio = el("input");
+        Object.assign(radio, { type: "radio", name: `plan-${bank.id}`, value: item.id });
+        const who = item.restricted ? "限身分" : item.audience === "all" ? "" : AUDIENCE[item.audience];
+        const closed = item.join_by && daysUntil(item.join_by, TODAY) < 0;
+        const note = [item.days && `${item.days} 天`, closed && "已截止加入"].filter(Boolean).join("・");
+        const chip = el("label", "chip", radio, [who, `${percent(topRate(item))}%`].filter(Boolean).join(" "), note ? el("small", "", note) : null);
+        if (rare(item)) chip.dataset.rare = "";
+        return chip;
+      }));
+    }
+    for (const radio of plan.querySelectorAll("input")) radio.checked = radio.value === o?.id;
+    find(".rest").hidden = options.length === open.length;
+    plan.parentElement.hidden = open.length < (o ? 2 : 1);
     find(".start").hidden = !o?.days;
     const start = find("input[type=date]");
-    if (document.activeElement !== start) start.value = mine[bank.id].start ?? "";
-    find(".capacity").textContent = !cap ? "" : over < 0 ? `還能存 ${wan(-over)}` : `上限 ${wan(cap)}`;
+    const started = mine[bank.id].start;
+    if (document.activeElement !== start) start.value = started ?? "";
+    find(".start-text").textContent = started ? `${slash(started).slice(5)} 開始領` : "哪天開始領？";
+    find(".amount").hidden = slide.hidden = !o;
+    find(".capacity").textContent = !cap ? "沒有上限" : over < 0 ? `還能存 ${wan(-over)}` : over > 0 ? `多了 ${wan(over)}` : "存滿了";
+    find(".capacity").className = `capacity num ${over > 0 ? "warn" : "muted"}`;
     // 有天數限制的優惠，到期日依開始日而不同，用活動截止日提醒會誤導。
     const calendar = find(".calendar");
     calendar.hidden = !usable || !o.calendar || Boolean(o.days);
     if (o?.calendar) calendar.href = o.calendar;
+    find(".extra").hidden = calendar.hidden && !o?.days;
   }
   showTotal(Math.round(owned.reduce((sum, x) => sum + x.earn, 0)));
   $("deposited").textContent = owned.length ? `共存 ${wan(owned.reduce((sum, x) => sum + x.amount, 0))}` : "";
   const other = rank(banks.filter(b => !mine[b.id]), () => "new", TODAY).long[0];
   $("next").hidden = !other?.offer;
   if (other?.offer) $("next").textContent = `還有錢？下一家 ${other.bank.account} ${headline(other.offer)}`;
-  renderPig(owned);
+  const hidden = [...jars.values()].filter(row => row.hidden).length;
+  $("more-jars").hidden = !hidden;
+  $("more-jars").textContent = `還有 ${hidden} 家`;
+  if (owned.length) $("deposited").append(el("span", "", `${Math.round(shareOf(owned) * 100)}% 滿`));
+  renderPig(Object.keys(mine).map(id => owned[jarOrder.indexOf(id)]));
 }
 
 /* 存錢 */
 let shownTotal = 0, goalTotal = 0, counting = 0;
 
-// 存錢時等硬幣落到錢面，金額才往上跳。
+// 存錢時等硬幣落進肚子，金額才往上跳。
 function showTotal(target) {
   const write = value => {
     shownTotal = value;
-    $("total").textContent = format.format(value);
-    $("mini-total").textContent = `每月 ${format.format(value)} 元`;
+    $("total").textContent = number.format(value);
+    $("total").parentElement.classList.toggle("long", value >= 1e6);
+    $("mini-total").textContent = `每月 ${number.format(value)} 元`;
   };
   goalTotal = target;
   cancelAnimationFrame(counting);
@@ -398,7 +500,7 @@ function showTotal(target) {
 }
 
 let resting = 0;
-// 硬幣拋進豬背，落到錢面。要在更新畫面之前呼叫，錢面才會等硬幣落下再升高。
+// 硬幣拋進豬背，落進肚子。要在更新畫面之前呼叫，肚子裡的硬幣才會等它落下再動。
 function saveCoin(bank, from) {
   if (calm.matches) return;
   const pig = $("pig");
@@ -408,10 +510,13 @@ function saveCoin(bank, from) {
   const x = picture.left + picture.width * SLOT.x / 320;
   const y = picture.top + picture.height * SLOT.y / 236;
   const size = away ? .6 : 1;
-  const at = (left, top, extra = "") => `translate(${left - 17}px, ${top - 17}px) ${extra}`;
+  // 小豬在畫面上時，硬幣跟著頁面捲動，才會落在豬背上；右下角的小小豬則固定不動。
+  const [dx, dy] = away ? [0, 0] : [scrollX, scrollY];
+  const at = (left, top, extra = "") => `translate(${left + dx - 17}px, ${top + dy - 17}px) ${extra}`;
 
   const coin = token(bank);
   coin.classList.add("coin-fly");
+  if (!away) coin.style.position = "absolute";
   paint(coin, bank);
   document.body.append(coin);
   const toss = coin.animate([
@@ -421,21 +526,23 @@ function saveCoin(bank, from) {
   ], { duration: TOSS, fill: "both" });
   toss.onfinish = toss.oncancel = () => coin.remove();
 
-  const top = Math.min(surface, BELLY.bottom - 6);
-  const falling = svg("g", {}, svg("use", { href: "#gold", x: BELLY.x - 13, y: -13, width: 26, height: 26 }));
+  // 新的一家由它自己的硬幣落下（見 renderPig）；已經在裡面的，掉一枚小金幣進它的硬幣裡。
+  const target = coinOf(bank.id);
+  const spot = target?.spot ?? { x: BELLY.x, y: BELLY.y + 30 };
+  const falling = svg("g", {}, svg("use", { href: "#gold", x: -9, y: -9, width: 18, height: 18 }));
   falling.style.opacity = 0;
-  $("falling").append(falling);
+  if (target) $("falling").append(falling);
   const land = TOSS + FALL;
   const total = land + 350;
   const fall = falling.animate([
-    { transform: `translateY(${BELLY.top - 16}px)`, opacity: 1, easing: "cubic-bezier(.5, 0, .9, .6)" },
-    { transform: `translateY(${top}px)`, opacity: 1, offset: FALL / (total - TOSS), easing: "ease-out" },
-    { transform: `translateY(${top + 20}px)`, opacity: 0 },
+    { transform: `translate(${SLOT.x}px, ${SLOT.y}px)`, opacity: 1, easing: "cubic-bezier(.5, 0, .9, .6)" },
+    { transform: `translate(${spot.x}px, ${spot.y}px)`, opacity: 1, offset: FALL / (total - TOSS), easing: "ease-out" },
+    { transform: `translate(${spot.x}px, ${spot.y + 6}px)`, opacity: 0 },
   ], { delay: TOSS, duration: total - TOSS });
   fall.onfinish = fall.oncancel = () => falling.remove();
-  // 碰到錢面時濺起三滴。
+  // 落下時彈出三點金光。
   for (const [dx, height] of [[-26, 20], [4, 30], [28, 18]]) {
-    const splash = svg("circle", { cx: BELLY.x, cy: top, r: 3.5, fill: "#ffd95a" });
+    const splash = svg("circle", { cx: spot.x, cy: spot.y, r: 3.5, fill: "#ffd95a" });
     splash.style.opacity = 0;
     $("falling").append(splash);
     const jump = splash.animate([
@@ -463,7 +570,10 @@ function toggle(bank, box) {
   const from = box.getBoundingClientRect();
   const zone = box.closest("section").id;
   const added = box.checked;
-  if (added) mine[bank.id] = { view: "existing", amount: null, color: freeColor() };
+  if (added) {
+    mine[bank.id] = { view: "existing", amount: null };
+    jarOrder.unshift(bank.id);
+  }
   else delete mine[bank.id];
   if (added) saveCoin(bank, from);
   changed();
@@ -492,6 +602,7 @@ function changed() {
 }
 
 if (banks.length) {
+  $("more-jars").addEventListener("click", showAllJars);
   for (const zone of ["long", "short"]) {
     $(zone).querySelector(".show-all").addEventListener("click", () => { expanded[zone] = true; renderRanking(); });
   }

@@ -53,7 +53,7 @@ Your agent runs these for you, but you can also run them yourself:
 
 ## License
 
-The code is under the [MIT License](LICENSE). The bank icons in `src/app/site/icons/` are not covered; they belong to the banks.
+The code is under the [MIT License](LICENSE). The bank icons in `src/app/site/icons/` are not covered; they belong to the banks. The page uses the [Huninn](https://github.com/justfont/Huninn) font by justfont, under the [SIL Open Font License](src/app/site/fonts/OFL.txt).
 
 ## Disclaimer
 

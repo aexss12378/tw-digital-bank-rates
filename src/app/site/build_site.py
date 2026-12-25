@@ -3,11 +3,12 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from shutil import copy2
+from shutil import copy2, copytree
 from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader
 
+from app.config import CoinRates
 from app.models import (
     ChangesPayload,
     DashboardPayload,
@@ -20,6 +21,7 @@ from app.models import (
 SITE_DIR = Path(__file__).parent
 # 各銀行官網的圖示，檔名就是 bank_id；沒有圖示的銀行改顯示帳戶名稱的第一個字。
 ICONS_DIR = SITE_DIR / "icons"
+FONTS_DIR = SITE_DIR / "fonts"
 
 
 def _calendar_name(offer_id: str) -> str:
@@ -141,7 +143,12 @@ def _page_data(
     return list(banks.values())
 
 
-def build_site(data_dir: Path, docs_dir: Path, bank_names: dict[str, str] | None = None) -> Path:
+def build_site(
+    data_dir: Path,
+    docs_dir: Path,
+    bank_names: dict[str, str] | None = None,
+    coin_rates: CoinRates | None = None,
+) -> Path:
     latest_path = data_dir / "latest.json"
     changes_path = data_dir / "changes.json"
     if not latest_path.exists():
@@ -153,6 +160,8 @@ def build_site(data_dir: Path, docs_dir: Path, bank_names: dict[str, str] | None
     docs_icons_dir = docs_dir / "icons"
     docs_data_dir.mkdir(parents=True, exist_ok=True)
     docs_icons_dir.mkdir(exist_ok=True)
+
+    copytree(FONTS_DIR, docs_dir / "fonts", dirs_exist_ok=True)
 
     icons: dict[str, str] = {}
     for path in ICONS_DIR.iterdir():
@@ -183,6 +192,7 @@ def build_site(data_dir: Path, docs_dir: Path, bank_names: dict[str, str] | None
         env.get_template("page.html.j2").render(
             page_data=page_data,
             missing_names=[names.get(bank_id, bank_id) for bank_id in missing],
+            coin_rates={k: f"{v:g}" for k, v in (coin_rates or CoinRates())},
             updated_at=updated_at.strftime("%Y/%m/%d"),
         ),
         encoding="utf-8",

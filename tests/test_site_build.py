@@ -1,4 +1,5 @@
 import json
+import math
 import shutil
 import subprocess
 from datetime import UTC, datetime
@@ -60,6 +61,10 @@ def test_build_site_writes_index_and_json(tmp_path: Path) -> None:
     assert "<script>x" not in html
     assert '"icon": "richart.png"' in html
     assert (docs_dir / "icons" / "richart.png").exists()
+    # 字體跟著網頁走，沒有網路也能顯示。
+    assert (docs_dir / "fonts" / "Huninn-Regular.ttf").exists()
+    assert "fonts.googleapis.com" not in html
+    assert '<body data-gold="2" data-silver="1">' in html
 
 
 def _offer(bank_id: str, audience: str, rate: float | None, **extra: object) -> NormalizedOffer:
@@ -190,6 +195,81 @@ def test_countdown_starts_from_the_day_the_customer_started() -> None:
     ])(flat(15, 38888, { days: 8, end: "2026-12-24" }))""")
     # 活動已停止收件，但 12/20 開始領的人可以領到 12/27。
     assert result == [2, True, False, None, False]
+
+
+def test_coin_color_follows_what_the_money_really_earns() -> None:
+    metals = _run_logic("""((lines, tiered) => [
+      ...[2, 1.99, 1, 0.99, 0].map(rate => coinMetal(rate, lines)),
+      coinMetal(realRate(tiered, 10000), lines), coinMetal(realRate(tiered, 1000000), lines),
+      coinMetal(realRate(flat(2, 100000), 100000), lines),
+      coinMetal(realRate(flat(2, 100000), 300000), lines),
+      coinMetal(realRate(flat(2, 100000), 0), lines),
+    ])({ gold: 2, silver: 1 }, offer({
+      tiers: [{ rate: 10, up_to: 10000 }, { rate: 1.6, up_to: null }],
+    }))""")
+    assert metals[:5] == ["gold", "silver", "silver", "copper", "copper"]
+    # 最高 10% 只給 1 萬元，存 100 萬平均不到 2%；存超過上限也會拉低平均。
+    assert metals[5:] == ["gold", "silver", "gold", "copper", "gold"]
+
+
+def test_only_a_full_coin_looks_full() -> None:
+    sizes, levels = _run_logic("""[
+      [50000, 100000, 100001, 300000, 500000, 1000000].map(coinRadius),
+      [[0, 100], [1, 100000], [50, 100], [99, 100], [100, 100], [150, 100], [0, 0]].map(
+        ([amount, goal]) => coinLevel(amount, goal)),
+    ]""")
+    assert sizes == [17, 17, 22, 22, 27, 33]
+    assert levels == [0, 0.14, 0.5, 0.88, 1, 1, 0]
+
+
+def test_thirty_accounts_become_eight_coins_without_losing_money() -> None:
+    few, many = _run_logic("""[8, 30].map(n => pickCoins(Array.from({ length: n },
+      (_, i) => ({ id: "b" + i, amount: i * 10000, goal: 300000 })), 8).map(
+        c => [c.members.map(m => m.id), c.amount, c.goal]))""")
+    # 還沒存錢的那家也有一枚空的硬幣。
+    assert [coin[0] for coin in few] == [[f"b{i}"] for i in range(8)]
+    *kept, others = many
+    assert [coin[0] for coin in kept] == [[f"b{i}"] for i in range(29, 22, -1)]
+    assert len(others[0]) == 23
+    assert sum(coin[1] for coin in many) == sum(range(30)) * 10000
+    assert sum(coin[2] for coin in many) == 30 * 300000
+
+
+@pytest.mark.parametrize(
+    "radii", [[], [17], [33, 33], [33, 27, 22, 17], [17] * 8, [33] * 8, [33, 17] * 4]
+)
+def test_coins_stay_inside_the_belly_and_never_overlap(radii: list[int]) -> None:
+    belly = {"x": 130, "y": 126, "rx": 84, "ry": 68}
+    coins = _run_logic(f"placeCoins({radii}, {json.dumps(belly)})")
+    assert len(coins) == len(radii)
+    for i, a in enumerate(coins):
+        # 縮小時全部同比例，大小才能互相比較；手機上仍要看得到圖示。
+        assert a["r"] / radii[i] == pytest.approx(coins[0]["r"] / radii[0])
+        assert a["r"] >= 11
+        for angle in range(0, 360, 10):
+            x = (a["x"] + a["r"] * math.cos(math.radians(angle)) - belly["x"]) / belly["rx"]
+            y = (a["y"] + a["r"] * math.sin(math.radians(angle)) - belly["y"]) / belly["ry"]
+            assert x * x + y * y <= 1.02
+        for b in coins[:i]:
+            assert math.hypot(a["x"] - b["x"], a["y"] - b["y"]) >= a["r"] + b["r"]
+
+
+def test_accounts_that_need_attention_come_first() -> None:
+    order = _run_logic("""careFirst([
+      { id: "small", usable: true, cap: null, amount: 1, left: null, earn: 10 },
+      { id: "big", usable: true, cap: 300000, amount: 300000, left: 200, earn: 900 },
+      { id: "over", usable: true, cap: 100, amount: 101, left: 200, earn: 5 },
+      { id: "soon", usable: true, cap: null, amount: 1, left: 30, earn: 7 },
+      { id: "ended", usable: false, cap: null, amount: 1, left: -1, earn: 0 },
+    ], 30).map(x => x.id)""")
+    assert order == ["soon", "over", "ended", "big", "small"]
+
+
+def test_amounts_are_written_the_way_people_say_them() -> None:
+    amounts = _run_logic("[0, 1000, 9999, 38888, 1000000, 100000000, 3000000000].map(wan)")
+    assert amounts == [
+        "0 元", "1,000 元", "9,999 元", "38,888 元", "100 萬元", "1 億元", "30 億元",
+    ]  # fmt: skip
 
 
 def test_calendar_event_is_on_the_end_date_and_lines_are_short() -> None:
