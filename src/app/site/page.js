@@ -205,8 +205,8 @@ function offerDetail(o, folded, nextRound) {
   else if (o.tiers.length > 1) add("利率", tierRows(o));
   else add("上限", capOf(o) ? wan(capOf(o)) : "官網沒寫上限");
   add("資格", o.restricted ? el("span", "warn", "限特定身分　") : null, mainRule(o));
-  add(nextRound ? "這一期" : "期限", when);
-  if (nextRound) add("下一期", `${short(nextRound.start)} ${joinBy(nextRound) ? `到 ${short(joinBy(nextRound))} 加入` : "開始"}，利率一樣`);
+  add(nextRound ? "本期" : "期限", when);
+  if (nextRound) add("下期", `${short(nextRound.start)} ${joinBy(nextRound) ? `到 ${short(joinBy(nextRound))} 加入` : "開始"}，利率一樣`);
   add("可領", o.period || (o.days ? `${o.days} 天` : null));
   add("要做", ...lines(mainTasks(o)));
 
