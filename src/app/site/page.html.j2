@@ -196,7 +196,9 @@
     .month .foot button { min-height: 44px; padding: 0 10px; color: var(--money); }
     .calendar { color: var(--money); }
     .rest { color: var(--muted); font: inherit; }
-    .metals { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .86rem; }
+    /* 硬幣顏色的說明，貼在小豬腳下；還沒投幣時先占著位置，小豬才不會跳動。 */
+    .metals { display: flex; justify-content: center; gap: 0 14px; margin-top: 6px; font-size: .86rem; white-space: nowrap; }
+    .empty + .metals { visibility: hidden; }
     .metals span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
     .metals .gold::before { background: #f9bd1c; border-color: #cf8a00; }
     .metals .silver::before { background: #b3bec9; border-color: #7f8b98; }
@@ -286,7 +288,8 @@
       .sum { margin-top: 0; }
       .total { font-size: 2.3rem; }
       .total.long { font-size: 1.6rem; }
-      .pig { margin-top: 24px; }
+      .piggy { margin-top: 24px; }
+      .metals { gap: 0 8px; font-size: .78rem; }
       main { gap: 28px; padding-top: 20px; }
       .jars { margin-top: -46px; padding: 0 14px 12px; }
       .cover { margin-inline: -15px; padding: 7px 36px 7px 15px; }
@@ -305,6 +308,12 @@
       .more { padding: 12px 12px 14px; }
     }
     @media (max-width: 350px) {
+      .metals { gap: 0 4px; font-size: .7rem; }
+      .jar summary { gap: 7px; }
+      .who { font-size: .92rem; }
+      .days { font-size: .8rem; }
+      .earn { min-width: 2.7em; font-size: .92rem; }
+      .metals span::before { width: 9px; height: 9px; margin-right: 3px; }
       .earners button { flex-direction: column; gap: 1px; padding: 6px 7px; font-size: .86rem; }
       .main { column-gap: 6px; grid-template-columns: 14px 30px minmax(0, 1fr) 38px; }
       .mark { width: 30px; height: 30px; }
@@ -348,6 +357,7 @@
       </div>
       <div class="earners num" id="earners" role="group" aria-label="每月利息是誰給的" hidden></div>
     </div>
+    <div class="piggy">
     <svg class="pig empty" id="pig" viewBox="0 0 320 236" role="img" aria-label="空的小豬撲滿">
       <defs>
         <clipPath id="belly"><ellipse cx="130" cy="126" rx="88" ry="72"/></clipPath>
@@ -384,6 +394,8 @@
       </g>
       <g class="hint"><use href="#gold" x="111" y="-6" width="38" height="38"/></g>
     </svg>
+    <p class="metals num" aria-label="硬幣顏色代表利率"><span class="gold">{{ coin_rates.gold }}%以上</span><span class="silver">{{ coin_rates.silver }}%以上</span><span class="copper">更低</span></p>
+    </div>
   </div>
 </header>
 
@@ -393,7 +405,6 @@
     <div class="cover"><h2>我的存摺</h2><p>每月利息（元）</p></div>
     <ul id="jar-list"></ul>
     <button class="show-all" id="more-jars" type="button" hidden></button>
-    <p class="metals num muted">利率 <span class="gold">{{ coin_rates.gold }}% 以上</span><span class="silver">{{ coin_rates.silver }}% 以上</span><span class="copper">更低</span></p>
     <p class="note num" id="next"></p>
   </section>
   <section id="long" aria-labelledby="long-title">
