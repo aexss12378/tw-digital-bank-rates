@@ -57,12 +57,18 @@ Every rate comes from the bank's own website, never from news, blogs or comparis
 | Taipei Fubon | Fubon digital account | [fubon.com](https://www.fubon.com/banking/event/deposit/FubonDSAPromotion/index.html) |
 | Union Bank of Taiwan | New New Bank | [newnewbank.com.tw](https://newnewbank.com.tw/deposits2026.htm) |
 | KGI Bank | Karry | [kgibank.com.tw](https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html) |
+| Yuanta | Yuanta digital account | [yuantabank.com.tw](https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html) |
+| Shanghai Commercial & Savings | Cloud Bank | [apply.scsb.com.tw](https://apply.scsb.com.tw/content/cloudbank/index.html) |
+| Taiwan Business Bank | Hokii | [tbb.com.tw](https://www.tbb.com.tw/zh-tw/digital/hokii/digital-account/intro) |
+| Taiwan Cooperative Bank | TCB digital account | [tcb-bank.com.tw](https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/twd-services/digital-demand-deposit/promotion-01) |
+| Chang Hwa | e財寶 | [bankchb.com](https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359) |
+| Bank of Panhsin | 祿寶i存 | [bop.com.tw](https://www.bop.com.tw/Announcement/AnnouncementDetail?aid=1466&scy=Infor&spe=Personal) |
 
 The full list of addresses is in [`config/banks.yaml`](config/banks.yaml).
 
 ### Checked but not included
 
-The list of banks to check comes from the regulator's [digital account statistics](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure): 36 banks offered digital accounts at the end of June 2026. Eleven are included, the four below were checked and left out, and the rest have not been checked yet.
+The list of banks to check comes from the regulator's [digital account statistics](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure): 36 banks offered digital accounts at the end of June 2026. Seventeen are included; the 19 below were checked and left out.
 
 | Bank | Why it is not included (checked 2026/12/25) |
 |---|---|
@@ -70,6 +76,17 @@ The list of banks to check comes from the regulator's [digital account statistic
 | Cathay United | The site does not accept automated reading. It has one offer tied to a brokerage account, ending 2026/12/31 |
 | Hua Nan | The SnY offer site does not accept automated reading, so the 2027 terms could not be read |
 | CTBC | The offers page could not be read, so it is not known whether there is an offer |
+| HSBC | It has a [new-customer offer](<https://www.hsbc.com.tw/accounts/time-deposit/offers/extra/>), but only for balances of NT$750,000 or more; the tool cannot show minimum balances yet |
+| Land Bank | It has an [offer](<https://www.landbank.com.tw/Bulletin/Detail/4827b4f2-618c-436c-968d-ac9200a45092?code=H300>), but the page only says "time deposit rate plus 0.215%", not the resulting rate |
+| Mega | It has an [offer](<https://www.megabank.com.tw/about/announcement/info/public/public-detail?sno=544d3fb1043c44b894e4eefb329fcfbe>), but the 1.2% on the page dates from early 2026 and moves with the posted rate |
+| Bank of Taiwan | It has an offer, but the page only appears after running the site's scripts, which this tool does not do |
+| Standard Chartered | The [last offer](<https://service.standardchartered.com.tw/tw/ssl/campaign/casa/index.html>) ended 2026/12/20 and no new one was found |
+| Bank of Kaohsiung | [Its site](<https://ssl.bok.com.tw/hoyaa/hoyaa.html>) only shows a 2025 offer that has ended |
+| DBS | [Its site](<https://www.dbs.com.tw/personal-zh/deposits/your-accounts/millennial-account>) says the account earns the standard posted rate |
+| Taipei Star | The [rate table](<https://www.taipeistarbank.com.tw/DepositExchange/DepositRates>) only has a posted rate for digital accounts, with no separate offer |
+| Shin Kong, Hwatai, COTA | No savings offer was found on their digital account pages |
+| Taichung, Sunny | The site does not accept automated reading or could not be reached |
+| King's Town, EnTie | The page only appears after running the site's scripts, so it is not known whether there is an offer |
 
 The program says openly that it is automated and does not pose as a browser. If a site refuses it, the site is not read.
 

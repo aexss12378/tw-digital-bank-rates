@@ -112,3 +112,53 @@ banks:
     sources:
       - url: "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html"
         must_contain: "臺幣活儲"
+
+  - bank_id: yuanta
+    display_name: 元大銀行
+    account_name: 元大數位帳戶
+    enabled: true
+    sources:
+      - url: "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html"
+        must_contain: "活儲優利"
+
+  - bank_id: scsb
+    display_name: 上海商銀
+    account_name: Cloud Bank
+    enabled: true
+    sources:
+      - url: "https://apply.scsb.com.tw/content/cloudbank/index.html"
+        must_contain: "台幣活存優惠利率"
+
+  - bank_id: tbb
+    display_name: 臺灣企銀
+    account_name: Hokii
+    enabled: true
+    sources:
+      - url: "https://www.tbb.com.tw/zh-tw/digital/hokii/digital-account/intro"
+        must_contain: "臺幣高利活存"
+
+  - bank_id: tcb
+    display_name: 合作金庫
+    account_name: 合庫數位帳戶
+    enabled: true
+    sources:
+      - url: "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/twd-services/digital-demand-deposit/promotion-01"
+        must_contain: "優惠活儲專案"
+
+  - bank_id: chb
+    display_name: 彰化銀行
+    account_name: e財寶
+    enabled: true
+    sources:
+      - url: "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359"
+        must_contain: "e財寶數位存款優惠活動"
+    notes: "每年的公告編號會換"
+
+  - bank_id: bop
+    display_name: 板信銀行
+    account_name: 祿寶i存
+    enabled: true
+    sources:
+      - url: "https://www.bop.com.tw/Announcement/AnnouncementDetail?aid=1466&scy=Infor&spe=Personal"
+        must_contain: "活存利率"
+    notes: "每期的公告編號會換"
