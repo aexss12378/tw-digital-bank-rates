@@ -132,7 +132,7 @@
       border: solid var(--muted); border-width: 0 2px 2px 0; transition: transform .2s;
     }
     .jar [open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
-    .out { margin-left: auto; border-color: transparent; background: none; color: var(--muted); }
+    .out { margin-left: auto; color: var(--muted); }
     .jar summary:focus-visible { outline-offset: -3px; border-radius: 10px; }
     .who { overflow: hidden; min-width: 0; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
     [open] > summary > .who { white-space: normal; }
@@ -164,19 +164,27 @@
     .slide:focus-visible { outline: none; }
     .slide:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--money); outline-offset: 2px; }
     .slide:focus-visible::-moz-range-thumb { outline: 3px solid var(--money); outline-offset: 2px; }
-    .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .92rem; }
-    .plan { display: contents; }
-    .chip {
-      position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 15px;
-      border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); text-decoration: none; cursor: pointer;
-    }
-    .chip:hover { border-color: #cdbb7c; }
-    .chip input { position: absolute; inset: 0; margin: 0; border: 0; opacity: 0; cursor: pointer; }
-    .chip:has(input[type=radio]:checked) { border-color: transparent; background: #fbedb8; font-weight: 700; }
+    /* 選方案：等寬排滿，左右和拉桿對齊；選到的填色。 */
+    .plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+    .chip, .start { min-height: 48px; border: 1px solid #e6d9a8; border-radius: 12px; background: var(--surface); font-size: .95rem; }
+    .chip { position: relative; display: grid; place-content: center; justify-items: center; padding: 6px 8px; line-height: 1.35; text-align: center; cursor: pointer; }
+    .chip:hover, .start:hover { border-color: #cdbb7c; }
+    .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; cursor: pointer; }
+    .chip:has(input:checked) { border-color: #e9b000; background: #fbedb8; font-weight: 700; }
     .chip:has(input:focus-visible) { outline: 3px solid var(--money); outline-offset: 2px; }
     .chip small { font-size: .86em; font-weight: 400; color: var(--muted); }
-    .chip svg { width: 17px; height: 17px; }
-    .chip[aria-expanded=true] { border-color: transparent; background: #fbedb8; }
+    .start { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 16px 0 14px; text-align: left; }
+    .start::after {
+      content: ""; width: 7px; height: 7px; margin-top: -4px; transform: rotate(45deg);
+      border: solid var(--muted); border-width: 0 2px 2px 0;
+    }
+    .start[aria-expanded=true] { border-color: #e9b000; }
+    .start[aria-expanded=true]::after { margin-top: 4px; transform: rotate(225deg); }
+    /* 動作：只有文字，和上面的選項分開。 */
+    .act { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; font-size: .95rem; text-decoration: none; }
+    .act:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .act svg { width: 18px; height: 18px; }
+    .acts { display: flex; justify-content: space-between; margin-bottom: -12px; border-top: 1px solid var(--line); }
     /* 選日期的小日曆：選到的那天是一枚金幣。 */
     .month { width: 100%; max-width: 336px; padding: 10px 12px 8px; border-radius: 20px; background: #fff9e3; }
     .month button { border: 0; background: none; }
@@ -195,7 +203,7 @@
     }
     .month .foot button { min-height: 44px; padding: 0 10px; color: var(--money); }
     .calendar { color: var(--money); }
-    .rest { color: var(--muted); font: inherit; }
+    .rest { color: var(--muted); }
     /* 硬幣顏色的說明，貼在小豬腳下；還沒投幣時先占著位置，小豬才不會跳動。 */
     .metals { display: flex; justify-content: center; gap: 0 14px; margin-top: 6px; font-size: .86rem; white-space: nowrap; }
     .empty + .metals { visibility: hidden; }

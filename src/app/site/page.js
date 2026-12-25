@@ -316,7 +316,7 @@ function renderPig(owned) {
 
 // 選「哪天開始領」的小日曆，在按鈕下面展開；選好就收起來。
 function startPicker(bank) {
-  const button = el("button", "chip start");
+  const button = el("button", "start num");
   const panel = el("div", "month num");
   button.type = "button";
   button.setAttribute("aria-expanded", "false");
@@ -433,7 +433,7 @@ function makeJar(bank) {
   const plan = el("div", "plan");
   plan.setAttribute("role", "radiogroup");
   plan.setAttribute("aria-label", `${bank.account} 適用的方案`);
-  const rest = el("button", "chip rest", "更多方案");
+  const rest = el("button", "act rest", "更多方案");
   rest.type = "button";
   rest.addEventListener("click", () => {
     plan.dataset.all = "1";
@@ -446,12 +446,12 @@ function makeJar(bank) {
     changed();
   });
   const { button: start, panel: days } = startPicker(bank);
-  const calendar = el("a", "chip calendar", svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+  const calendar = el("a", "act calendar", svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
     "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
     svg("path", { d: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" })), "到期提醒我");
   calendar.download = "";
   calendar.setAttribute("aria-label", `把 ${bank.account} 到期日加到行事曆`);
-  const out = el("button", "chip out", "拿出來");
+  const out = el("button", "act out", "拿出來");
   out.type = "button";
   out.setAttribute("aria-label", `把 ${bank.account} 從撲滿拿出來`);
   out.addEventListener("click", () => takeOut(bank));
@@ -464,8 +464,8 @@ function makeJar(bank) {
       el("div", "amount num", amount, "萬元", el("span", "capacity num")),
       slide,
       el("div", "choices num", plan, rest),
-      el("div", "choices extra num", start, calendar, out),
-      days));
+      start, days,
+      el("div", "acts", calendar, out)));
   // 同名的 details 一次只會開一個，家數多時清單才不會越拉越長。
   details.name = "jar";
   details.addEventListener("toggle", lightCoin);
