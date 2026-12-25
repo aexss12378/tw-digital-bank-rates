@@ -213,12 +213,3 @@ banks:
         type: browser
         must_contain: "臺幣高利活儲"
     notes: "活動編號每期會換，從 https://www.lollybank.com.tw/news.html 找"
-
-  - bank_id: cathay
-    display_name: 國泰世華
-    account_name: 國泰數位帳戶
-    enabled: true
-    sources:
-      - url: "https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission"
-        type: browser
-        must_contain: "優利活存"

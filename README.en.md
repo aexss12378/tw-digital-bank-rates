@@ -68,17 +68,17 @@ Every rate comes from the bank's own website, never from news, blogs or comparis
 | Mega | MegaLite | [megabank.com.tw](https://www.megabank.com.tw/about/announcement/info/public/public-detail?sno=544d3fb1043c44b894e4eefb329fcfbe) |
 | Hua Nan | SnY | [hncb.com.tw](https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new) |
 | Taichung | Lolly Bank | [lollybank.com.tw](https://www.lollybank.com.tw/newsDetail.html?id=820e48b0-f204-41c3-966c-2f6d18695c03) |
-| Cathay United | Cathay digital account | [cathaybk.com.tw](https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission) |
 
 The full list of addresses is in [`config/banks.yaml`](config/banks.yaml).
 
 ### Checked but not included
 
-The list of banks to check comes from the regulator's [digital account statistics](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure): 36 banks offered digital accounts at the end of June 2026. Twenty-three are included; the 13 below were checked and left out.
+The list of banks to check comes from the regulator's [digital account statistics](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure): 36 banks offered digital accounts at the end of June 2026. Twenty-two are included; the 14 below were checked and left out. Only offers the bank states are for its digital account are included, not ones that also cover ordinary branch accounts.
 
 | Bank | Why it is not included (checked 2026/12/25) |
 |---|---|
 | E.SUN | Its site [says](https://www.esunbank.com/zh-tw/about/faq/content?q=online_account%2F030) digital accounts earn the standard posted rate, with no separate offer |
+| Cathay United | Its [savings offer](<https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission>) is for accounts linked to a brokerage, including ordinary branch accounts, not for the digital account |
 | CTBC | No savings offer was found on its [digital account page](<https://www.ctbcbank.com/twrbo/zh_tw/dep_index/dep_product/dep_degital_index.html>) |
 | HSBC | It has a [new-customer offer](<https://www.hsbc.com.tw/accounts/time-deposit/offers/extra/>), but only for balances of NT$750,000 or more; the tool cannot show minimum balances yet |
 | Standard Chartered | The [last offer](<https://service.standardchartered.com.tw/tw/ssl/campaign/casa/index.html>) ended 2026/12/20 and no new one was found |
@@ -90,7 +90,7 @@ The list of banks to check comes from the regulator's [digital account statistic
 | EnTie | [Up to 1.05%](<https://www.entiebank.com.tw/EntieWebMigrateFiles/1080424/1080424.htm>), but only from NT$200,000; the tool cannot show minimum balances yet |
 | King's Town | No savings offer was found on its [goyee page](<https://goyee.ktb.com.tw/CUST/#/product/product1>) |
 
-The program says openly that it is automated and does not pose as a browser. Three sites it cannot read (Bank of Taiwan, Taichung and Cathay United) are opened by your agent in a real browser; without one, those banks are skipped.
+The program says openly that it is automated and does not pose as a browser. Two sites it cannot read (Bank of Taiwan and Taichung) are opened by your agent in a real browser; without one, those banks are skipped.
 
 When a bank only states a margin over its posted rate, the current posted rate comes from the central bank's [open data](https://data.gov.tw/dataset/9464).
 

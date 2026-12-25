@@ -66,17 +66,17 @@ agent 要能在你的電腦上讀寫檔案、執行指令，只能聊天的網�
 | 兆豐銀行 | MegaLite | [megabank.com.tw](https://www.megabank.com.tw/about/announcement/info/public/public-detail?sno=544d3fb1043c44b894e4eefb329fcfbe) |
 | 華南銀行 | SnY | [hncb.com.tw](https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new) |
 | 台中銀行 | Lolly Bank | [lollybank.com.tw](https://www.lollybank.com.tw/newsDetail.html?id=820e48b0-f204-41c3-966c-2f6d18695c03) |
-| 國泰世華 | 國泰數位帳戶 | [cathaybk.com.tw](https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission) |
 
 完整網址在 [`config/banks.yaml`](config/banks.yaml)。
 
 ### 查過但沒有收錄的
 
-要查哪些銀行，依金管會的[數位存款帳戶統計](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure)：2026 年 6 月底有 36 家銀行開辦，收了 23 家，以下是查過但沒收的 13 家。
+要查哪些銀行，依金管會的[數位存款帳戶統計](https://www.banking.gov.tw/ch/home.jsp?id=591&parentpath=0%2C590&mcustomize=multimessage_view.jsp&dataserno=201911270001&dtable=Disclosure)：2026 年 6 月底有 36 家銀行開辦，收了 22 家，以下是查過但沒收的 14 家。只收官網寫明給數位帳戶的優惠；一般實體帳戶也適用的不收。
 
 | 銀行 | 沒收的原因（2026/12/25 查） |
 |---|---|
 | 玉山銀行 | 官網[寫明](https://www.esunbank.com/zh-tw/about/faq/content?q=online_account%2F030)數位帳戶用一般牌告利率，沒有另外的優惠 |
+| 國泰世華 | [活存優惠](<https://www.cathaybk.com.tw/cathaybk/personal/campaigns/ebanking/secmission>)是給綁證券交割的帳戶，實體帳戶也適用，不是數位帳戶的優惠 |
 | 中國信託 | [數位帳戶頁](<https://www.ctbcbank.com/twrbo/zh_tw/dep_index/dep_product/dep_degital_index.html>)沒看到臺幣活存優惠 |
 | 滙豐銀行 | [有新戶優惠](<https://www.hsbc.com.tw/accounts/time-deposit/offers/extra/>)，但至少要存 75 萬元才有，這個工具還不能表示最低存款 |
 | 渣打銀行 | [上一期活動](<https://service.standardchartered.com.tw/tw/ssl/campaign/casa/index.html>)到 2026/12/20 結束，還沒看到下一期 |
@@ -88,7 +88,7 @@ agent 要能在你的電腦上讀寫檔案、執行指令，只能聊天的網�
 | 安泰銀行 | [最高 1.05%](<https://www.entiebank.com.tw/EntieWebMigrateFiles/1080424/1080424.htm>)，要存滿 20 萬元以上，這個工具還不能表示最低存款 |
 | 京城銀行 | [goyee 帳戶頁](<https://goyee.ktb.com.tw/CUST/#/product/product1>)沒看到臺幣活存優惠 |
 
-程式會標明自己是自動讀取，不會假裝成一般瀏覽器。程式讀不到的官網（臺灣銀行、台中銀行、國泰世華），由你的 agent 用真正的瀏覽器打開；沒有瀏覽器可用時會略過這幾家。
+程式會標明自己是自動讀取，不會假裝成一般瀏覽器。程式讀不到的官網（臺灣銀行、台中銀行），由你的 agent 用真正的瀏覽器打開；沒有瀏覽器可用時會略過這兩家。
 
 官網只寫「牌告利率加碼多少」時，目前的牌告利率取自[中央銀行的公開資料](https://data.gov.tw/dataset/9464)。
 

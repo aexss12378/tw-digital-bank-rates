@@ -41,6 +41,8 @@ uv run rates open      # 打開網頁
 
 ### 新增銀行
 
+只收官網寫明給**數位帳戶**（線上開立）的優惠；一般實體帳戶也適用的不收。
+
 1. 在 `config/banks.yaml` 加一筆：`bank_id`、`display_name`、`account_name`、`enabled`、`sources`。
 2. 每個 `sources` 填銀行**官方**網址：
    - `must_contain`：正常網頁一定會有的字，用來發現網址換了內容或抓到攔截頁。
