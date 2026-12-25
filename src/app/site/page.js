@@ -711,7 +711,7 @@ function drawAgenda() {
   const next = (date, items, what) => [`${wait(date)}，`, el("span", "whole", stackOf(items), namesOf(items)), ` ${what}`];
   $("agenda-title").replaceChildren(...(agendaPage ? [`${shortDate(days[0], TODAY)} 到 ${shortDate(days.at(-1), TODAY)}`]
     : due ? next(due.date, due.due, "到期")
-    : join ? next(join.date, join.join, "截止加入") : ["優惠日曆"]));
+    : join ? next(join.date, join.join, "截止") : ["優惠日曆"]));
   $("agenda-back").disabled = agendaTurn(-1) === undefined;
   $("agenda-next").disabled = agendaTurn(1) === undefined;
   $("agenda-days").replaceChildren(...days.map((date, i) => {
