@@ -334,15 +334,37 @@ function openJar(members) {
   if (members.length > 1 || !jars.get(members[0]).checkVisibility()) showAllJars();
   const jar = jars.get(members[0]);
   // 合成的那枚有好幾家，只帶到清單，不替使用者選一家。
-  if (members.length === 1) jar.querySelector("details").open = true;
-  jar.querySelector("summary").focus({ preventScroll: true });
+  editJar(members.length === 1 ? members[0] : null);
+  jar.querySelector(".pick:enabled, .calendar:not([hidden]), .start:not([hidden]), .amount input").focus({ preventScroll: true });
   jar.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
 }
 
-// 打開某一家的細節時，那一枚維持原色，其他變淡。
+// 正在改哪一家：那一行才出現「−」「＋」，小豬裡的那一枚維持原色，其他變淡。
+let editing = null;
+function editJar(id) {
+  if (editing !== id) {
+    const old = jars.get(editing);
+    if (old) {
+      old.classList.remove("editing");
+      showPanel(old, null);
+    }
+    editing = id;
+    jars.get(id)?.classList.add("editing");
+  }
+  lightCoin();
+}
+document.addEventListener("pointerdown", event => {
+  if (editing && !event.target.closest(".jar.editing, #pig, #earners")) editJar(null);
+});
+// 一行下面同時只展開一種：選方案，或選哪天開始領。
+function showPanel(jar, name) {
+  for (const [button, panel] of [[".pick", ".plan"], [".start", ".month"]]) {
+    jar.querySelector(panel).hidden = panel !== name;
+    jar.querySelector(button).setAttribute("aria-expanded", String(panel === name));
+  }
+}
 function lightCoin() {
-  const id = [...jars].find(([, jar]) => jar.querySelector("details").open)?.[0];
-  const lit = coinOf(id);
+  const lit = coinOf(jars.has(editing) ? editing : null);
   for (const x of coins.values()) x.node.classList.toggle("dim", Boolean(lit) && x !== lit);
 }
 
@@ -400,10 +422,7 @@ function startPicker(bank) {
   panel.setAttribute("aria-label", `${bank.account} 從哪天開始領`);
   let shown = "";
 
-  const toggle = open => {
-    panel.hidden = !open;
-    button.setAttribute("aria-expanded", String(open));
-  };
+  const toggle = open => showPanel(jars.get(bank.id), open ? ".month" : null);
   const choose = date => {
     mine[bank.id].start = date;
     save();
@@ -482,69 +501,95 @@ function makeJar(bank) {
     save();
     renderJars();
   });
-  // 改完金額，存得比原本多時也投一枚硬幣。
-  let before = 0;
-  amount.addEventListener("focus", () => { before = amount.valueAsNumber || 0; });
-  amount.addEventListener("change", () => {
-    if (amount.valueAsNumber > before) saveCoin(bank, coin.getBoundingClientRect());
-    before = amount.valueAsNumber || 0;
+  // 改完才算數：存得比原本多就投一枚硬幣，改成 0 就是拿出來。
+  let before = null;
+  const begin = () => { before ??= jarOf(bank).amount; };
+  const finish = () => {
+    const start = before;
+    before = null;
+    if (start === null || !mine[bank.id]) return;
+    const now = jarOf(bank).amount;
+    if (!now && start) {
+      // 復原時要回到原本的金額。
+      mine[bank.id].amount = start;
+      takeOut(bank);
+    } else if (now > start) saveCoin(bank, icon.getBoundingClientRect());
+  };
+  amount.addEventListener("focus", () => {
+    begin();
+    editJar(bank.id);
   });
-  const slide = el("input", "slide");
-  Object.assign(slide, { type: "range", min: 0, step: "any" });
-  slide.setAttribute("aria-label", `調整 ${bank.account} 存多少`);
-  let dragged = null;
-  slide.addEventListener("input", () => {
-    dragged ??= jarOf(bank).amount;
-    // 拉桿一格是 1 萬元，額度小的是 1 千元；拉到底就是剛好存滿。
-    const max = Number(slide.max), step = max <= 100000 ? 1000 : 10000;
-    mine[bank.id].amount = slide.valueAsNumber >= max - step / 2 ? max : Math.round(slide.valueAsNumber / step) * step;
-    save();
-    renderJars();
-  });
-  slide.addEventListener("change", () => {
-    if (mine[bank.id].amount > dragged) saveCoin(bank, coin.getBoundingClientRect());
-    dragged = null;
-  });
-  const plan = el("div", "plan");
+  amount.addEventListener("click", () => editJar(bank.id));
+  amount.addEventListener("change", finish);
+  amount.addEventListener("blur", () => { before = null; });
+  amount.addEventListener("keydown", event => { if (event.key === "Enter") amount.blur(); });
+
+  // 「−」「＋」一次 1 萬元，按住會連續加減。
+  const stepper = (by, text, label) => {
+    const button = el("button", "step", text);
+    button.type = "button";
+    button.setAttribute("aria-label", `${bank.account} ${label}`);
+    const step = () => {
+      mine[bank.id].amount = stepAmount(jarOf(bank).amount, by);
+      amount.value = mine[bank.id].amount / 1e4;
+      renderJars();
+      if (!mine[bank.id].amount) stop();
+    };
+    let timer = 0;
+    const stop = () => {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = 0;
+      finish();
+    };
+    const again = wait => { timer = setTimeout(() => { again(90); step(); }, wait); };
+    button.addEventListener("pointerdown", event => {
+      if (event.button) return;
+      // 不搶走輸入框的焦點，手機鍵盤才不會一開一關。
+      event.preventDefault();
+      before = null;
+      begin();
+      again(450);
+      step();
+    });
+    for (const type of ["pointerup", "pointerleave", "pointercancel"]) button.addEventListener(type, stop);
+    // 用鍵盤按的時候沒有 pointerdown。
+    button.addEventListener("click", event => {
+      if (event.detail) return;
+      before = null;
+      begin();
+      step();
+      finish();
+    });
+    return button;
+  };
+
+  const plan = el("div", "plan num");
+  plan.hidden = true;
   plan.setAttribute("role", "radiogroup");
   plan.setAttribute("aria-label", `${bank.account} 適用的方案`);
-  const rest = el("button", "act rest", "更多方案");
-  rest.type = "button";
-  rest.addEventListener("click", () => {
-    plan.dataset.all = "1";
-    renderJars();
-    plan.querySelector("[data-rare] input")?.focus();
-  });
   plan.addEventListener("change", event => {
     const o = bank.offers.find(item => item.id === event.target.value);
     mine[bank.id] = { view: o.audience === "new" ? "new" : "existing", offer: o.id, amount: null };
     changed();
   });
+  const pick = el("button", "pick");
+  pick.type = "button";
+  pick.setAttribute("aria-expanded", "false");
+  pick.addEventListener("click", () => {
+    editJar(bank.id);
+    showPanel(jars.get(bank.id), plan.hidden ? ".plan" : null);
+  });
   const { button: start, panel: days } = startPicker(bank);
-  const calendar = el("a", "act calendar", svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
-    "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
-    svg("path", { d: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" })), "到期提醒我");
+  start.addEventListener("click", () => editJar(bank.id));
+  const calendar = el("a", "calendar");
   calendar.download = "";
-  calendar.setAttribute("aria-label", `把 ${bank.account} 到期日加到行事曆`);
-  const out = el("button", "act out", "拿出來");
-  out.type = "button";
-  out.setAttribute("aria-label", `把 ${bank.account} 從撲滿拿出來`);
-  out.addEventListener("click", () => takeOut(bank));
-  const coin = token(bank);
-  paint(coin, bank);
-  paint(slide, bank);
-  const details = el("details", "",
-    el("summary", "", coin, el("span", "who num"), el("span", "days num"), el("span", "earn num")),
-    el("div", "edit",
-      el("div", "amount num", amount, "萬元", el("span", "capacity num")),
-      slide,
-      el("div", "choices num", plan, rest),
-      start, days,
-      el("div", "acts", calendar, out)));
-  // 同名的 details 一次只會開一個，家數多時清單才不會越拉越長。
-  details.name = "jar";
-  details.addEventListener("toggle", lightCoin);
-  return el("li", "jar", details);
+  calendar.title = "到期提醒：加到行事曆";
+  const icon = token(bank);
+  return el("li", "jar", icon,
+    el("div", "who", el("h3", "", bank.account), el("p", "meta num", pick, calendar, start, el("span", "days"))),
+    el("div", "amount num", stepper(-1, "−", "少存 1 萬元"), el("label", "", amount, el("small", "", "萬")), stepper(1, "＋", "多存 1 萬元")),
+    el("p", "earn num"), plan, days);
 }
 
 // 只在載入和投幣時排順序，編輯時清單才不會跳來跳去。
@@ -572,74 +617,60 @@ function renderJars() {
     // 只多一家時直接列出，不必為它放一個按鈕。
     row.hidden = !allJars && place >= JAR_TOP && jarOrder.length > JAR_TOP + 1;
     const find = selector => jars.get(bank.id).querySelector(selector);
-    find(".who").replaceChildren(bank.account, el("span", "jar-rate", usable ? ` ${headline(o)}` : ""));
     find(".earn").textContent = `${Math.round(earn) > 0 ? "+" : ""}${number.format(Math.round(earn))}`;
 
     const over = cap ? amount - cap : 0;
-    const advice = o && stopAt(o)?.amount;
     const next = nextStart(forView(bank, viewOf(bank)));
-    find(".days").textContent = !o ? (next ? startText(next) : "沒有舊戶優惠")
+    const status = !o ? (next ? startText(next) : "沒有舊戶優惠")
       : !usable ? "已到期，該換了"
       : o.need > amount ? `要存到 ${wan(o.need)}`
       : over > 0 ? `多存了 ${wan(over)}`
       : left === null ? (o.days ? `可領 ${o.days} 天` : "") : left === 0 ? "今天到期" : `剩 ${left} 天`;
     const warn = (!usable && !(!o && next)) || over > 0 || o?.need > amount || (left !== null && left <= WARN_DAYS);
-    find(".days").className = `days num ${warn ? "warn" : "muted"}`;
+    // 剩幾天可以點：有到期日的加到行事曆，看開始日的選哪天開始領。其他狀況只是文字。
+    const fine = usable && !(over > 0 || o.need > amount);
+    const shown = o?.days && (fine || !usable) ? ".start" : fine && o.calendar ? ".calendar" : ".days";
+    for (const name of [".start", ".calendar", ".days"]) {
+      const node = find(name);
+      node.hidden = name !== shown || !status;
+      node.textContent = status;
+      node.classList.toggle("warn", Boolean(warn));
+    }
+    if (o?.calendar) find(".calendar").href = o.calendar;
+    find(".calendar").setAttribute("aria-label", `${status}，把 ${bank.account} 到期日加到行事曆`);
+    find(".start").setAttribute("aria-label", `${status}，選 ${bank.account} 哪天開始領`);
+    if (!o?.days) find(".month").hidden = true;
 
     const input = find("input[type=number]");
     if (document.activeElement !== input) input.value = amount / 10000;
-    input.style.width = `${Math.max(1, input.value.length) + .6}ch`;
-    const slide = find(".slide");
-    // 沒有上限的帳戶，拉桿先到 100 萬元；打字輸入更大的金額時再拉長。
-    slide.max = cap && cap <= BIG_CAP ? cap : Math.max(BIG_CAP, amount, Number(slide.max));
-    slide.value = amount;
-    const part = Math.min(1, amount / slide.max);
-    // 把手寬 30px，兩端各留半個，顏色才會剛好停在把手中間。
-    slide.style.setProperty("--part", `calc(15px + (100% - 30px) * ${part})`);
-    slide.setAttribute("aria-valuetext", wan(amount));
-
+    input.style.width = `${Math.max(1, input.value.length) + .2}ch`;
     const plan = find(".plan");
     const open = bank.offers.filter(item => item === o || isOpen(item, TODAY));
-    // 限特定身分或已截止加入的方案，多數人用不到，先收起來。
-    const rare = item => item !== o && !isJoinable(item, TODAY);
-    const options = plan.dataset.all ? open : open.filter(item => !rare(item));
     // 方案沒有變就不重畫，鍵盤焦點才不會跑掉。
-    const ids = options.map(item => item.id).join();
+    const ids = open.map(item => item.id).join();
     if (plan.dataset.ids !== ids) {
       plan.dataset.ids = ids;
-      plan.replaceChildren(...options.map(item => {
+      plan.replaceChildren(...open.map(item => {
         const radio = el("input");
         Object.assign(radio, { type: "radio", name: `plan-${bank.id}`, value: item.id });
         const who = item.restricted ? "限身分" : item.audience === "all" ? "" : AUDIENCE[item.audience];
         const closed = item.join_by && daysUntil(item.join_by, TODAY) < 0;
         const note = [item.days && `${item.days} 天`, closed && "已截止加入"].filter(Boolean).join("・");
-        const chip = el("label", "chip", radio, [who, `${percent(topRate(item))}%`].filter(Boolean).join(" "), note ? el("small", "", note) : null);
-        if (rare(item)) chip.dataset.rare = "";
-        return chip;
+        return el("label", "chip", radio, [who, `${percent(topRate(item))}%`].filter(Boolean).join(" "), note ? el("small", "", note) : null);
       }));
     }
     for (const radio of plan.querySelectorAll("input")) radio.checked = radio.value === o?.id;
-    find(".rest").hidden = options.length === open.length;
-    plan.parentElement.hidden = open.length < (o ? 2 : 1);
-    find(".start").hidden = !o?.days;
-    const started = mine[bank.id].start;
-    if (!o?.days) find(".month").hidden = true;
-    find(".start").textContent = started ? `${slash(started).slice(5)} 開始領` : "哪天開始領？";
-    find(".amount").hidden = slide.hidden = !o;
-    find(".capacity").textContent = over > 0 ? `超過上限 ${wan(over)}`
-      : !advice ? (cap ? `還能存 ${wan(-over)}` : "沒有上限")
-      : amount === advice ? "建議金額" : `建議 ${wan(advice)}`;
-    find(".capacity").className = `capacity num ${over > 0 ? "warn" : "muted"}`;
-    // 有天數限制的優惠，到期日依開始日而不同，用活動截止日提醒會誤導。
-    const calendar = find(".calendar");
-    calendar.hidden = !usable || !o.calendar || Boolean(o.days);
-    if (o?.calendar) calendar.href = o.calendar;
+    // 只有一個方案時沒得選，利率就只是文字。
+    const pick = find(".pick");
+    pick.textContent = o ? `${percent(topRate(o))}%` : "選方案";
+    pick.disabled = open.length < (o ? 2 : 1);
+    pick.hidden = !o && !open.length;
+    pick.setAttribute("aria-label", pick.disabled ? pick.textContent : `${pick.textContent}，換 ${bank.account} 的方案`);
+    if (pick.disabled) plan.hidden = true;
+    find(".amount").hidden = !o;
   }
   showTotal(Math.round(owned.reduce((sum, x) => sum + x.earn, 0)));
   $("deposited").textContent = owned.length ? `共存 ${wan(owned.reduce((sum, x) => sum + x.amount, 0))}` : "";
-  const other = rank(banks.filter(b => !mine[b.id]), () => "new", TODAY).long[0];
-  $("next").hidden = !other?.offer;
-  if (other?.offer) $("next").textContent = `還有錢？下一家 ${other.bank.account} ${headline(other.offer)}`;
   const hidden = [...jars.values()].filter(row => row.hidden).length;
   $("more-jars").hidden = !hidden;
   $("more-jars").textContent = `還有 ${hidden} 家`;
@@ -945,7 +976,7 @@ function takeOut(bank) {
   });
   changed();
   $("said").textContent = `已從撲滿拿出 ${bank.account}`;
-  jars.get(jarOrder[Math.min(place, jarOrder.length - 1)])?.querySelector("summary").focus({ preventScroll: true });
+  jars.get(jarOrder[Math.min(place, jarOrder.length - 1)])?.querySelector(".pick:enabled, .calendar:not([hidden]), .start:not([hidden]), .amount input").focus({ preventScroll: true });
 }
 
 let undo = null, undoTimer = 0;

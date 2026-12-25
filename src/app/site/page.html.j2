@@ -116,75 +116,52 @@
 
     main { display: grid; gap: 36px; padding-top: 28px; }
     main > * { min-width: 0; }
-    .jars { margin-top: -60px; padding: 0 22px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
-    /* 存摺：上緣是封面的顏色，下面是一行一筆的內頁。 */
-    .cover {
-      display: flex; align-items: center; justify-content: space-between; margin: -1px -23px 0; padding: 8px 45px 8px 23px;
-      border-radius: 18px 18px 0 0; background: var(--skin);
-    }
-    .cover h2 { font-size: 1.08rem; }
-    .cover p { font-size: .9rem; }
-    .jar + .jar { border-top: 1px solid var(--line); }
-    .jar summary { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 0; list-style: none; cursor: pointer; }
-    .jar summary::-webkit-details-marker { display: none; }
-    .jar summary::after {
-      content: ""; flex: none; width: 7px; height: 7px; margin: -4px 3px 0 0; transform: rotate(45deg);
-      border: solid var(--muted); border-width: 0 2px 2px 0; transition: transform .2s;
-    }
-    .jar [open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
-    .out { margin-left: auto; color: var(--muted); }
-    .jar summary:focus-visible { outline-offset: -3px; border-radius: 10px; }
-    .who { overflow: hidden; min-width: 0; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-    [open] > summary > .who { white-space: normal; }
-    .days { margin-left: auto; font-size: .9rem; text-align: right; white-space: nowrap; }
-    .earn { min-width: 3.9em; font-weight: 700; color: var(--money); text-align: right; white-space: nowrap; }
-    .edit { display: grid; gap: 14px; padding: 4px 0 20px 46px; }
-    .amount { display: flex; align-items: baseline; gap: 6px; }
+    .jars { margin-top: -60px; padding: 16px 22px 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+    /* 存摺：一家一行，直接在行裡改。點得動的字下面有淡淡的虛線。 */
+    .cover { display: flex; align-items: baseline; justify-content: space-between; }
+    .cover h2 { font-size: 1.15rem; }
+    .cover p { font-size: .84rem; color: var(--muted); }
+    .jar { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto minmax(3.6em, auto); align-items: center; gap: 0 12px; padding: 10px 0; }
+    .jar .token { width: 34px; border: 0; background: none; box-shadow: none; }
+    .jar .token img { width: 32px; height: 32px; }
+    .jar h3 { overflow: hidden; font-size: 1.02rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: .88rem; }
+    .meta > * { position: relative; padding: 0; border: 0; background: none; color: var(--muted); font-size: inherit; line-height: 1.6; white-space: nowrap; }
+    .meta > .warn { color: var(--warn); }
+    .meta button:enabled, .meta a { text-decoration: underline dotted #cdbb7c; text-underline-offset: 4px; }
+    .meta button:enabled:hover, .meta a:hover { text-decoration-color: currentColor; }
+    /* 字小，手指按得到的範圍要大一點。 */
+    .meta button:enabled::before, .meta a::before { content: ""; position: absolute; inset: -8px -6px -12px; }
+    .amount { display: flex; align-items: center; gap: 8px; }
+    .amount label { display: flex; align-items: baseline; gap: 2px; padding: 7px 0; cursor: text; }
+    .amount small { color: var(--muted); font-size: .84rem; }
     .amount input {
-      min-width: 1.2em; max-width: 7em; padding: 0; border: 0; border-bottom: 2px dotted #cdbb7c; border-radius: 0; background: none; color: var(--ink);
-      font: inherit; font-size: 1.7rem; font-weight: 700; line-height: 1.25; appearance: textfield;
+      min-width: 1ch; max-width: 6em; padding: 0; border: 0; background: none; color: var(--ink);
+      font: inherit; font-size: 1.4rem; line-height: 1.25; text-align: right; appearance: textfield;
     }
     .amount input::-webkit-inner-spin-button { appearance: none; }
-    .amount input:hover, .amount input:focus { border-bottom: 2px solid var(--money); outline: none; }
-    .capacity { margin-left: auto; font-size: .92rem; }
-    /* 拉桿的把手是一枚金幣，拉過的部分是這家硬幣的顏色。 */
-    .slide { --track: linear-gradient(90deg, var(--color) var(--part), #f1e7c4 var(--part)); width: 100%; height: 44px; margin: -8px 0; appearance: none; background: none; cursor: grab; }
-    .slide:active { cursor: grabbing; }
-    .slide::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: var(--track); }
-    .slide::-moz-range-track { height: 10px; border-radius: 5px; background: var(--track); }
-    .slide::-webkit-slider-thumb {
-      width: 30px; height: 30px; margin-top: -10px; border: 3px solid #8a5f00; border-radius: 50%; appearance: none;
-      background: radial-gradient(circle, #ffe58a 42%, #ffd95a 45%); box-shadow: 0 2px 5px rgb(90 66 0 / .35); transition: transform .15s;
+    .amount input:focus { outline: none; }
+    .amount label:has(input:focus-visible) { box-shadow: 0 2px var(--money); }
+    .step {
+      display: none; place-items: center; position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+      background: #ffefb8; font-size: 1.1rem; line-height: 1; touch-action: manipulation; user-select: none; -webkit-user-select: none;
     }
-    .slide::-moz-range-thumb {
-      box-sizing: border-box; width: 30px; height: 30px; border: 3px solid #8a5f00; border-radius: 50%;
-      background: radial-gradient(circle, #ffe58a 42%, #ffd95a 45%); box-shadow: 0 2px 5px rgb(90 66 0 / .35);
-    }
-    .slide:active::-webkit-slider-thumb { transform: scale(1.12); }
-    .slide:focus-visible { outline: none; }
-    .slide:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--money); outline-offset: 2px; }
-    .slide:focus-visible::-moz-range-thumb { outline: 3px solid var(--money); outline-offset: 2px; }
-    /* 選方案：等寬排滿，左右和拉桿對齊；選到的填色。 */
-    .plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
-    .chip, .start { min-height: 48px; border: 1px solid #e6d9a8; border-radius: 12px; background: var(--surface); font-size: .95rem; }
-    .chip { position: relative; display: grid; place-content: center; justify-items: center; padding: 6px 8px; line-height: 1.35; text-align: center; cursor: pointer; }
-    .chip:hover, .start:hover { border-color: #cdbb7c; }
-    .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; cursor: pointer; }
-    .chip:has(input:checked) { border-color: #e9b000; background: #fbedb8; font-weight: 700; }
+    .step::before { content: ""; position: absolute; inset: -7px -4px; }
+    .step:hover { background: #ffe48f; }
+    .editing .step { display: grid; animation: seen-in .15s ease-out; }
+    .earn { color: var(--money); font-size: 1.05rem; text-align: right; white-space: nowrap; }
+    .plan, .jar .month { grid-column: 2 / -1; margin: 10px 0 4px; }
+    .plan { display: flex; flex-wrap: wrap; gap: 8px; }
+    .plan[hidden] { display: none; }
+    .chip { position: relative; padding: 8px 14px; border-radius: 14px; background: #fff9e3; font-size: .94rem; line-height: 1.4; text-align: center; cursor: pointer; }
+    .chip:hover { background: #fff1c4; }
+    .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .chip:has(input:checked) { background: #fbe7a1; }
     .chip:has(input:focus-visible) { outline: 3px solid var(--money); outline-offset: 2px; }
-    .chip small { font-size: .86em; font-weight: 400; color: var(--muted); }
-    .start { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 16px 0 14px; text-align: left; }
-    .start::after {
-      content: ""; width: 7px; height: 7px; margin-top: -4px; transform: rotate(45deg);
-      border: solid var(--muted); border-width: 0 2px 2px 0;
-    }
-    .start[aria-expanded=true] { border-color: #e9b000; }
-    .start[aria-expanded=true]::after { margin-top: 4px; transform: rotate(225deg); }
-    /* 動作：只有文字，和上面的選項分開。 */
+    .chip small { display: block; font-size: .86em; color: var(--muted); }
+    /* 動作：只有文字。 */
     .act { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; font-size: .95rem; text-decoration: none; }
     .act:hover { text-decoration: underline; text-underline-offset: 4px; }
-    .act svg { width: 18px; height: 18px; }
-    .acts { display: flex; justify-content: space-between; margin-bottom: -12px; border-top: 1px solid var(--line); }
     /* 選日期的小日曆：選到的那天是一枚金幣。 */
     .month { width: 100%; max-width: 336px; padding: 10px 12px 8px; border-radius: 20px; background: #fff9e3; }
     .month button { border: 0; background: none; }
@@ -202,8 +179,6 @@
       border: 3px solid #8a5f00; background: radial-gradient(circle, #ffe58a 58%, #ffd95a 61%); color: var(--ink); font-weight: 700;
     }
     .month .foot button { min-height: 44px; padding: 0 10px; color: var(--money); }
-    .calendar { color: var(--money); }
-    .rest { color: var(--muted); }
     /* 硬幣顏色的說明，貼在小豬腳下；還沒投幣時先占著位置，小豬才不會跳動。 */
     .metals { display: flex; justify-content: center; gap: 0 14px; margin-top: 6px; font-size: .86rem; white-space: nowrap; }
     .empty + .metals { visibility: hidden; }
@@ -211,7 +186,6 @@
     .metals .gold::before { background: #f9bd1c; border-color: #cf8a00; }
     .metals .silver::before { background: #b3bec9; border-color: #7f8b98; }
     .metals .copper::before { background: #d58b60; border-color: #a2572d; }
-    .note { padding-top: 10px; border-top: 1px solid var(--line); font-size: .92rem; }
 
     /* 優惠日曆：自己的錢到期放圖示，別家的優惠放綠點，點了從那格長出泡泡。 */
     .agenda {
@@ -394,12 +368,16 @@
       .piggy { margin-top: 24px; }
       .metals { gap: 0 8px; font-size: .78rem; }
       main { gap: 28px; padding-top: 20px; }
-      .jars { margin-top: -46px; padding: 0 14px 12px; }
-      .cover { margin-inline: -15px; padding: 7px 36px 7px 15px; }
+      .jars { margin-top: -46px; padding: 14px 14px 8px; }
+      .jar { column-gap: 10px; }
+      .plan, .jar .month { grid-column: 1 / -1; }
+      /* 手機窄，「−」「＋」放在數字下面，銀行名稱才不會被擠掉。 */
+      .editing .amount { display: grid; grid-template-columns: 36px 36px; justify-content: end; gap: 0 10px; }
+      .editing .amount[hidden] { display: none; }
+      .amount label { justify-content: flex-end; order: -1; grid-column: 1 / -1; }
+      .step { width: 36px; height: 36px; }
       .earners { order: 1; grid-column: 1 / -1; width: 100%; max-width: none; }
-      .edit { padding-left: 0; }
       .agenda { --cell: 46px; padding-inline: 10px; }
-      .jar-rate { display: none; }
       .main { gap: 0 9px; padding: 8px 6px 8px 8px; grid-template-columns: 20px 36px minmax(0, 1fr) 44px; }
       .place { font-size: 1.1rem; }
       .mark { width: 36px; height: 36px; }
@@ -416,10 +394,12 @@
     }
     @media (max-width: 350px) {
       .metals { gap: 0 4px; font-size: .7rem; }
-      .jar summary { gap: 7px; }
-      .who { font-size: .92rem; }
-      .days { font-size: .8rem; }
-      .earn { min-width: 2.7em; font-size: .92rem; }
+      .jar { grid-template-columns: 28px minmax(0, 1fr) auto minmax(2.6em, auto); column-gap: 7px; }
+      .jar .token, .jar .token img { width: 28px; }
+      .jar h3 { font-size: .94rem; }
+      .meta { gap: 0 8px; font-size: .8rem; }
+      .amount input { font-size: 1.2rem; }
+      .earn { font-size: .94rem; }
       .metals span::before { width: 9px; height: 9px; margin-right: 3px; }
       .earners button { flex-direction: column; gap: 1px; padding: 6px 7px; font-size: .86rem; }
       .main { column-gap: 6px; grid-template-columns: 14px 30px minmax(0, 1fr) 38px; }
@@ -439,11 +419,9 @@
       main > .jars, main > .agenda, main > footer, #long:has(+ #short[hidden]) { grid-column: 1 / -1; }
       .zone-head p { flex-basis: 100%; }
       #jar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 48px; position: relative; }
+      /* 只有一家時不拉滿整頁，左右才不會離太遠。 */
+      .jars:has(#jar-list > :only-child) { width: calc(50% - 14px); }
       #jar-list:has(> :only-child) { grid-template-columns: 1fr; }
-      /* 兩頁中間的摺線。 */
-      #jar-list:not(:has(> :only-child))::before { content: ""; position: absolute; inset: 0 auto 0 50%; border-inline-end: 1px dashed #dccb8f; }
-      #jar-list .jar { margin-top: -1px; border-top: 1px solid var(--line); }
-      #jar-list .jar:nth-child(-n + 2) { border-top-color: transparent; }
     }
     /* 日曆放在小豬右邊，見 page.js 的 placeAgenda。 */
     @media (min-width: 1100px) {
@@ -517,10 +495,9 @@
 <main class="wrap">
   {% if page_data %}
   <section class="jars" id="jars" aria-label="撲滿裡的帳戶" hidden>
-    <div class="cover"><h2>我的存摺</h2><p>每月利息（元）</p></div>
+    <div class="cover"><h2>我的存摺</h2><p>每月利息</p></div>
     <ul id="jar-list"></ul>
     <button class="show-all" id="more-jars" type="button" hidden></button>
-    <p class="note num" id="next"></p>
   </section>
   <section class="agenda num" id="agenda" aria-label="優惠日曆" hidden>
     <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>

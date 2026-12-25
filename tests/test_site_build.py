@@ -296,6 +296,10 @@ def test_accounts_that_need_attention_come_first() -> None:
 
 
 def test_amounts_are_written_the_way_people_say_them() -> None:
+    # 38,888 元按「＋」到 4 萬、按「−」到 3 萬；減到 0 為止。
+    assert _run_logic(
+        "[[38888, 1], [38888, -1], [50000, 1], [10000, -1], [0, -1]].map(x => stepAmount(...x))"
+    ) == [40000, 30000, 60000, 0, 0]
     assert _run_logic("[5000, 38888, 50000, 2000000].map(roughWan)") == [
         "5,000 元",
         "3.9 萬",

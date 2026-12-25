@@ -1,7 +1,6 @@
 // 利息、天數與分區的計算。不碰畫面，所以可以單獨測試。
 const LONG_DAYS = 90;
 const EXAMPLE = 300000;
-const BIG_CAP = 1000000;
 const YEAR = 365;
 // 利率到這裡以上才值得繼續存；網頁會換成設定檔裡金幣的標準。
 let goodRate = 2;
@@ -276,5 +275,8 @@ const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
 // 有零頭的金額（例如 38,888 元）照原樣寫，換成萬會失真。
 const wan = amount => amount < 1e4 || amount % 100 ? `${number.format(amount)} 元`
   : amount >= 1e8 ? `${number.format(amount / 1e8)} 億元` : `${number.format(amount / 1e4)} 萬元`;
+// 「−」「＋」一次 1 萬元；有零頭時先靠到整萬，最少到 0。
+const stepAmount = (amount, by) => Math.max(0, (by > 0 ? Math.floor(amount / 1e4) + 1 : Math.ceil(amount / 1e4) - 1) * 1e4);
+
 // 收合的卡片用的約略金額：38,888 元寫成 3.9 萬。
 const roughWan = amount => amount < 1e4 ? wan(amount) : `${number.format(Math.round(amount / 1e3) / 10)} 萬`;
