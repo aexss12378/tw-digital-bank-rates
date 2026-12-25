@@ -586,7 +586,13 @@ function makeJar(bank) {
   calendar.download = "";
   calendar.title = "到期提醒：加到行事曆";
   const icon = token(bank);
-  return el("li", "jar", icon,
+  const out = el("button", "out", svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 3.4,
+    "stroke-linecap": "round", "aria-hidden": "true" }, svg("path", { d: "M6 6l12 12M18 6L6 18" })));
+  out.type = "button";
+  out.title = "拿出來";
+  out.setAttribute("aria-label", `把 ${bank.account} 從撲滿拿出來`);
+  out.addEventListener("click", () => takeOut(bank));
+  return el("li", "jar", el("div", "logo", icon, out),
     el("div", "who", el("h3", "", bank.account), el("p", "meta num", pick, calendar, start, el("span", "days"))),
     el("div", "amount num", stepper(-1, "−", "少存 1 萬元"), el("label", "", amount, el("small", "", "萬")), stepper(1, "＋", "多存 1 萬元")),
     el("p", "earn num"), plan, days);
