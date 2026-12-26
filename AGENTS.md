@@ -55,7 +55,7 @@ uv run rates open      # 打開網頁
 - Claude 的通行碼放在 GitHub secret `CLAUDE_CODE_OAUTH_TOKEN`，用 `claude setup-token` 產生，一年要換一次。不要寫進檔案或對話。
 - 讀網頁的工作沒有寫入專案的權限，Claude 也不能執行指令或上網。不要放寬。
 - 核對沒過，或某一家超過 30 天抓不到時，其他銀行照樣更新，但這次執行會標成失敗，GitHub 會寄信。
-- 上海商銀不接受 GitHub 的電腦連線。要更新它，就在自己的電腦照上面的步驟更新利率，`finish` 沒有警告後執行 `scripts/save_data.sh`。
+- 上海商銀不接受 GitHub 的電腦連線；臺灣企銀有時會跳出機器人檢查，不要讓程式去通過它。要更新這兩家，就在自己的電腦照上面的步驟更新利率，`finish` 沒有警告後執行 `scripts/save_data.sh`。
 
 ### 新增銀行
 
