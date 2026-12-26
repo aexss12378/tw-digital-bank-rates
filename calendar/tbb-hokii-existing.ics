@@ -3,7 +3,7 @@ VERSION:2.0
 PRODID:-//tw-digital-account-rates//ZH
 BEGIN:VEVENT
 UID:tbb-hokii-existing.ics@tw-digital-account-rates
-DTSTAMP:20261226T172232Z
+DTSTAMP:20261226T173745Z
 DTSTART;VALUE=DATE:20280120
 DTEND;VALUE=DATE:20280121
 SUMMARY:臺灣企銀 Hokii 1.9% 活存優惠到期

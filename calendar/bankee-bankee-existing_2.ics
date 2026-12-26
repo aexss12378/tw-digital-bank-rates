@@ -3,7 +3,7 @@ VERSION:2.0
 PRODID:-//tw-digital-account-rates//ZH
 BEGIN:VEVENT
 UID:bankee-bankee-existing_2.ics@tw-digital-account-rates
-DTSTAMP:20261226T172232Z
+DTSTAMP:20261226T173745Z
 DTSTART;VALUE=DATE:20271231
 DTEND;VALUE=DATE:20280101
 SUMMARY:遠東商銀 Bankee 3.435% 活存優惠到期

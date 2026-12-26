@@ -3,7 +3,7 @@ VERSION:2.0
 PRODID:-//tw-digital-account-rates//ZH
 BEGIN:VEVENT
 UID:ubot-new_new_bank-new_2.ics@tw-digital-account-rates
-DTSTAMP:20261226T172232Z
+DTSTAMP:20261226T173745Z
 DTSTART;VALUE=DATE:20270720
 DTEND;VALUE=DATE:20270721
 SUMMARY:聯邦銀行 New New Bank 10% 活存優惠到期
