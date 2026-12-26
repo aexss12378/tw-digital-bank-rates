@@ -3,9 +3,11 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from shutil import copy2, copytree
+from shutil import copy2
 from zoneinfo import ZoneInfo
 
+from fontTools.subset import Options, Subsetter
+from fontTools.ttLib import TTFont
 from jinja2 import Environment, FileSystemLoader
 
 from app.config import CoinRates
@@ -22,6 +24,7 @@ SITE_DIR = Path(__file__).parent
 # 各銀行官網的圖示，檔名就是 bank_id；沒有圖示的銀行改顯示帳戶名稱的第一個字。
 ICONS_DIR = SITE_DIR / "icons"
 FONTS_DIR = SITE_DIR / "fonts"
+FONT_NAME = "Huninn-Regular.ttf"
 
 
 TAIPEI = ZoneInfo("Asia/Taipei")
@@ -161,6 +164,19 @@ def _page_data(
     return list(banks.values())
 
 
+def _write_font(page: str, folder: Path) -> None:
+    """完整字體有 4.5 MB，瀏覽器要全部放進記憶體，所以只留網頁用得到的字。"""
+    folder.mkdir(exist_ok=True)
+    copy2(FONTS_DIR / "OFL.txt", folder / "OFL.txt")
+    options = Options()
+    options.layout_features = ["*"]
+    with TTFont(FONTS_DIR / FONT_NAME) as font:
+        subsetter = Subsetter(options)
+        subsetter.populate(unicodes={*range(0x20, 0x7F), *map(ord, page)})
+        subsetter.subset(font)
+        font.save(folder / FONT_NAME)
+
+
 def build_site(
     data_dir: Path,
     docs_dir: Path,
@@ -179,8 +195,6 @@ def build_site(
     docs_icons_dir = docs_dir / "icons"
     docs_data_dir.mkdir(parents=True, exist_ok=True)
     docs_icons_dir.mkdir(exist_ok=True)
-
-    copytree(FONTS_DIR, docs_dir / "fonts", dirs_exist_ok=True)
 
     icons: dict[str, str] = {}
     for path in ICONS_DIR.iterdir():
@@ -219,6 +233,8 @@ def build_site(
         ),
         encoding="utf-8",
     )
+
+    _write_font(index_path.read_text(encoding="utf-8"), docs_dir / "fonts")
 
     copy2(latest_path, docs_data_dir / "latest.json")
     if changes_path.exists():

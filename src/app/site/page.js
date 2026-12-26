@@ -263,6 +263,7 @@ function makeCard(zone, bank) {
   open.addEventListener("click", () => {
     more.hidden = !more.hidden;
     open.setAttribute("aria-expanded", String(!more.hidden));
+    more.parentElement.fillMore();
   });
   const box = el("input");
   box.type = "checkbox";
@@ -425,8 +426,11 @@ function fillCard(card, zone, { bank, offer, total }, place) {
   const roundAfter = now => group.find(o => isNextRound(o, now, TODAY));
   const others = group.filter(o => o !== offer && !isEnded(o, TODAY) && !group.some(now => roundAfter(now) === o)
     && (isFuture(o, TODAY) ? inLong === (zone === "long") || !offer : isLong(o, TODAY) === (zone === "long")));
-  card.querySelector(".more").replaceChildren(
-    ...(offer ? [offerDetail(offer, false, roundAfter(offer))] : []), ...others.map(o => offerDetail(o, true, roundAfter(o))));
+  // 打開的卡片才建立內容，其他的先不做，省記憶體和計算。
+  const more = card.querySelector(".more");
+  card.fillMore = () => more.replaceChildren(...(more.hidden ? [] : [
+    ...(offer ? [offerDetail(offer, false, roundAfter(offer))] : []), ...others.map(o => offerDetail(o, true, roundAfter(o)))]));
+  card.fillMore();
 }
 
 function renderRanking() {

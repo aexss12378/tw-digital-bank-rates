@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from fontTools.ttLib import TTFont
 
 from app.models import DashboardPayload, NormalizedOffer
 from app.site.build_site import SITE_DIR, _calendar, _page_data, build_site
@@ -63,7 +64,11 @@ def test_build_site_writes_index_and_json(tmp_path: Path) -> None:
     assert '"icon": "richart.png"' in html
     assert (docs_dir / "icons" / "richart.png").exists()
     # 字體跟著網頁走，沒有網路也能顯示。
-    assert (docs_dir / "fonts" / "Huninn-Regular.ttf").exists()
+    font_path = docs_dir / "fonts" / "Huninn-Regular.ttf"
+    # 只留用得到的字，但網頁上的字一個都不能少。
+    assert font_path.stat().st_size < 1_000_000
+    with TTFont(SITE_DIR / "fonts" / font_path.name) as full, TTFont(font_path) as small:
+        assert {ord(c) for c in html} & set(full.getBestCmap()) <= set(small.getBestCmap())
     assert "fonts.googleapis.com" not in html
     assert 'data-gold="2" data-silver="1">' in html
     # 只有公開的示範版要標明資料日期，免得有人把舊利率當成最新的。
@@ -828,3 +833,11 @@ def test_best_answer_opens_the_fewest_accounts_that_earn_almost_the_most() -> No
         None,
         None,
     ]
+
+
+def test_no_animation_keeps_running_while_nobody_is_doing_anything() -> None:
+    # 一直重複的動畫會讓打開的網頁持續占用 CPU。
+    for name in ("page.html.j2", "page.js"):
+        code = (SITE_DIR / name).read_text(encoding="utf-8")
+        assert "infinite" not in code
+        assert "setInterval" not in code
