@@ -1,0 +1,2751 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex">
+  <title>台灣數位帳戶活存利率排名</title>
+  <style>
+    @font-face { font-family: Huninn; src: url("fonts/Huninn-demo.woff2"); font-display: swap; }
+    :root {
+      --sun: #ffcb2e; --bg: #fff9e3; --surface: #fff; --ink: #241c05;
+      --muted: #665b3b; --line: #efe2b4; --money: #08753a; --warn: #9a3d00;
+      --skin: #ffb9b2; --blush: #f59c97; --nose: #b85656; --land: 870ms;
+    }
+    * { box-sizing: border-box; }
+    html { scrollbar-gutter: stable; }
+    body {
+      margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6;
+      font-family: Huninn, system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+    h1, h2, h3, h4, p, ol, ul { margin: 0; }
+    h1, h2, h3 { text-wrap: balance; }
+    ol, ul { padding: 0; list-style: none; }
+    a { color: var(--money); text-underline-offset: 3px; }
+    button { color: inherit; font: inherit; cursor: pointer; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--money); outline-offset: 3px; }
+    .wrap { max-width: 920px; margin: 0 auto; padding-inline: 32px; }
+    .num { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .warn { color: var(--warn); }
+    .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+    .demo { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; padding: 8px 14px; background: var(--ink); color: #fff; font-size: .9rem; }
+    .demo a { color: var(--sun); }
+    .hero { padding-block: 28px 48px; background: var(--sun); }
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: center; gap: 0 32px; }
+    h1 { font-size: clamp(2rem, 4.4vw, 2.8rem); line-height: 1.2; }
+    .lead { margin-top: 10px; font-size: 1.08rem; }
+    .origin { font-size: .88rem; }
+    .sum { margin-top: 22px; }
+    .total { font-size: 3.2rem; font-weight: 700; line-height: 1.1; }
+    .total.long { font-size: 2.3rem; }
+    .total small { font-size: 1.1rem; }
+    /* 誰幫你賺：一條分成幾段，越長的銀行給得越多。 */
+    .earners { display: flex; gap: 3px; max-width: 480px; margin-top: 16px; border-radius: 16px; overflow: hidden; }
+    .earners button {
+      flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 7px; min-width: max-content; min-height: 48px; padding: 0 8px;
+      border: 0; background: #fffdf5; white-space: nowrap; transition: flex-grow .6s cubic-bezier(.3, .9, .4, 1);
+    }
+    .earners.tall button { flex-direction: column; gap: 1px; padding: 6px 8px; font-size: .86rem; }
+    .earners button:hover { background: #fff3c4; }
+    .earners button:focus-visible { outline-offset: -4px; border-radius: 14px; }
+    .earners img { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; }
+    .more-banks { color: var(--muted); font-size: .86rem; }
+
+    .pig { display: block; width: 100%; height: auto; overflow: visible; }
+    .skin { fill: var(--skin); }
+    .shade { fill: var(--blush); }
+    .dark { fill: var(--nose); }
+    .stroke { fill: none; stroke: var(--nose); stroke-width: 3.5; stroke-linecap: round; }
+    .hint { opacity: 0; transition: opacity .3s; }
+    .empty .hint { opacity: 1; animation: drop 2.4s ease-in-out 3; }
+    @keyframes drop { 50% { transform: translateY(9px); } }
+    .piece { cursor: pointer; transition: transform .6s cubic-bezier(.3, .9, .4, 1), opacity .3s; }
+    .piece circle, .piece path { transition: fill .3s, stroke .3s; }
+    .piece .money { fill: var(--face); transition: transform .8s cubic-bezier(.3, .9, .4, 1), fill .3s; }
+    .pale { fill: var(--pale); }
+    .rim { fill: none; stroke: var(--rim); stroke-width: 3.2; }
+    .shine { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+    .dim { opacity: .3; }
+    /* 存錢：硬幣從投幣孔落下，小豬被撐得彈一下，瞇眼笑。 */
+    .saving .piece { transition: transform .32s cubic-bezier(.5, 0, .9, .6) 550ms, opacity .3s; }
+    .saving .piece .money { transition-delay: var(--land), 0s; }
+    .art { transform-origin: 150px 222px; }
+    .art.saving { animation: squash .7s ease-out var(--land); }
+    @keyframes squash {
+      25% { transform: scale(1.05, .94); } 55% { transform: scale(.98, 1.04); } 80% { transform: scale(1.01, .99); }
+    }
+    .smile { opacity: 0; }
+    .saving .smile { animation: seen 1.6s step-end var(--land); }
+    .saving .eye { animation: hidden 1.6s step-end var(--land); }
+    @keyframes seen { 0%, 99% { opacity: 1; } }
+    @keyframes hidden { 0%, 99% { opacity: 0; } }
+
+    /* 點完硬幣的回應：剛才做了什麼，按錯可以復原。 */
+    .clips { position: absolute; }
+    .undo {
+      position: fixed; z-index: 5; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+      display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 28px); padding: 4px 6px 4px 20px;
+      border-radius: 16px; background: var(--ink); color: #fff; box-shadow: 0 6px 24px rgb(90 66 0 / .35);
+    }
+    .undo { animation: seen-in .2s ease-out; }
+    @keyframes seen-in { from { opacity: 0; } }
+    /* 大的小豬捲出畫面時，改由小小豬從訊息條上緣探出頭來接硬幣。它是複製出來的，所以小豬的樣式不能依賴外層的 .pig。 */
+    .undo.with-pig { width: min(400px, calc(100% - 28px)); padding: 8px 6px 8px 12px; gap: 12px; }
+    .undo .pig { display: none; }
+    .undo.with-pig .pig { display: block; flex: none; width: 104px; margin: -46px 0 -2px; }
+    .undo-words { flex: 1; min-width: 0; line-height: 1.4; }
+    .undo-words p:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #undo-total { display: none; color: var(--sun); font-size: 1.25rem; }
+    .with-pig #undo-total { display: block; white-space: nowrap; }
+    @media (max-width: 359px) {
+      .undo.with-pig { gap: 8px; }
+      .undo.with-pig .pig { width: 84px; margin-top: -36px; }
+      .with-pig #undo-total { font-size: 1.05rem; }
+      .undo.with-pig button { padding: 0 8px; }
+    }
+    .undo button { flex: none; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--sun); }
+    .undo button:focus-visible { outline-color: var(--sun); outline-offset: -4px; border-radius: 12px; }
+    .moving .coin { pointer-events: none; }
+
+    .token {
+      flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 4px solid var(--color);
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(90 66 0 / .3);
+      font-size: .85rem; font-weight: 700; line-height: 1;
+    }
+    .token img { width: 18px; height: 18px; object-fit: contain; }
+    .coin-fly { position: absolute; z-index: 5; top: 0; left: 0; pointer-events: none; }
+
+    main { display: grid; gap: 36px; padding-top: 28px; }
+    main > * { min-width: 0; }
+    .jars { margin-top: -60px; padding: 16px 22px 10px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+    /* 存摺：一家一行，直接在行裡改。點得動的字下面有淡淡的虛線。 */
+    .cover { display: flex; align-items: baseline; justify-content: space-between; }
+    .cover h2 { font-size: 1.15rem; }
+    .cover p { font-size: .84rem; color: var(--muted); }
+    .jar { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto minmax(3.6em, auto); align-items: center; gap: 0 12px; padding: 10px 0; }
+    .jar .token { width: 34px; border: 0; background: none; box-shadow: none; }
+    .jar .token img { width: 32px; height: 32px; }
+    /* 圖示角落的叉叉：滑鼠移到那一行，或正在改那一行時才出現。 */
+    .logo { position: relative; }
+    .out {
+      position: absolute; top: -8px; left: -9px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
+      border: 2px solid var(--surface); border-radius: 50%; background: #5c5238; color: #fff; opacity: 0; pointer-events: none;
+    }
+    .out svg { width: 10px; height: 10px; }
+    .out::before { content: ""; position: absolute; inset: -11px; }
+    .editing .out, .out:focus-visible { opacity: 1; pointer-events: auto; }
+    @media (hover: hover) { .jar:hover .out { opacity: 1; pointer-events: auto; } }
+    .jar h3 { overflow: hidden; font-size: 1.02rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+    .meta { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: .88rem; }
+    .meta > * { position: relative; padding: 0; border: 0; background: none; color: var(--muted); font-size: inherit; line-height: 1.6; white-space: nowrap; }
+    .meta > .warn { color: var(--warn); }
+    .meta button:enabled, .meta a { text-decoration: underline dotted #cdbb7c; text-underline-offset: 4px; }
+    .meta button:enabled:hover, .meta a:hover { text-decoration-color: currentColor; }
+    /* 字小，手指按得到的範圍要大一點。 */
+    .meta button:enabled::before, .meta a::before { content: ""; position: absolute; inset: -8px -6px -12px; }
+    .amount { display: flex; align-items: center; gap: 8px; }
+    .amount label { display: flex; align-items: baseline; gap: 2px; padding: 7px 0; cursor: text; }
+    .amount small { color: var(--muted); font-size: .84rem; }
+    .amount input {
+      min-width: 1ch; max-width: 6em; padding: 0; border: 0; background: none; color: var(--ink);
+      font: inherit; font-size: 1.4rem; line-height: 1.25; text-align: right; appearance: textfield;
+    }
+    .amount input::-webkit-inner-spin-button { appearance: none; }
+    .amount input:focus { outline: none; }
+    .amount label:has(input:focus-visible) { box-shadow: 0 2px var(--money); }
+    .step {
+      display: none; place-items: center; position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+      background: #ffefb8; font-size: 1.1rem; line-height: 1; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    }
+    .step::before { content: ""; position: absolute; inset: -7px -4px; }
+    .step:hover { background: #ffe48f; }
+    .editing .step { display: grid; animation: seen-in .15s ease-out; }
+    .earn { color: var(--money); font-size: 1.05rem; text-align: right; white-space: nowrap; }
+    .plan, .jar .month { grid-column: 2 / -1; margin: 10px 0 4px; }
+    .plan { display: flex; flex-wrap: wrap; gap: 8px; }
+    .plan[hidden] { display: none; }
+    .chip { position: relative; padding: 8px 14px; border-radius: 14px; background: #fff9e3; font-size: .94rem; line-height: 1.4; text-align: center; cursor: pointer; }
+    .chip:hover { background: #fff1c4; }
+    .chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .chip:has(input:checked) { background: #fbe7a1; }
+    .chip:has(input:focus-visible) { outline: 3px solid var(--money); outline-offset: 2px; }
+    .chip small { display: block; font-size: .86em; color: var(--muted); }
+    /* 動作：只有文字。 */
+    .act { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; font-size: .95rem; text-decoration: none; }
+    .act:hover { text-decoration: underline; text-underline-offset: 4px; }
+    /* 選日期的小日曆：選到的那天是一枚金幣。 */
+    .month { width: 100%; max-width: 336px; padding: 10px 12px 8px; border-radius: 20px; background: #fff9e3; }
+    .month button { border: 0; background: none; }
+    .month .head, .month .foot { display: flex; align-items: center; justify-content: space-between; }
+    .month strong { font-size: 1.05rem; }
+    .month .turn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+    .month .turn svg { width: 20px; height: 20px; }
+    .month .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+    .month .grid span { font-size: .85rem; line-height: 28px; }
+    .month .day { width: 100%; max-width: 40px; aspect-ratio: 1; padding: 0; border-radius: 50%; }
+    .month .day:enabled:hover, .month .turn:enabled:hover { background: #fbedb8; }
+    .month button:disabled { opacity: .32; cursor: default; }
+    .month .today { font-weight: 700; color: var(--money); }
+    .month .day[aria-pressed=true] {
+      border: 3px solid #8a5f00; background: radial-gradient(circle, #ffe58a 58%, #ffd95a 61%); color: var(--ink); font-weight: 700;
+    }
+    .month .foot button { min-height: 44px; padding: 0 10px; color: var(--money); }
+    /* 硬幣顏色的說明，貼在小豬腳下；還沒投幣時先占著位置，小豬才不會跳動。 */
+    .metals { display: flex; justify-content: center; gap: 0 14px; margin-top: 6px; font-size: .86rem; white-space: nowrap; }
+    .empty + .metals { visibility: hidden; }
+    .metals span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; border: 2px solid; border-radius: 50%; vertical-align: -1px; }
+    .metals .gold::before { background: #f9bd1c; border-color: #cf8a00; }
+    .metals .silver::before { background: #b3bec9; border-color: #7f8b98; }
+    .metals .copper::before { background: #d58b60; border-color: #a2572d; }
+
+    /* 手機用底部分頁，一次只看一種；電腦夠寬，全部排在同一頁。 */
+    .tabs, .tab-title, .no-jars { display: none; }
+    @media (max-width: 700px) {
+      body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+      .tabs {
+        position: fixed; z-index: 4; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, 1fr);
+        padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface);
+      }
+      .tabs button { display: grid; justify-items: center; padding: 2px 0; border: 0; background: none; color: var(--muted); font-size: .84rem; line-height: 1.5; }
+      .tabs i { position: relative; display: grid; place-items: center; width: 58px; height: 32px; border-radius: 16px; }
+      .tabs svg { width: 25px; height: 25px; }
+      .tabs [aria-current] { color: var(--ink); }
+      .tabs [aria-current] i { background: var(--sun); }
+      .tabs .news i::after { content: ""; position: absolute; top: 2px; right: 10px; width: 9px; height: 9px; border: 2px solid var(--surface); border-radius: 50%; background: #d8402f; box-sizing: content-box; }
+      .undo { bottom: calc(88px + env(safe-area-inset-bottom)); }
+      [data-tab=rank] :is(.sum, .piggy, .earners, #jars, #agenda, #split),
+      [data-tab=split] :is(.hero, #jars, #agenda, #ranking, footer),
+      [data-tab=mine] :is(.hero-text > :not(.sum, .earners), #split, #ranking, footer) { display: none; }
+      [data-tab=rank] .hero { padding-block: 18px 14px; }
+      [data-tab=rank] .hero .wrap { display: block; }
+      [data-tab=rank] main { gap: 16px; padding-top: 16px; }
+      [data-tab=mine] .piggy { margin-top: 10px; }
+      [data-tab=split] .tab-title { display: block; font-size: 1.5rem; }
+      [data-tab=split] main { gap: 14px; }
+      [data-tab=mine] #jars[hidden] ~ .no-jars, [data-tab=mine] .no-jars:has(~ #jars[hidden]) { display: block; }
+      .no-jars button { min-height: 44px; padding: 0 5px; border: 0; background: none; color: var(--money); text-decoration: underline; text-underline-offset: 4px; }
+    }
+
+    /* 把一筆錢分到各家：有的銀行是裝鈔票的信封，沒有的是下面淡淡的圖示。 */
+    .split { display: none; }
+    .calc { position: sticky; top: 0; padding: 12px; border-radius: 18px; background: #ff9d96; }
+    .screen { display: flex; align-items: baseline; gap: 4px; padding: 5px 11px; border-radius: 10px; background: #fffaf0; cursor: text; }
+    .screen span { display: none; }
+    .screen input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1.7rem; line-height: 1.4; text-align: right; }
+    .screen input::placeholder { color: #cdbf92; }
+    .screen input:focus { outline: none; }
+    .screen:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--ink); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+    .keys button { min-height: 38px; padding: 0; border: 0; border-radius: 9px; background: #fff4ef; font-size: 1.1rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .keys button:hover { background: #fff; }
+    .keys button:active { translate: 0 2px; }
+    .keys [data-key="="] { background: var(--sun); }
+    .calc-open { position: fixed; z-index: 4; right: 16px; bottom: 20px; padding: 0; border: 0; background: none; transition: translate .15s; }
+    .calc-open svg { display: block; width: 62px; height: 73px; }
+    .calc-open .shut { display: none; width: 52px; height: 52px; padding: 14px; border-radius: 50%; background: var(--ink); color: #fff; }
+    .calc-open[aria-expanded=true] svg:first-child { display: none; }
+    .calc-open[aria-expanded=true] .shut { display: block; }
+    .homes { display: block; color: var(--muted); font-size: .9rem; }
+    .calc-open:hover { translate: 0 -3px; }
+    .split-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .big { display: flex; align-items: baseline; gap: 6px; font-size: 2.2rem; line-height: 1.25; }
+    .big b { font-weight: 400; }
+    .big small { font-size: 1.1rem; }
+    .money { color: var(--money); }
+    .apply { width: 100%; min-height: 46px; margin-top: 12px; border: 0; border-radius: 14px; background: var(--sun); }
+    .apply:hover { background: #ffc107; }
+    .envelopes { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 14px 8px; margin: 18px 0; }
+    .envelope { display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
+    .whose { max-width: 100%; overflow: hidden; font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
+    .envelope .put { font-size: 1.25rem; font-weight: 400; }
+    .envelope .get { color: var(--money); font-size: .9rem; }
+    .seal { position: relative; width: 74px; max-width: 100%; padding: 0; border: 0; background: none; }
+    .drawing, .drawing svg { display: block; overflow: visible; }
+    .notes > * { animation: slide-in .4s ease-out; }
+    @keyframes slide-in { from { translate: 0 26px; opacity: 0; } }
+    .seal .token { position: absolute; left: 50%; top: 79%; width: 30px; height: 30px; border: 0; box-shadow: none; transform: translate(-50%, -50%); }
+    .seal .token img { width: 21px; height: 21px; }
+    .tail { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; color: var(--muted); font-size: .84rem; }
+    .who-am-i { position: relative; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline dotted #cdbb7c; text-underline-offset: 4px; }
+    .who-am-i::before { content: ""; position: absolute; inset: -6px -4px -12px -16px; }
+    .spares { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px 4px; margin-top: 6px; }
+    .spare { min-width: 0; padding: 4px 0; border: 0; border-radius: 12px; background: none; color: var(--muted); }
+    .spare small { display: block; overflow: hidden; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+    .spare .token { margin: 0 auto; border: 1px solid var(--line); border-radius: 11px; box-shadow: none; filter: grayscale(1); opacity: .55; }
+    .spare .token img { width: 24px; height: 24px; }
+    .spare:hover .token { filter: none; opacity: 1; }
+
+    /* 優惠日曆：自己的錢到期放圖示，別家的優惠放綠點，點了從那格長出泡泡。 */
+    .agenda {
+      --cell: 50px; position: relative; justify-self: center; width: 100%; max-width: 460px; margin-top: 8px; padding: 22px 16px 14px;
+      border: 1px solid var(--line); border-radius: 18px; background: var(--surface);
+    }
+    .rings { position: absolute; top: -10px; left: 28px; right: 28px; display: flex; justify-content: space-between; }
+    .rings i { width: 7px; height: 21px; border: 1px solid #d97f7a; border-radius: 4px; background: var(--blush); }
+    .agenda .head { display: flex; align-items: center; min-height: 44px; padding-left: 10px; }
+    .agenda .title { flex: 1; min-width: 0; margin-bottom: 6px; line-height: 1.35; }
+    .agenda h2 { font-size: 1.35rem; line-height: 1.35; }
+    .agenda h2 small { font-size: .95rem; font-weight: 400; }
+    #agenda-soon { white-space: nowrap; }
+    .title .stack { display: inline-grid; margin: 0 5px; vertical-align: -6px; }
+    .title .stack:has(> :nth-child(2)) { margin-right: 13px; }
+    .title .face { width: 23px; height: 23px; padding: 2px; border-radius: 6px; }
+    .agenda button { border: 0; background: none; }
+    .agenda .head button { display: grid; place-items: center; width: 40px; height: 44px; padding: 0; }
+    .agenda .head button:focus-visible { outline-offset: -4px; border-radius: 12px; }
+    .agenda .head button:disabled { opacity: .32; cursor: default; }
+    .agenda .head svg { width: 20px; height: 20px; }
+    .week, .cells { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+    .week { font-size: .85rem; }
+    .cells { position: relative; grid-auto-rows: var(--cell); }
+    .cell { position: relative; display: grid; place-items: center; padding: 0; line-height: 1; }
+    .cell.past { color: #a99c70; }
+    .cell.outside { opacity: .45; }
+    .cell.today { z-index: 0; }
+    .cell.today::before { content: ""; position: absolute; z-index: -1; width: 36px; height: 36px; border-radius: 50%; background: var(--sun); }
+    button.cell:focus-visible { outline-offset: -3px; border-radius: 12px; }
+    .face { display: grid; place-items: center; width: 32px; height: 32px; padding: 3px; border: 1px solid #e6d7a3; border-radius: 9px; background: #fff; object-fit: contain; font-size: .9rem; }
+    .stack { display: grid; }
+    .stack .face { position: relative; grid-area: 1 / 1; }
+    .stack .face:nth-last-child(2) { transform: translate(4px, -1px) rotate(9deg); }
+    .stack .face:nth-last-child(3) { transform: translate(8px, -1px) rotate(18deg); }
+    .cell .date { position: absolute; right: 2px; bottom: 2px; padding: 2px 3px; border-radius: 6px; background: #fff; font-size: .74rem; }
+    .cell .other { position: absolute; bottom: 2px; left: calc(50% - 3px); width: 7px; height: 7px; border-radius: 50%; background: var(--money); }
+    .cell .stack ~ .other { top: 3px; left: calc(50% + 9px); width: 12px; height: 12px; border: 2px solid #fff; }
+    .cell:has(> .other) > :first-child:not(.stack) { transform: translateY(-4px); }
+    .cell.opened > * { opacity: 0; }
+    .veil { position: absolute; z-index: 2; inset: -1px; border-radius: 18px; background: rgb(70 55 10 / .18); }
+    .bubble { scroll-margin: 12px 0 130px; position: absolute; z-index: 3; left: 0; right: 0; padding: 10px 16px; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgb(90 66 0 / .22); text-align: left; animation: grow .2s ease-out; }
+    .bubble.down { top: calc((var(--row) + 1) * var(--cell) + 6px); transform-origin: calc((var(--column) + .5) * 100% / 7) -30px; }
+    .bubble.up { bottom: calc((6 - var(--row)) * var(--cell) + 6px); transform-origin: calc((var(--column) + .5) * 100% / 7) calc(100% + 30px); }
+    @keyframes grow { from { opacity: 0; transform: scale(.7); } }
+    /* 泡泡和日期之間用白色接起來，看起來才像從那格長出來。 */
+    .bubble::before { content: ""; position: absolute; left: calc((var(--column) + .5) * 100% / 7 - 14px); width: 28px; height: 14px; background: #fff; }
+    .bubble.down::before { bottom: calc(100% - 1px); }
+    .bubble.up::before { top: calc(100% - 1px); }
+    .bubble .pin {
+      position: absolute; left: calc((var(--column) + .5) * 100% / 7 - 22px); width: 44px; height: 44px; padding: 0;
+      border: 5px solid #fff; border-radius: 50%; background: var(--ink); color: #fff;
+    }
+    .bubble.down .pin { bottom: calc(100% + 5px); }
+    .bubble.up .pin { top: calc(100% + 5px); }
+    .bubble ul + p { margin-top: 8px; }
+    .bubble li { display: flex; align-items: center; gap: 10px; min-height: 40px; border-top: 1px solid #f4ebcb; }
+    .bubble li > :nth-child(2) { flex: 1; min-width: 0; }
+    .bubble .face { flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; }
+    .bubble strong { color: var(--money); }
+    .bubble .act { min-height: 40px; color: var(--muted); }
+
+    .zone-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-bottom: 12px; }
+    .zone-head h2 { font-size: 1.35rem; line-height: 1.35; }
+    .ranking { display: grid; align-items: start; gap: 16px 28px; }
+    /* 一家一張白卡片，寫舊戶利率；新戶優惠是壓在下面的黃券，用過就沒了。 */
+    .bank { position: relative; min-width: 0; }
+    .sheet { position: relative; z-index: 1; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px #f0e5bd, 0 5px 9px -1px rgb(90 62 0 / .2); transition: background .3s; }
+    .in .sheet { background: #ffe797; box-shadow: 0 0 0 2px #e9b000, 0 5px 9px -1px rgb(90 62 0 / .2); }
+    .main { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr) auto 48px; align-items: center; gap: 0 12px; min-height: 78px; padding: 8px 12px 8px 16px; }
+    .mark { display: grid; place-items: center; width: 40px; height: 40px; object-fit: contain; font-size: 1.1rem; font-weight: 700; }
+    .in .mark { padding: 3px; border-radius: 10px; background: #fff; }
+    .facts { min-width: 0; }
+    .facts h3 { font-size: 1.08rem; line-height: 1.3; }
+    .about { font-size: .88rem; line-height: 1.4; }
+    .about span { white-space: nowrap; }
+    .open { padding: 0; border: 0; background: none; text-align: left; font-weight: 700; }
+    /* 整列都能點開，右邊的硬幣除外。 */
+    .open::before { content: ""; position: absolute; inset: 0; border-radius: 18px; }
+    .open:focus-visible { outline: none; }
+    .open:focus-visible::before { outline: 3px solid var(--money); outline-offset: 2px; }
+    .rate { color: var(--money); font-size: 1.85rem; font-weight: 700; line-height: 1.2; text-align: right; white-space: nowrap; }
+    .rate small { font-size: .8rem; font-weight: 600; }
+    .rate small:last-child { display: inline-block; width: 14px; text-align: left; }
+    .rate.weak { color: var(--muted); }
+    .ticket {
+      position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 24px); min-height: 66px; margin: -20px 12px 0;
+      padding: 20px 60px 0 58px; border: 0; border-radius: 0 0 14px 14px; background: linear-gradient(#e9b92f 20px, #ffd95f 32px); text-align: left;
+      -webkit-mask: radial-gradient(circle 7px at 0 43px, #0000 6.5px, #000 7px) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 43px, #0000 6.5px, #000 7px) right / 51% 100% no-repeat;
+      mask: radial-gradient(circle 7px at 0 43px, #0000 6.5px, #000 7px) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 43px, #0000 6.5px, #000 7px) right / 51% 100% no-repeat;
+    }
+    .ticket:hover { background: linear-gradient(#e9b92f 20px, #ffe07c 32px); }
+    .ticket:focus-visible { outline-offset: -5px; }
+    .ticket .rate { color: var(--ink); font-size: 1.45rem; }
+    .ticket.used { position: absolute; bottom: 0; left: 0; translate: 0 100%; pointer-events: none; }
+    /* 還沒開始的優惠：上緣一條黃黑相間的施工封條。 */
+    .soon .sheet::before { content: ""; display: block; height: 9px; border-radius: 18px 18px 0 0; background: repeating-linear-gradient(-45deg, #ffcb2e 0 10px, #2b2410 10px 20px); }
+    .task { white-space: nowrap; padding: 0 6px; border-radius: 6px; background: #fbedb8; color: var(--ink); font-size: .92em; }
+    .coin { position: relative; display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
+    .coin input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .coin svg { width: 44px; max-width: 100%; height: 44px; overflow: visible; }
+    .coin .drop { transition: transform .25s; }
+    .coin:hover .drop { transform: translateY(7px); }
+    .coin .kept, .coin input:checked ~ .insert { display: none; }
+    .coin input:checked ~ .kept { display: block; width: 46px; height: 36px; animation: pop .35s ease-out; }
+    @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.12); } }
+    .coin input:focus-visible ~ * { outline: 3px solid var(--money); outline-offset: 3px; border-radius: 50%; }
+
+    .more { padding: 14px 16px 16px; border-top: 1px solid var(--line); font-size: .94rem; }
+    /* 投過的只有上面那列是黃的，要讀的內容維持白底。 */
+    .in .more { border-color: #e9cf74; border-radius: 0 0 18px 18px; background: var(--surface); }
+    .offer + .offer { margin-top: 12px; border-top: 1px solid var(--line); }
+    .offer > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 48px; margin-bottom: -12px; list-style: none; }
+    .offer > summary::-webkit-details-marker { display: none; }
+    .offer[open] > summary { margin-bottom: 2px; font-weight: 700; }
+    .fold::after {
+      content: ""; width: 7px; height: 7px; margin: -4px 4px 0 2px; transform: rotate(45deg);
+      border: solid var(--muted); border-width: 0 2px 2px 0;
+    }
+    .offer > .fold::after { margin-left: auto; }
+    [open] > .fold::after, .fold[aria-expanded=true]::after { margin-top: 4px; transform: rotate(225deg); }
+    /* 建議存多少：小豬拖著泳圈。寬的卡片放在條件左邊，手機放在上面。 */
+    .brief { display: flex; align-items: flex-start; gap: 12px 20px; }
+    .brief > .terms { flex: 1; }
+    .stop { display: block; flex: none; width: 228px; border-radius: 14px; background: #fffaea; }
+    .stop text { fill: var(--ink); }
+    .stop .hole { fill: #fffdf5; }
+    .ring { fill: none; stroke: var(--tone); stroke-width: 17; }
+    .dot { fill: var(--tone); }
+    .best { --tone: #f7ab00; }
+    .good { --tone: #ffd976; }
+    .low { --tone: #d8cfb2; }
+    .far { fill: #c3ebe6; }
+    .near { fill: #93d9d2; }
+    .rope { fill: none; stroke: #a9793f; stroke-width: 2.5; stroke-linecap: round; }
+    .ripple { fill: none; stroke: #fffdf5; stroke-width: 2.2; stroke-linecap: round; }
+    .bob { animation: bob 3.6s ease-in-out 2; }
+    @keyframes bob { 50% { transform: translateY(2.5px); } }
+    .terms { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; }
+    .terms dt { color: var(--muted); }
+    .terms dd { margin: 0; overflow-wrap: anywhere; }
+    .terms q { quotes: none; }
+    .tiers { display: grid; grid-template-columns: max-content max-content; gap: 0 18px; }
+    /* 幾選幾：一個選項一格，用細線隔開。 */
+    .choose { margin-top: 14px; }
+    .choose p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; margin-bottom: 6px; }
+    .choose strong { font-size: 1.05rem; }
+    .choose ul { border-radius: 12px; background: #fff9e3; }
+    .choose li { padding: 8px 14px; line-height: 1.45; }
+    .choose li + li { border-top: 1px solid var(--line); }
+    .from { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+    .from .act { color: var(--muted); }
+    .full { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: #fff9e3; font-size: .9rem; }
+    .button {
+      flex: none; display: inline-grid; place-items: center; min-height: 44px; padding: 0 18px;
+      border-radius: 22px; background: var(--money); color: #fff; font-weight: 600; text-decoration: none;
+    }
+    .keep { display: block; min-height: 44px; margin: 4px auto 0; padding: 0 12px; border: 0; background: none; color: var(--money); font-size: .9rem; }
+    .keep:disabled { color: var(--muted); }
+    .show-all { display: block; min-height: 48px; margin: 8px auto 0; padding: 0 22px; border: 0; background: none; color: var(--money); font-weight: 600; }
+
+    footer { margin-block: 32px 56px; font-size: .9rem; }
+    summary { cursor: pointer; }
+    footer p { margin-top: 8px; }
+    .clear { min-height: 44px; margin: 8px 16px 0 0; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+    .unsaved { position: fixed; z-index: 30; top: 12px; left: 50%; width: min(440px, calc(100% - 28px)); padding: 12px 16px; border-radius: 12px; background: #8c2f14; color: #fff; transform: translateX(-50%); }
+
+    @media (min-width: 701px) {
+      body { padding-bottom: 60px; }
+      .split.unfolded {
+        position: fixed; z-index: 4; right: 16px; bottom: 106px; display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 0 24px;
+        width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 126px); padding: 18px; overflow-y: auto; overscroll-behavior: contain;
+        border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: 0 10px 36px rgb(90 66 0 / .28); animation: seen-in .15s ease-out;
+      }
+    }
+    @media (max-width: 700px) {
+      .tail { gap: 0 4px; font-size: .76rem; white-space: nowrap; }
+      .calc { position: static; }
+      .calc-open { display: none; }
+      [data-tab=split] .split { display: block; }
+      .split-result { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+      .screen span { display: block; margin-right: auto; }
+      .screen input { font-size: 2.1rem; }
+      /* 打完按「=」就收起按鍵，信封才看得到；再按一次螢幕就打開。 */
+      .calc:not(.typing) .keys { display: none; }
+      .keys button { min-height: 50px; font-size: 1.3rem; }
+      .wrap { padding-inline: 14px; }
+      .hero { padding-block: 20px 40px; }
+      .hero .wrap { grid-template-columns: minmax(128px, 1fr) minmax(0, 206px); gap: 0 10px; }
+      .hero-text { display: contents; }
+      h1, .lead, .origin { grid-column: 1 / -1; }
+      h1 { font-size: 1.6rem; }
+      .lead { margin-top: 4px; font-size: .98rem; }
+      .sum { margin-top: 0; }
+      .total { font-size: 2.3rem; }
+      .total.long { font-size: 1.6rem; }
+      .piggy { margin-top: 24px; }
+      .metals { gap: 0 8px; font-size: .78rem; }
+      main { gap: 28px; padding-top: 20px; }
+      .jars { margin-top: -46px; padding: 14px 14px 8px; }
+      .jar { column-gap: 10px; }
+      .plan, .jar .month { grid-column: 1 / -1; }
+      /* 手機窄，「−」「＋」放在數字下面，銀行名稱才不會被擠掉。 */
+      .editing .amount { display: grid; grid-template-columns: 36px 36px; justify-content: end; gap: 0 10px; }
+      .editing .amount[hidden] { display: none; }
+      .amount label { justify-content: flex-end; order: -1; grid-column: 1 / -1; }
+      .step { width: 36px; height: 36px; }
+      .earners { order: 1; grid-column: 1 / -1; width: 100%; max-width: none; }
+      .agenda { --cell: 46px; padding-inline: 10px; }
+      .main { grid-template-columns: 38px minmax(0, 1fr) auto 44px; gap: 0 10px; padding: 8px 10px 8px 14px; }
+      .mark { width: 36px; height: 36px; }
+      .bank-name, .wide { display: none; }
+      .about { font-size: .84rem; }
+      .rate { font-size: 1.7rem; }
+      .rate small:first-child:not(:last-child) { font-size: .72rem; }
+      .ticket { gap: 4px; padding: 20px 52px 0 50px; }
+      .ticket .rate { font-size: 1.35rem; }
+      .coin { width: 44px; }
+      .more { padding: 12px 12px 14px; }
+      .brief { flex-direction: column; align-items: stretch; }
+      .stop { width: 100%; max-width: 360px; }
+    }
+    @media (max-width: 350px) {
+      .metals { gap: 0 4px; font-size: .7rem; }
+      .jar { grid-template-columns: 28px minmax(0, 1fr) auto minmax(2.6em, auto); column-gap: 7px; }
+      .jar .token, .jar .token img { width: 28px; }
+      .jar h3 { font-size: .94rem; }
+      .meta { gap: 0 8px; font-size: .8rem; }
+      .amount input { font-size: 1.2rem; }
+      .earn { font-size: .94rem; }
+      .metals span::before { width: 9px; height: 9px; margin-right: 3px; }
+      .earners button { flex-direction: column; gap: 1px; padding: 6px 7px; font-size: .86rem; }
+      .main { column-gap: 7px; grid-template-columns: 30px minmax(0, 1fr) auto 38px; padding-inline: 10px 8px; }
+      .mark { width: 30px; height: 30px; }
+      .coin { width: 38px; }
+      .rate { font-size: 1.3rem; }
+      .facts h3 { font-size: .95rem; }
+      .about { font-size: .78rem; }
+      .ticket { gap: 6px; padding: 20px 41px 0 35px; }
+      .ticket .rate { font-size: 1.15rem; }
+    }
+    /* 夠寬時卡片排成兩欄，不必捲那麼長。 */
+    @media (min-width: 1000px) {
+      .wrap { max-width: 1120px; }
+      main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 32px 28px; }
+      main > .jars, main > .agenda, main > footer, #ranking { grid-column: 1 / -1; }
+      .ranking { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #jar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 48px; position: relative; }
+      /* 只有一家時不拉滿整頁，左右才不會離太遠。 */
+      .jars:has(#jar-list > :only-child) { width: calc(50% - 14px); }
+      #jar-list:has(> :only-child) { grid-template-columns: 1fr; }
+    }
+    /* 日曆放在小豬右邊，見 page.js 的 placeAgenda。 */
+    @media (min-width: 1100px) {
+      .hero:has(.agenda:not([hidden])):has(~ main .jars:not([hidden])) { padding-bottom: 84px; }
+      .hero .wrap:has(.agenda:not([hidden])) { grid-template-columns: minmax(0, 1fr) 312px 318px; gap: 0 24px; }
+      .hero .wrap:has(.agenda:not([hidden])) h1 { font-size: 2rem; }
+      .hero .agenda { --cell: 36px; margin: 0; padding: 16px 10px 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body data-tab="rank" data-gold="2" data-silver="1">
+<p class="demo num"><span>示範版，利率是 2026/12/27 的資料</span> <a href="https://github.com/aexss12378/tw-digital-bank-rates#readme">用自己的 AI 更新</a></p>
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <h1>數位帳戶活存利率排名</h1>
+      <p class="lead">按硬幣，把你有的帳戶投進小豬</p>
+      <p class="origin num">利率都來自銀行官網，2026/12/27 更新</p>
+      <div class="sum">
+        <p>每月約領</p>
+        <p class="total num"><span id="total">0</span><small> 元</small></p>
+        <p class="num" id="deposited"></p>
+      </div>
+      <div class="earners num" id="earners" role="group" aria-label="每月利息是誰給的" hidden></div>
+    </div>
+    <div class="piggy">
+    <svg class="pig empty" id="pig" viewBox="0 0 320 236" role="img" aria-label="空的小豬撲滿">
+      <defs>
+        <!-- 投幣按鈕：豬背和投幣孔；硬幣只露出孔以上的部分。 -->
+        <symbol id="pig-back" viewBox="0 0 48 48"><path d="M5 45c-2 0-3-1.500-2.500-3.500C5 32 13 26 24 26s19 6 21.500 15.500C46 43.500 45 45 43 45Z" fill="#ff9d96"/><path d="M8 36c2.500-3 5-4.800 8-5.800" fill="none" stroke="#ffc9c4" stroke-width="2.200" stroke-linecap="round"/><rect x="9" y="26.500" width="30" height="5" rx="2.500" fill="#a84a4a"/></symbol>
+        <symbol id="piglet" viewBox="8 0 304 226">
+          <path class="stroke" style="stroke: #ee7f79; stroke-width: 10" d="M36 112c-16 4-26-6-20-15"/>
+          <g fill="#ee7f79"><rect x="104" y="180" width="32" height="42" rx="12"/><rect x="204" y="178" width="32" height="44" rx="12"/><path d="M246 66c2-18 14-30 30-32 5-1 8 3 7 8-2 16-9 28-20 36Z"/></g>
+          <g fill="#ff9d96"><rect x="64" y="180" width="36" height="43" rx="12"/><rect x="168" y="180" width="36" height="43" rx="12"/><path d="M28 126C28 72 78 40 140 40c30 0 52 6 72 14 40 0 74 26 78 62 0 12-2 24-8 34-12 38-62 58-142 58-66 0-112-30-112-82Z"/><path d="M200 66c-6-16-1-32 13-40 5-3 10-1 11 4 4 15 3 27-4 37Z"/></g>
+          <ellipse cx="288" cy="124" rx="20" ry="25" fill="#ee7f79"/>
+          <path d="M232 108q11-15 22 0" fill="none" stroke="#4a2b28" stroke-width="9" stroke-linecap="round"/>
+          <path d="M98 58h64" stroke="#a84a4a" stroke-width="12" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="gold" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffd95a" stroke="#8a5f00" stroke-width="1.6"/><path d="M12 6.5v11M14.8 9c-.6-1-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 3 5.8 1.600 5.800 4.500 0 1.400-1.300 2.200-3 2.200-1.400 0-2.500-.5-3.100-1.600" fill="none" stroke="#8a5f00" stroke-width="1.5" stroke-linecap="round"/></symbol>
+      </defs>
+      <ellipse cx="156" cy="224" rx="104" ry="7" fill="#d9a520" opacity=".45"/>
+      <g class="art" id="pig-art">
+        <path class="stroke" style="stroke: var(--blush); stroke-width: 5" d="M36 112c-16 4-26-6-20-15 5-8 16-3 12 6-3 7-13 8-18 4"/>
+        <g class="shade"><rect x="104" y="180" width="30" height="42" rx="12"/><rect x="204" y="178" width="30" height="44" rx="12"/><path d="M246 66c2-18 14-30 30-32 5-1 8 3 7 8-2 16-9 28-20 36Z"/></g>
+        <g class="skin"><rect x="68" y="180" width="32" height="43" rx="12"/><rect x="172" y="180" width="32" height="43" rx="12"/><path d="M28 126C28 72 78 40 140 40c30 0 52 6 72 14 40 0 74 26 78 62 0 12-2 24-8 34-12 38-62 58-142 58-66 0-112-30-112-82Z"/><path d="M200 66c-6-16-1-32 13-40 5-3 10-1 11 4 4 15 3 27-4 37Z"/></g>
+        <path class="shade" d="M206 60c-3-10 0-19 8-25 2 9 1 17-3 24Z"/>
+        <ellipse cx="130" cy="126" rx="88" ry="72" fill="#fffaf4"/>
+        <g clip-path="url(#belly)"><g id="coins"></g><g id="falling"></g></g>
+        <ellipse cx="130" cy="126" rx="88" ry="72" fill="none" stroke="#f59c97" stroke-width="4" pointer-events="none"/>
+        <path d="M58 104c6-18 17-29 32-36" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8" pointer-events="none"/>
+        <ellipse class="shade" cx="290" cy="124" rx="16" ry="21"/><ellipse class="dark" cx="288" cy="119" rx="2.6" ry="4.5"/><ellipse class="dark" cx="296" cy="122" rx="2.4" ry="4.3"/>
+        <g class="eye"><circle cx="250" cy="104" r="5.5" fill="#4a2b28"/><circle cx="252" cy="102" r="1.8" fill="#fff"/></g>
+        <path class="stroke smile" style="stroke: #4a2b28" d="M243 106q7-9 14 0"/>
+        <ellipse class="shade" cx="247" cy="128" rx="10" ry="6.5" opacity=".6"/>
+        <path class="stroke" d="M262 146q9 7 17 1"/>
+        <rect class="dark" x="106" y="37" width="48" height="8" rx="4"/>
+      </g>
+      <g class="hint"><use href="#gold" x="111" y="-6" width="38" height="38"/></g>
+    </svg>
+    <p class="metals num" aria-label="硬幣顏色代表利率"><span class="gold">2%以上</span><span class="silver">1%以上</span><span class="copper">更低</span></p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2 class="tab-title">這筆錢怎麼放</h2>
+  <p class="no-jars" id="no-jars">到<button type="button" data-go="rank">排名</button>按硬幣，或用<button type="button" data-go="split">分錢</button>放進來</p>
+  <section class="jars" id="jars" aria-label="撲滿裡的帳戶" hidden>
+    <div class="cover"><h2>我的存摺</h2><p>每月利息</p></div>
+    <ul id="jar-list"></ul>
+    <button class="show-all" id="more-jars" type="button" hidden></button>
+    <button class="keep num" id="auto-backup" type="button" hidden></button>
+  </section>
+  <section class="agenda num" id="agenda" aria-label="優惠日曆" hidden>
+    <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="head">
+      <div class="title"><h2 id="agenda-title"></h2><p id="agenda-soon"></p></div>
+      <button type="button" id="agenda-back" aria-label="上個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" id="agenda-next" aria-label="下個月"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="week muted" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+    <div class="cells" id="agenda-days"></div>
+  </section>
+  <section class="split num" id="split" aria-label="把錢分到各家">
+    <div class="calc" id="calc">
+      <label class="screen"><span>我總共有</span><input id="split-total" inputmode="none" autocomplete="off" placeholder="0" aria-label="我總共有幾萬元"><small>萬</small></label>
+      <div class="keys" id="keys">
+<button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="⌫" aria-label="刪掉一個字">⌫</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="C" aria-label="全部清掉">C</button><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="+">+</button><button type="button" data-key="0">0</button><button type="button" data-key="00">00</button><button type="button" data-key=".">.</button><button type="button" data-key="=">=</button>
+      </div>
+    </div>
+    <div class="split-result">
+      <p class="split-line"><span><span id="split-when">每月約領</span><small class="homes" id="split-homes"></small></span><span class="big money"><b id="split-earn">—</b><small>元</small></span></p>
+      <p class="muted" id="split-left"></p>
+      <button type="button" class="apply" id="split-apply" hidden>放進小豬</button>
+      <ul class="envelopes" id="envelopes" hidden></ul>
+      <p class="muted" id="split-hint"></p>
+      <div class="spares" id="spares"></div>
+    </div>
+  </section>
+  <section id="ranking" aria-labelledby="ranking-title">
+    <div class="zone-head">
+      <h2 id="ranking-title">利率排名</h2>
+      <p class="muted">照舊戶利率排，黃色的券是新戶優惠</p>
+    </div>
+    <ol class="ranking"></ol>
+    <button class="show-all" id="more-banks" type="button" hidden></button>
+  </section>
+  <noscript>請開啟瀏覽器的 JavaScript 才能看到排名。</noscript>
+  <p class="spoken" id="said" role="status"></p>
+  <svg class="clips" width="0" height="0" aria-hidden="true">
+    <defs>
+      <clipPath id="belly"><ellipse cx="130" cy="126" rx="88" ry="72"/></clipPath>
+      <clipPath id="round"><circle r="29"/></clipPath>
+      <clipPath id="above-slot"><path d="M0-20h48v49H0Z"/></clipPath>
+    </defs>
+  </svg>
+  <div class="undo" id="undo" hidden>
+    <svg class="pig" viewBox="0 0 320 236" aria-hidden="true"><use href="#pig-art"/></svg>
+    <div class="undo-words num"><p id="undo-text"></p><p id="undo-total" aria-hidden="true"></p></div>
+    <button type="button" id="undo-button">復原</button>
+  </div>
+
+  <footer class="muted">
+    <p>22 家，每個利率都附官網原文，點開卡片就查得到</p>
+    <details>
+      <summary>資料說明</summary>
+      <p>排名照舊戶也有的利率，由高到低。寫「最高」的，只有一部分的錢拿得到那個利率。不到 2% 的用灰色，新戶優惠也不到的先不顯示。白卡片寫的是新戶優惠結束後的利率，銀行還沒公布到那時候就寫現在的。要推薦好友才有的利率不算。</p>
+      <p>投進小豬後，新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
+      <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
+      <p>黃色的券是新戶優惠，銀行大多只給第一次開戶的人；你變成舊戶後，券就會拿掉。</p>
+      <p>日曆上的圖示是你的錢到期的日子，綠點是別家優惠最後能加入或開始的日子；還沒投幣，或不知道哪天到期時，直接放別家的圖示。</p>
+      <p>計算機把每一塊錢先放到利息最高的地方。用最少的家數領到差不多最多的利息：再多開一家，利息也多不到一成就停；已經有的帳戶不算在開幾家裡。還沒有的帳戶，不建議要做任務的方案。沒說是舊戶的，先當新戶算。</p>
+      <p>泳圈裡是我們建議存的金額，不是銀行說的：存到利率還有 2% 的地方就停；都不到的，存到利率最高的那段。銀行規定要放更多錢才給優惠時，就用銀行規定的金額。</p>
+      <p>沒有建議金額的帳戶（沒有上限，或上限大到很難存滿），先以 30 萬元計算。</p>
+      <p>你的紀錄只存在這個瀏覽器，不會上傳。清除瀏覽資料就會消失，可以用備份檔還原。備份檔要自己刪。</p>
+      <button type="button" class="clear" id="backup">下載備份</button>
+      <button type="button" class="clear" id="restore">還原</button>
+      <input type="file" id="backup-file" accept=".json,application/json" aria-label="選擇備份檔" hidden>
+      <button type="button" class="clear" id="clear">清除我的資料</button>
+      <p>本站與各銀行無關，商標屬於各銀行。</p>
+    </details>
+  </footer>
+</main>
+<button type="button" class="calc-open" id="calc-open" title="算算每家該放多少" aria-label="算算每家該放多少" aria-controls="split" aria-expanded="false">
+  <svg viewBox="0 0 46 54" aria-hidden="true"><rect x="2" y="2" width="42" height="50" rx="9" fill="#ff9d96"/><rect x="8" y="8" width="30" height="12" rx="4" fill="#fffaf0"/><text id="calc-shows" x="34.500" y="17.700" text-anchor="end" font-size="9.500" fill="#241c05">0</text>
+<rect x="8" y="25" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="19" y="25" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="30" y="25" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="8" y="33" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="19" y="33" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="30" y="33" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="8" y="41" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="19" y="41" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="30" y="41" width="8" height="5.500" rx="2" fill="#ffcb2e"/>  </svg>
+  <svg class="shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+<nav class="tabs" id="tabs" aria-label="分頁">
+  <button type="button" data-go="rank"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11h5v9M9.500 20V5h5v15M15 20v-6h5v6M3 20h18"/></svg></i>排名</button>
+  <button type="button" data-go="split"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 7.500h6M9 12.500h.01M12 12.500h.01M15 12.500h.01M9 16.500h.01M12 16.500h.01M15 16.500h.01"/></svg></i>分錢</button>
+  <button type="button" data-go="mine"><i><svg viewBox="8 0 304 226" aria-hidden="true"><use href="#piglet"/></svg></i>我的</button>
+</nav>
+
+<p class="unsaved" id="unsaved" role="alert" hidden></p>
+<script type="application/json" id="data">[{"account": "\u5c07\u4f86\u9280\u884c", "icon": "nextbank.png", "id": "nextbank", "name": "\u5c07\u4f86\u9280\u884c", "offers": [{"audience": "new", "calendar": "calendar/nextbank--new.ics", "checked": "2026-12-27", "days": 8, "end": "2026-12-31", "ends": "days", "id": "nextbank::new", "join_by": null, "label": "\u65b0\u6236N\u500d\u5238", "need": null, "period": "\u4f7f\u7528N\u500d\u5238\u8d778\u5929", "quote": "\u6d3b\u52d5\u540d\u7a31\uff1a\u5c07\u4f86\u7d66\u4f6016.8% \u2026 \u672c\u6b21\u52a0\u606f\u5229\u738715.93%\u3001\u52a0\u606f\u5929\u65788\u5929\u3001\u52a0\u606f\u9650\u984d\u65b0\u81fa\u5e6338,888\u5143", "restricted": false, "review": false, "rule": "\u5f9e\u672a\u958b\u7acb\u5c07\u4f86\u9280\u884c\u53f0\u5e63\u6d3b\u5132\u5e33\u6236\u7684\u672c\u570b\u6210\u5e74\u4eba", "start": "2026-07-01", "starts": "joined", "tasks": ["\u9996\u6b21\u958b\u6236\u4e26\u5b8c\u6210\u88dd\u7f6e\u7d81\u5b9a", "\u5728App\u6d3b\u5b58\u53e3\u888b\u4f7f\u7528N\u500d\u5238"], "tiers": [{"rate": 16.8, "up_to": 38888}], "unclear": null, "url": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1190"}, {"audience": "all", "calendar": "calendar/nextbank--all_2.ics", "checked": "2026-12-27", "days": null, "end": "2027-05-05", "ends": null, "id": "nextbank::all_2", "join_by": "2027-03-31", "label": "\u5b58\u6b3e\u5c08\u6848B", "need": null, "period": null, "quote": "50,001 ~\n2,000,000\u5143\n\u5c08\u6848\u512a\u60e0\n\u56fa\u5b9a\u5229\u73872.1%", "restricted": false, "review": false, "rule": null, "start": "2026-12-15", "starts": null, "tasks": ["\u4ee5\u4e0b 5 \u9078 1\uff0c\u6b21\u67086\u65e5\u8d77\u4eab\u512a\u60e0", "\u7576\u6708\u5237\u53615\u7b46\uff0c\u6bcf\u7b46\u6eff100\u5143", "\u5b8c\u6210\u6295\u8cc7\u5c6c\u6027\u6e2c\u9a57\u4e14\u6295\u8cc7\u5e33\u6236\u6708\u5747\u905410\u842c\u5143", "\u7576\u6708\u53f0\u5e63\u7f8e\u5143\u4e92\u63db3\u7b46\uff0c\u5408\u8a08\u6eff1,000\u7f8e\u5143", "\u6708\u5e95\u7f8e\u5143\u6d3b\u5b58\u4e3b\u5e33\u6236\u9918\u984d\u90545,000\u7f8e\u5143", "\u6210\u70ba\u85aa\u8f49\u6236\u4e14\u7576\u6708\u85aa\u8cc7\u5165\u5e33"], "tiers": [{"rate": 0.875, "up_to": 50000}, {"rate": 2.1, "up_to": 2000000}, {"rate": 1.6, "up_to": null}], "unclear": null, "url": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1274"}, {"audience": "all", "calendar": "calendar/nextbank--all.ics", "checked": "2026-12-27", "days": null, "end": "2027-03-31", "ends": null, "id": "nextbank::all", "join_by": null, "label": "\u5b58\u6b3e\u5c08\u6848A", "need": null, "period": null, "quote": "50,001\uff5e2,000,000\u5143\n\u5c08\u6848\u512a\u60e0\n\u56fa\u5b9a\u5229\u73871.6%", "restricted": false, "review": false, "rule": null, "start": "2026-12-15", "starts": null, "tasks": [], "tiers": [{"rate": 0.875, "up_to": 50000}, {"rate": 1.6, "up_to": 2000000}, {"rate": 1.435, "up_to": null}], "unclear": null, "url": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1273"}], "own_name": true}, {"account": "O-Bank", "icon": "obank.png", "id": "obank", "name": "\u738b\u9053\u9280\u884c", "offers": [{"audience": "new", "calendar": "calendar/obank-o_bank-new.ics", "checked": "2026-12-27", "days": 30, "end": "2026-12-30", "ends": "months", "id": "obank:o_bank:new", "join_by": null, "label": "\u65b0\u6236\u512a\u5229\u6d3b\u5132", "need": null, "period": "\u958b\u6236\u6b21\u4e00\u71df\u696d\u65e5\u8d771\u500b\u6708", "quote": "1 -100,000\u7684\u90e8\u5206\n12%", "restricted": false, "review": false, "rule": "\u672a\u66fe\u6301\u6709\u738b\u9053\u4efb\u4e00\u5b58\u6b3e\u5e33\u6236\u8005", "start": "2026-07-01", "starts": "next_workday", "tasks": ["\u9996\u6b21\u958b\u7acb\u738b\u9053\u5b58\u6b3e\u5e33\u6236"], "tiers": [{"rate": 12.0, "up_to": 100000}, {"rate": 2.1, "up_to": 200000}], "unclear": null, "url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign"}, {"audience": "new", "calendar": "calendar/obank-o_bank-new_2.ics", "checked": "2026-12-27", "days": 365, "end": "2026-12-31", "ends": "months", "id": "obank:o_bank:new_2", "join_by": null, "label": "\u89aa\u5b50\u5e33\u6236\u65b0\u6236\u512a\u5229\u6d3b\u5132", "need": null, "period": "12\u500b\u6708", "quote": "1 -50,000\u7684\u90e8\u5206\n8.8%", "restricted": true, "review": false, "rule": "\u672a\u6eff18\u6b72\u3001\u9996\u6b21\u958b\u6236\u7684\u672a\u6210\u5e74\u4eba", "start": "2026-06-01", "starts": "joined", "tasks": ["\u9996\u6b21\u958b\u7acb\u738b\u9053\u5b58\u6b3e\u5e33\u6236", "\u540c\u6642\u5b8c\u6210\u89aa\u5b50\u5e33\u6236\u8a2d\u5b9a"], "tiers": [{"rate": 8.8, "up_to": 50000}, {"rate": 2.1, "up_to": 200000}], "unclear": null, "url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign"}, {"audience": "all", "calendar": "calendar/obank-o_bank-all_3.ics", "checked": "2026-12-27", "days": 365, "end": "2027-08-31", "ends": "months", "id": "obank:o_bank:all_3", "join_by": null, "label": "O FOR YOU \u6276\u52a9\u5b58\u6b3e", "need": null, "period": "12\u500b\u6708", "quote": "80,001-100,000\u7684\u90e8\u52065.0%", "restricted": true, "review": false, "rule": "\u4e2d\u4f4e\u6536\u5165\u6236\u3001\u7279\u6b8a\u5883\u9047\u5bb6\u5ead\u3001\u8eab\u969c\u8005\u6216\u6276\u990a\u8eab\u969c\u89aa\u5c6c\u8005", "start": "2025-08-01", "starts": "joined", "tasks": ["\u81e8\u6ac3\u6216\u90f5\u5bc4\u7533\u8acb"], "tiers": [{"rate": 1.5, "up_to": 20000}, {"rate": 3.0, "up_to": 80000}, {"rate": 5.0, "up_to": 100000}], "unclear": null, "url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign"}, {"audience": "all", "calendar": null, "checked": "2026-12-27", "days": 365, "end": null, "ends": "months", "id": "obank:o_bank:all_2", "join_by": null, "label": "\u540c\u5fc3\u5713\u6276\u52a9\u5b58\u6b3e", "need": null, "period": "12\u500b\u6708", "quote": "50,001-100,000\u7684\u90e8\u52063.0%", "restricted": true, "review": false, "rule": "\u65b0\u4f4f\u6c11\u6216\u539f\u4f4f\u6c11\uff0c\u4e14\u6240\u5f97\u7b26\u5408\u8cc7\u683c", "start": null, "starts": "joined", "tasks": ["\u81e8\u6ac3\u6216\u90f5\u5bc4\u7533\u8acb"], "tiers": [{"rate": 1.5, "up_to": 50000}, {"rate": 3.0, "up_to": 100000}], "unclear": null, "url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign"}, {"audience": "all", "calendar": "calendar/obank-o_bank-all.ics", "checked": "2026-12-27", "days": 180, "end": "2026-12-30", "ends": "months", "id": "obank:o_bank:all", "join_by": null, "label": "6\u500b\u6708\u968e\u68af\u6d3b\u5132", "need": null, "period": "\u8f49\u5165\u6b21\u4e00\u71df\u696d\u65e5\u8d776\u500b\u6708", "quote": "1 -500,000\u7684\u90e8\u5206\n2.1%", "restricted": false, "review": false, "rule": "\u6d3b\u52d5\u671f\u9593\u9996\u6b21\u81ea\u4ed6\u884c\u8f49\u5165\u8005\uff0c\u9650\u7528\u4e00\u6b21", "start": "2026-08-10", "starts": "next_workday", "tasks": ["\u5f9e\u4ed6\u884c\u55ae\u7b46\u8f49\u51655\u842c\u5143\u4ee5\u4e0a"], "tiers": [{"rate": 2.1, "up_to": 500000}, {"rate": 1.5, "up_to": 1000000}], "unclear": "\u65b0\u6236 12% \u7d50\u675f\u5f8c\u80fd\u4e0d\u80fd\u63a5\u8457\u9818\uff0c\u5b98\u7db2\u6c92\u5beb", "url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign"}], "own_name": true}, {"account": "\u5143\u5927", "icon": "yuanta.png", "id": "yuanta", "name": "\u5143\u5927\u9280\u884c", "offers": [{"audience": "new", "calendar": "calendar/yuanta--new.ics", "checked": "2026-12-27", "days": 30, "end": "2027-03-31", "ends": "months", "id": "yuanta::new", "join_by": null, "label": "\u65b0\u6236\u6700\u9ad812%", "need": null, "period": "\u958b\u6236\u5b8c\u6210\u8d771\u500b\u6708", "quote": "0\uff5e50,000\n\uff0810,000\u4ee5\u4e0a\u958b\u59cb\u8a08\u606f\uff09\n\u4e0d\u9069\u7528\n\u56fa\u5b9a12%", "restricted": false, "review": false, "rule": "\u672a\u66fe\u6301\u6709\u5143\u5927\u81fa\u5e63\u5b58\u6b3e\u5e33\u6236\uff0c\u96505\u842c\u6236", "start": "2026-10-01", "starts": "joined", "tasks": ["\u7528\u5143\u5927e\u6ac3\u6aaf\u7dda\u4e0a\u958b\u6236"], "tiers": [{"rate": 12.0, "up_to": 50000}, {"rate": 0.825, "up_to": 499999}, {"rate": 0.885, "up_to": 999999}, {"rate": 1.125, "up_to": null}], "unclear": null, "url": "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html"}, {"audience": "existing", "calendar": "calendar/yuanta--existing.ics", "checked": "2026-12-27", "days": null, "end": "2027-03-31", "ends": null, "id": "yuanta::existing", "join_by": null, "label": "\u65e2\u6709\u5ba2\u6236\u65b0\u958b\u6578\u4f4d\u5e33\u6236", "need": null, "period": null, "quote": "1,000,000\uff5e\n+0.40%\n1.125%", "restricted": false, "review": false, "rule": "\u5df2\u6709\u5143\u5927\u81fa\u5e63\u5e33\u6236\u3001\u9996\u6b21\u958b\u6578\u4f4d\u5e33\u6236", "start": "2026-10-01", "starts": null, "tasks": ["\u7dda\u4e0a\u958b\u7acb\u5143\u5927\u6578\u4f4d\u5e33\u6236"], "tiers": [{"rate": 0.825, "up_to": 499999}, {"rate": 0.885, "up_to": 999999}, {"rate": 1.125, "up_to": null}], "unclear": null, "url": "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html"}], "own_name": false}, {"account": "\u6a02\u5929\u570b\u969b\u9280\u884c", "icon": "rakuten.png", "id": "rakuten", "name": "\u6a02\u5929\u570b\u969b\u9280\u884c", "offers": [{"audience": "new", "calendar": "calendar/rakuten--new_2.ics", "checked": "2026-12-27", "days": null, "end": "2026-12-31", "ends": null, "id": "rakuten::new_2", "join_by": "2026-11-30", "label": "11\u6708\u958b\u6236\u65b0\u6236\uff082026\u5e7412\u6708\uff09", "need": null, "period": null, "quote": "2026\u5e7412\u6708\u4eab\u6d3b\u5132\u9918\u984d\u65b0\u81fa\u5e63\u4e00\u5143\u81f3\u4e00\u842c\u5143\u5167\u4ee5\u6d3b\u5132\u5e74\u5229\u738710%\u8a08\u7b97", "restricted": false, "review": false, "rule": "2026/11/1~2026/11/30\u5167\u958b\u6236\u7684\u65b0\u5ba2\u6236", "start": "2026-12-01", "starts": null, "tasks": [], "tiers": [{"rate": 10.0, "up_to": 10000}, {"rate": 2.8, "up_to": 50000}, {"rate": 1.6, "up_to": null}], "unclear": null, "url": "https://www.rakuten-bank.com.tw/product/pay"}, {"audience": "new", "calendar": "calendar/rakuten--new.ics", "checked": "2026-12-27", "days": 30, "end": "2027-04-30", "ends": "next_month_end", "id": "rakuten::new", "join_by": "2027-03-31", "label": "\u65b0\u6236\u512a\u60e0", "need": null, "period": "\u958b\u6236\u6b21\u65e5\u5230\u6b21\u6708\u5e95", "quote": "\u6d3b\u5132\u9918\u984d\u65b0\u81fa\u5e63\u4e00\u5143\u81f3\u4e00\u842c\u5143\u5167\u4ee5\u6d3b\u5132\u5e74\u5229\u738710%\u8a08\u7b97", "restricted": false, "review": false, "rule": "2026/12/01~2027/03/31\u9996\u6b21\u958b\u6236", "start": "2026-12-01", "starts": "next_day", "tasks": ["\u7dda\u4e0a\u958b\u7acb\u6578\u4f4d\u5b58\u6b3e\u5e33\u6236"], "tiers": [{"rate": 10.0, "up_to": 10000}, {"rate": 2.8, "up_to": 50000}, {"rate": 1.6, "up_to": null}], "unclear": null, "url": "https://www.rakuten-bank.com.tw/product/pay"}, {"audience": "all", "calendar": "calendar/rakuten--all_2.ics", "checked": "2026-12-27", "days": null, "end": "2026-12-31", "ends": null, "id": "rakuten::all_2", "join_by": "2026-11-30", "label": "\u4efb\u52d9\u6d3b\u5132\uff082026\u5e7412\u6708\uff09", "need": null, "period": null, "quote": "2026\u5e7412\u6708\u4eab\u4ee5\u6d3b\u5132\u5e74\u5229\u73871.6%\u8a08\u7b97\u4e4b\u5c08\u6848\u512a\u60e0\u5229\u7387\uff0c\u6bcf\u65e5\u8a08\u606f\uff0c\u91d1\u984d\u7121\u4e0a\u9650", "restricted": false, "review": false, "rule": "2026/11/1~2026/11/30\u5df2\u9054\u6210\u4efb\u52d9\u8005", "start": "2026-12-01", "starts": null, "tasks": ["\u4ee5\u4e0b 4 \u9078 1\uff0c\u9808\u572811\u6708\u5b8c\u6210", "\u9023\u7d50\u5e33\u6236\u4ed8\u6b3e\u6210\u529f5\u6b21", "\u8a2d\u70ba\u57fa\u5bcc\u901a\u6388\u6b0a\u6263\u6b3e\u5e33\u6236", "\u8a2d\u70ba\u570b\u7968\u8b49\u5238\u5206\u6236\u5e33\u6388\u6b0a\u6263\u6b3e\u5e33\u6236", "\u8a2d\u70ba\u5eb7\u548c\u8b49\u5238\u5206\u6236\u5e33\u6388\u6b0a\u6263\u6b3e\u5e33\u6236"], "tiers": [{"rate": 1.6, "up_to": null}], "unclear": null, "url": "https://www.rakuten-bank.com.tw/product/pay"}, {"audience": "all", "calendar": "calendar/rakuten--all.ics", "checked": "2026-12-27", "days": null, "end": "2027-04-30", "ends": null, "id": "rakuten::all", "join_by": "2027-03-31", "label": "\u4efb\u52d9\u6d3b\u5132\uff082027\u5e741\u81f34\u6708\uff09", "need": null, "period": null, "quote": "\u6b21\u6708\u4eab\u6d3b\u5132\u5e74\u5229\u73871.6%\u4e4b\u512a\u60e0\u5229\u7387\uff0c\u6bcf\u65e5\u8a08\u606f\uff0c\u91d1\u984d\u7121\u4e0a\u9650", "restricted": false, "review": false, "rule": null, "start": "2027-01-01", "starts": null, "tasks": ["\u4ee5\u4e0b 4 \u9078 1\uff0c\u6b21\u6708\u4eab\u512a\u60e0", "\u7576\u6708\u9023\u7d50\u5e33\u6236\u4ed8\u6b3e\u6210\u529f5\u6b21", "\u8a2d\u70ba\u57fa\u5bcc\u901a\u6388\u6b0a\u6263\u6b3e\u5e33\u6236", "\u8a2d\u70ba\u570b\u7968\u8b49\u5238\u5206\u6236\u5e33\u6388\u6b0a\u6263\u6b3e\u5e33\u6236", "\u8a2d\u70ba\u5eb7\u548c\u8b49\u5238\u5206\u6236\u5e33\u6388\u6b0a\u6263\u6b3e\u5e33\u6236"], "tiers": [{"rate": 1.6, "up_to": null}], "unclear": null, "url": "https://www.rakuten-bank.com.tw/product/pay"}], "own_name": true}, {"account": "New New Bank", "icon": "ubot.png", "id": "ubot", "name": "\u806f\u90a6\u9280\u884c", "offers": [{"audience": "new", "calendar": "calendar/ubot-new_new_bank-new.ics", "checked": "2026-12-27", "days": 28, "end": "2027-01-20", "ends": "next_month_20th", "id": "ubot:new_new_bank:new", "join_by": "2026-12-31", "label": "\u65b0\u623610%\uff0812\u6708\u5e95\u524d\u958b\u6236\uff09", "need": null, "period": "\u958b\u6236\u7576\u670821\u65e5\u5230\u6b21\u670820\u65e5", "quote": "\u9650\u984d15\u842c(\u542b)\u5167\u4eab\u5e74\u5229\u7387\u300c\u9ad8\u5229\u6d3b\u513210%\u300d", "restricted": false, "review": false, "rule": "2026/7/1~12/31\u9996\u6b21\u958b\u7acbNew New Bank", "start": "2026-07-21", "starts": "month_21st", "tasks": ["\u9996\u6b21\u958b\u7acbNew New Bank\u6578\u4f4d\u5e33\u6236"], "tiers": [{"rate": 10.0, "up_to": 150000}], "unclear": null, "url": "https://newnewbank.com.tw/deposits2026.htm"}, {"audience": "new", "calendar": "calendar/ubot-new_new_bank-new_2.ics", "checked": "2026-12-27", "days": 28, "end": "2027-07-20", "ends": "next_month_20th", "id": "ubot:new_new_bank:new_2", "join_by": "2027-06-30", "label": "\u65b0\u623610%\uff082027\u4e0a\u534a\u5e74\u958b\u6236\uff09", "need": null, "period": "\u958b\u6236\u7576\u670821\u65e5\u5230\u6b21\u670820\u65e5", "quote": "\u9650\u984d15\u842c(\u542b)\u5167\u4eab\u5e74\u5229\u7387\u300c\u9ad8\u5229\u6d3b\u513210%\u300d", "restricted": false, "review": false, "rule": "2027/1/1~6/30\u9996\u6b21\u958b\u7acbNew New Bank", "start": "2027-01-01", "starts": "month_21st", "tasks": ["\u9996\u6b21\u958b\u7acbNew New Bank\u6578\u4f4d\u5e33\u6236"], "tiers": [{"rate": 10.0, "up_to": 150000}], "unclear": null, "url": "https://newnewbank.com.tw/deposits.htm"}, {"audience": "existing", "calendar": "calendar/ubot-new_new_bank-existing.ics", "checked": "2026-12-27", "days": null, "end": "2027-01-20", "ends": null, "id": "ubot:new_new_bank:existing", "join_by": "2026-12-31", "label": "\u820a\u6236\u91d1\u7d1a\u6703\u54e1", "need": null, "period": null, "quote": "\u4eab\u9650\u984d\u5167\u5e74\u5229\u7387\u300c\u9ad8\u5229\u6d3b\u51323%\u300d\uff0c\u903e40\u842c\u5143\u90e8\u5206\u4f9d\u724c\u544a\u5229\u7387\u8a08\u606f", "restricted": false, "review": false, "rule": null, "start": "2026-07-21", "starts": null, "tasks": ["\u4ee5\u4e0b 3 \u9078 1\uff0c\u6bcf\u6708\u5b8c\u6210\uff0c\u6b21\u6708\u4eab\u512a\u60e0", "\u7d04\u5b9a3\u7b46\u8b49\u5238\u5b9a\u671f\u5b9a\u984d\u4e26\u6210\u529f\u6263\u6b3e", "\u7576\u6708\u6210\u529f\u63a8\u85a62\u4f4d\u65b0\u6236\u958b\u6236", "\u91d1\u878d\u5361\u7576\u6708\u6d88\u8cbb\u6eff1\u842c\u5143"], "tiers": [{"rate": 3.0, "up_to": 400000}], "unclear": null, "url": "https://newnewbank.com.tw/deposits2026.htm"}, {"audience": "existing", "calendar": "calendar/ubot-new_new_bank-existing_2.ics", "checked": "2026-12-27", "days": null, "end": "2027-01-20", "ends": null, "id": "ubot:new_new_bank:existing_2", "join_by": null, "label": "\u820a\u6236\u521d\u7d1a\u6703\u54e1", "need": null, "period": null, "quote": "\u4eab\u300c\u9ad8\u5229\u6d3b\u51321.5%\u300d\uff0c\u903e40\u842c\u5143\u90e8\u5206\u4f9d\u724c\u544a\u5229\u7387\u8a08\u606f", "restricted": false, "review": false, "rule": null, "start": "2026-07-21", "starts": null, "tasks": [], "tiers": [{"rate": 1.5, "up_to": 400000}], "unclear": null, "url": "https://newnewbank.com.tw/deposits2026.htm"}, {"audience": "existing", "calendar": "calendar/ubot-new_new_bank-existing_3.ics", "checked": "2026-12-27", "days": null, "end": "2027-07-20", "ends": null, "id": "ubot:new_new_bank:existing_3", "join_by": null, "label": "\u820a\u6236\u9ad8\u5229\u6d3b\u5132", "need": null, "period": null, "quote": "\u7b26\u5408\u820a\u6236\u5b9a\u7fa9\u5373\u4eab\u300c\u9ad8\u5229\u6d3b\u51321.5%\u300d\uff0c\u903e100\u842c\u5143\u90e8\u5206\u4f9d\u724c\u544a\u5229\u7387\u8a08\u606f", "restricted": false, "review": false, "rule": null, "start": "2027-01-21", "starts": null, "tasks": [], "tiers": [{"rate": 1.5, "up_to": 1000000}], "unclear": null, "url": "https://newnewbank.com.tw/deposits.htm"}], "own_name": true}, {"account": "Karry", "icon": "kgi.png", "id": "kgi", "name": "\u51f1\u57fa\u9280\u884c", "offers": [{"audience": "new", "calendar": "calendar/kgi-karry-new.ics", "checked": "2026-12-27", "days": null, "end": "2026-12-30", "ends": null, "id": "kgi:karry:new", "join_by": null, "label": "\u65b0\u6236\u6d3b\u51328.8%", "need": null, "period": null, "quote": "\u3010\u65b0\u6236\u9650\u5b9a\u30115 \u842c\u5143(\u542b)\uff1a8.8%", "restricted": false, "review": false, "rule": "2026/7/1~12/30\u9996\u6b21\u958b\u6236\uff0c6\u500b\u6708\u5167\u672a\u92b7\u6236", "start": "2026-07-01", "starts": null, "tasks": ["\u4ee5\u4e0b 6 \u9078 1\uff0c\u6700\u5feb\u6b21\u71df\u696d\u65e5\u751f\u6548", "\u4ed6\u884c\u55ae\u7b46\u8f49\u51652\u842c\u5143", "\u8a2d\u70ba\u51f1\u57fa\u8b49\u5238\u4ea4\u5272\u5e33\u6236", "\u7576\u6708\u63db\u532f\u6eff5,000\u5143", "\u4fe1\u7528\u5361\u8cbb\u81ea\u52d5\u6263\u6b3e1\u7b46", "\u4fdd\u8cbb\u6388\u6b0a\u6263\u6b3e1\u7b46", "\u9996\u6b21\u586b\u5beb\u6295\u8cc7\u5c6c\u6027\u554f\u5377"], "tiers": [{"rate": 8.8, "up_to": 50000}], "unclear": null, "url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html"}], "own_name": true}, {"account": "\u5bcc\u90a6", "icon": "fubon.png", "id": "fubon", "name": "\u53f0\u5317\u5bcc\u90a6", "offers": [{"audience": "new", "calendar": "calendar/fubon--new.ics", "checked": "2026-12-27", "days": 180, "end": "2027-01-20", "ends": "days", "id": "fubon::new", "join_by": null, "label": "\u65b0\u6236\u6d3b\u5132\u6700\u9ad88%", "need": null, "period": "\u958b\u6236\u6210\u529f\u7576\u65e5\u8d77\u7b97180\u5929", "quote": "150,001\u5143~200,000\u5143(\u542b)\u4e4b\u90e8\u5206\u9069\u7528\u53f0\u5e63\u6d3b\u51328%\u512a\u60e0\u5229\u7387", "restricted": false, "review": false, "rule": "\u5f9e\u672a\u6301\u6709\u4efb\u4f55\u53f0\u5317\u5bcc\u90a6\u5b58\u6b3e\u5e33\u6236", "start": "2026-05-28", "starts": "joined", "tasks": ["\u7dda\u4e0a\u958b\u7acb\u5bcc\u90a6\u6578\u4f4d\u5e33\u6236"], "tiers": [{"rate": 1.0, "up_to": 150000}, {"rate": 8.0, "up_to": 200000}], "unclear": null, "url": "https://www.fubon.com/banking/event/deposit/FubonDSAPromotion/index.html"}], "own_name": false}, {"account": "e\u8ca1\u5bf6", "icon": "chb.png", "id": "chb", "name": "\u5f70\u5316\u9280\u884c", "offers": [{"audience": "existing", "calendar": "calendar/chb-e-existing_3.ics", "checked": "2026-12-27", "days": null, "end": "2026-12-31", "ends": null, "id": "chb:e:existing_3", "join_by": null, "label": "\u65e2\u6709\u6236\u4efb\u52d94%", "need": 400000, "period": null, "quote": "\u512a\u60e0\u5229\u7387\n2%\n4% \u2026 \u512a\u60e0\u984d\u5ea6\n10\u842c", "restricted": false, "review": false, "rule": "2026/1/1\u524d\u958b\u7acbe\u8ca1\u5bf6\uff0c\u6216\u65b0\u6236\u671f\u6eff", "start": "2026-01-01", "starts": null, "tasks": ["\u7576\u6708\u53f0\u5e63\u5e73\u5747\u9918\u984d\u905440\u842c\u5143", "\u518d\u5b8c\u6210\u4ee5\u4e0b 5 \u9078 3", "\u85aa\u8cc7\u8f49\u5165", "\u7f8e\u91d1\u5e73\u5747\u9918\u984d\u90542,000\u5143", "\u55ae\u7b46\u63db\u532f\u905436,000\u5143", "\u81ea\u52d5\u6263\u7e73\u672c\u884c\u8cb8\u6b3e", "\u8a2d\u70ba\u57fa\u91d1\u6263\u6b3e\u5e33\u6236"], "tiers": [{"rate": 4.0, "up_to": 100000}, {"rate": 0.98, "up_to": null}], "unclear": null, "url": "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359"}, {"audience": "new", "calendar": "calendar/chb-e-new.ics", "checked": "2026-12-27", "days": 90, "end": "2027-03-31", "ends": "months", "id": "chb:e:new", "join_by": "2026-12-31", "label": "\u65b0\u62362.5%", "need": null, "period": "\u958b\u6236\u6b21\u67081\u65e5\u8d773\u500b\u6708", "quote": "\u4eab\u6709\u512a\u60e0\u9650\u984d10\u842c\u5143\u4ee5\u5167\uff0c\u5e74\u5229\u7387\u6309\u6d3b\u671f\u5132\u84c4\u5b58\u6b3e\uff08\u542b\u4f01\u696d\u85aa\u8cc7\u8f49\u5e33\uff09\u639b\u724c\u52a0\u78bc\u81f3\u56fa\u5b9a2.5%\u8a08\u606f", "restricted": false, "review": false, "rule": "2026/1/1\u5f8c\u9996\u6b21\u958b\u7acbe\u8ca1\u5bf6", "start": "2026-02-01", "starts": "next_month_1st", "tasks": ["\u7dda\u4e0a\u958b\u7acbe\u8ca1\u5bf6"], "tiers": [{"rate": 2.5, "up_to": 100000}, {"rate": 0.98, "up_to": null}], "unclear": null, "url": "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359"}, {"audience": "existing", "calendar": "calendar/chb-e-existing_2.ics", "checked": "2026-12-27", "days": null, "end": "2026-12-31", "ends": null, "id": "chb:e:existing_2", "join_by": null, "label": "\u65e2\u6709\u6236\u4efb\u52d92%", "need": 200000, "period": null, "quote": "\u512a\u60e0\u5229\u7387\n2% \u2026 \u512a\u60e0\u984d\u5ea6\n10\u842c", "restricted": false, "review": false, "rule": "2026/1/1\u524d\u958b\u7acbe\u8ca1\u5bf6\uff0c\u6216\u65b0\u6236\u671f\u6eff", "start": "2026-01-01", "starts": null, "tasks": ["\u7576\u6708\u53f0\u5e63\u5e73\u5747\u9918\u984d\u905420\u842c\u5143", "\u518d\u5b8c\u6210\u4ee5\u4e0b 5 \u9078 3", "\u85aa\u8cc7\u8f49\u5165", "\u7f8e\u91d1\u5e73\u5747\u9918\u984d\u90541,000\u5143", "\u55ae\u7b46\u63db\u532f\u905410,000\u5143", "\u81ea\u52d5\u6263\u7e73\u672c\u884c\u8cb8\u6b3e", "\u8a2d\u70ba\u57fa\u91d1\u6263\u6b3e\u5e33\u6236"], "tiers": [{"rate": 2.0, "up_to": 100000}, {"rate": 0.98, "up_to": null}], "unclear": null, "url": "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359"}, {"audience": "existing", "calendar": "calendar/chb-e-existing.ics", "checked": "2026-12-27", "days": null, "end": "2026-12-31", "ends": null, "id": "chb:e:existing", "join_by": null, "label": "\u65e2\u6709\u6236\u57fa\u672c", "need": null, "period": null, "quote": "\u512a\u60e0\u9650\u984d10\u842c\u5143(\u542b)\u4ee5\u5167\uff0c\u5e74\u5229\u7387\u6309\u6d3b\u671f\u5132\u84c4\u5b58\u6b3e\uff08\u542b\u4f01\u696d\u85aa\u8cc7\u8f49\u5e33\uff09\u6a5f\u52d5\u5229\u7387\u52a00.05%\u8a08\u606f \u2026 \u4e2d\u592e\u9280\u884c\u516c\u5e03\u7684\u724c\u544a\u5229\u7387\uff1a\u5f70\u5316\u5546\u696d\u9280\u884c\u6d3b\u671f\u5132\u84c4\u5b58\u6b3e\u4e00\u822c\u6a5f\u52d5\u5229\u7387 0.980%", "restricted": false, "review": false, "rule": "2026/1/1\u524d\u958b\u7acbe\u8ca1\u5bf6\uff0c\u6216\u65b0\u6236\u671f\u6eff", "start": "2026-01-01", "starts": null, "tasks": [], "tiers": [{"rate": 1.03, "up_to": 100000}, {"rate": 0.98, "up_to": null}], "unclear": null, "url": "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359"}], "own_name": true}, {"account": "Richart", "icon": "richart.png", "id": "richart", "name": "\u53f0\u65b0\u9280\u884c", "offers": [{"audience": "new", "calendar": "calendar/richart-richart-new.ics", "checked": "2026-12-27", "days": null, "end": "2027-04-01", "ends": null, "id": "richart:richart:new", "join_by": null, "label": "\u65b0\u670b\u53cb\u512a\u5229\u5b50\u5e33\u6236", "need": null, "period": null, "quote": "\u4eab\u6709Richart\u512a\u5229\u5b50\u5e33\u6236\u65b0\u81fa\u5e6330\u842c\u5143(\u542b)\u4ee5\u5167\u56fa\u5b9a\u5e74\u5229\u73873.5%", "restricted": false, "review": false, "rule": "2026\u5e746\u67081\u65e5(\u542b)\u5f8c\u9996\u6b21\u958b\u7acbRichart\u5e33\u6236", "start": "2026-07-02", "starts": null, "tasks": ["\u958b\u7acbRichart\u512a\u5229\u5b50\u5e33\u6236", "\u628a\u9322\u8f49\u5165\u512a\u5229\u5b50\u5e33\u6236"], "tiers": [{"rate": 3.5, "up_to": 300000}], "unclear": null, "url": "https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40"}, {"audience": "existing", "calendar": "calendar/richart-richart-existing.ics", "checked": "2026-12-27", "days": null, "end": "2027-04-01", "ends": null, "id": "richart:richart:existing", "join_by": null, "label": "\u597d\u670b\u53cb\u512a\u5229\u5b50\u5e33\u6236", "need": null, "period": null, "quote": "\u53ef\u65bc\u65b0\u81fa\u5e63100\u842c\u5143(\u542b)\u4ee5\u5167\u4eab\u6709\u56fa\u5b9a\u5e74\u5229\u73871.8%", "restricted": false, "review": false, "rule": "2026\u5e745\u670831\u65e5(\u542b)\u524d\u5df2\u958b\u7acbRichart\u5e33\u6236", "start": "2026-07-02", "starts": null, "tasks": ["\u4ee5\u4e0b 4 \u9078 1\uff08\u53e6\u9808\u628a\u9322\u5b58\u5165\u512a\u5229\u5b50\u5e33\u6236\uff09", "\u6bcf\u6708\u4efb7\u500b\u71df\u696d\u65e5\u4e3b\u5e33\u6236\u9918\u984d\u905410\u842c\u5143", "\u5916\u5e63\u6d3b\u5b58\u90542,000\u7f8e\u5143\u621625\u842c\u65e5\u5713", "\u9810\u7d04\u53f0\u80a1\u5b9a\u671f\u5b9a\u984d\u4e26\u6263\u6b3e\u6210\u529f", "\u8a2d\u5b9a\u4e3b\u5e33\u6236\u70ba\u5099\u7528\u91d1\u6388\u6b0a\u6263\u6b3e\u5e33\u6236"], "tiers": [{"rate": 1.8, "up_to": 1000000}], "unclear": null, "url": "https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40"}], "own_name": true}, {"account": "Hokii", "icon": "tbb.png", "id": "tbb", "name": "\u81fa\u7063\u4f01\u9280", "offers": [{"audience": "new", "calendar": "calendar/tbb-hokii-new.ics", "checked": "2026-12-27", "days": 60, "end": "2028-01-20", "ends": "months", "id": "tbb:hokii:new", "join_by": null, "label": "\u65b0\u62363.5%", "need": null, "period": "\u958b\u6236\u7576\u6708\u6216\u6b21\u670821\u65e5\u8d772\u500b\u6708", "quote": "\u9996\u6b21\u958b\u7acbHokii\u81fa\u5e63\u6578\u4f4d\u5e33\u6236\uff0c\u4eab3.5%\u512a\u60e0\u5e74\u5229\u7387 \u2026 \u512a\u60e0\u5b58\u6b3e\u984d\u5ea6\u4e0a\u9650\u70ba\u65b0\u81fa\u5e6315\u842c\u5143", "restricted": false, "review": false, "rule": "2027/1/1\u8d77\u9996\u6b21\u958b\u7acbHokii", "start": "2027-01-01", "starts": "cutoff_18th", "tasks": ["\u7dda\u4e0a\u958b\u7acbHokii\u6578\u4f4d\u5e33\u6236"], "tiers": [{"rate": 3.5, "up_to": 150000}], "unclear": null, "url": "https://www.tbb.com.tw/zh-tw/digital/hokii/digital-account/intro"}, {"audience": "existing", "calendar": "calendar/tbb-hokii-existing_3.ics", "checked": "2026-12-27", "days": null, "end": "2028-01-20", "ends": null, "id": "tbb:hokii:existing_3", "join_by": null, "label": "\u65e2\u6709\u6236\u5b8c\u62103\u9805\u4efb\u52d9", "need": null, "period": null, "quote": "\u65e2\u6709\u6236\u6700\u9ad82.9%\uff1a\u57fa\u672c\u512a\u60e0\u5e74\u5229\u73871.9%\uff0c\u52a0\u78bc\u6700\u9ad81% \u2026 \u512a\u60e0\u5b58\u6b3e\u984d\u5ea6\u4e0a\u9650\u70ba\u65b0\u81fa\u5e6315\u842c\u5143", "restricted": false, "review": false, "rule": null, "start": "2027-01-01", "starts": null, "tasks": ["\u6bcf\u6708\u5b8c\u6210\u4ee5\u4e0b 5 \u9078 3", "Hokii\u9918\u984d18\u65e5\u905425\u842c\u5143", "\u53f0\u7063Pay\u6383\u78bc\u6eff800\u5143", "\u63db\u532f\u6eff8,000\u5143", "\u672c\u884c\u4fe1\u7528\u5361\u6d88\u8cbb\u6eff6,000\u5143", "\u516c\u53f8\u85aa\u8cc7\u8f49\u5165"], "tiers": [{"rate": 2.9, "up_to": 150000}], "unclear": null, "url": "https://www.tbb.com.tw/zh-tw/digital/hokii/digital-account/intro"}, {"audience": "existing", "calendar": "calendar/tbb-hokii-existing_2.ics", "checked": "2026-12-27", "days": null, "end": "2028-01-20", "ends": null, "id": "tbb:hokii:existing_2", "join_by": null, "label": "\u65e2\u6709\u6236\u5b8c\u62102\u9805\u4efb\u52d9", "need": null, "period": null, "quote": "\u65e2\u6709\u6236\u512a\u60e0\uff1a\u4eab1.9%\u512a\u60e0\u5e74\u5229\u7387 \u2026 \u5b8c\u6210\u4efb\u90782\u9805\u4efb\u52d9\uff1a\u512a\u60e0\u5e74\u5229\u7387\u52a0\u78bc0.5% \u2026 \u512a\u60e0\u5b58\u6b3e\u984d\u5ea6\u4e0a\u9650\u70ba\u65b0\u81fa\u5e6315\u842c\u5143", "restricted": false, "review": false, "rule": null, "start": "2027-01-01", "starts": null, "tasks": ["\u6bcf\u6708\u5b8c\u6210\u4ee5\u4e0b 5 \u9078 2", "Hokii\u9918\u984d18\u65e5\u905425\u842c\u5143", "\u53f0\u7063Pay\u6383\u78bc\u6eff800\u5143", "\u63db\u532f\u6eff8,000\u5143", "\u672c\u884c\u4fe1\u7528\u5361\u6d88\u8cbb\u6eff6,000\u5143", "\u516c\u53f8\u85aa\u8cc7\u8f49\u5165"], "tiers": [{"rate": 2.4, "up_to": 150000}], "unclear": null, "url": "https://www.tbb.com.tw/zh-tw/digital/hokii/digital-account/intro"}, {"audience": "existing", "calendar": "calendar/tbb-hokii-existing.ics", "checked": "2026-12-27", "days": null, "end": "2028-01-20", "ends": null, "id": "tbb:hokii:existing", "join_by": null, "label": "\u65e2\u6709\u6236\u57fa\u672c", "need": null, "period": null, "quote": "\u65e2\u6709\u6236\u512a\u60e0\uff1a\u4eab1.9%\u512a\u60e0\u5e74\u5229\u7387 \u2026 \u512a\u60e0\u5b58\u6b3e\u984d\u5ea6\u4e0a\u9650\u70ba\u65b0\u81fa\u5e6315\u842c\u5143", "restricted": false, "review": false, "rule": null, "start": "2027-01-01", "starts": null, "tasks": [], "tiers": [{"rate": 1.9, "up_to": 150000}], "unclear": null, "url": "https://www.tbb.com.tw/zh-tw/digital/hokii/digital-account/intro"}], "own_name": true}, {"account": "Bankee", "icon": "bankee.png", "id": "bankee", "name": "\u9060\u6771\u5546\u9280", "offers": [{"audience": "existing", "calendar": "calendar/bankee-bankee-existing.ics", "checked": "2026-12-27", "days": null, "end": "2027-12-31", "ends": null, "id": "bankee:bankee:existing", "join_by": null, "label": "\u793e\u7fa4\u5708\u512a\u60e0\uff08\u6700\u4f4e\u4e00\u7d1a\uff09", "need": null, "period": null, "quote": "\u512a\u60e0\u6700\u9ad83.435% \u2026 10,000\u5143\n(\u542b) \u2026 100,000(\u542b)\n\uff5e\n300,000", "restricted": false, "review": false, "rule": "\u6709\u63a8\u85a6\u597d\u53cb\u7684Bankee\u6703\u54e1", "start": null, "starts": null, "tasks": ["\u88ab\u63a8\u85a6\u4eba\u6708\u5747\u5b58\u6b3e\u5408\u8a08\u6eff10\u842c\u5143", "\u5408\u8a08\u8d8a\u9ad8\u984d\u5ea6\u8d8a\u5927\uff0c\u6eff1\u5104\u5143\u4eab500\u842c\u984d\u5ea6"], "tiers": [{"rate": 3.435, "up_to": 10000}, {"rate": 1.435, "up_to": null}], "unclear": null, "url": "https://www.bankee.com.tw/deposit.html"}, {"audience": "existing", "calendar": "calendar/bankee-bankee-existing_2.ics", "checked": "2026-12-27", "days": 180, "end": "2027-12-31", "ends": "months", "id": "bankee:bankee:existing_2", "join_by": null, "label": "\u597d\u53cb\u63a8\u85a6\uff1a\u63a8\u85a6\u4eba", "need": null, "period": "\u63a8\u85a6\u6210\u529f\u6b21\u670821\u65e5\u8d776\u500b\u6708\uff0c\u518d\u63a8\u85a6\u53ef\u5ef6\u9577", "quote": "\u7686\u4eab NT$50,000 \u984d\u5ea6\u5167\uff08\u542b\uff093.435% \u512a\u5b58\u5229\u7387 6 \u500b\u6708", "restricted": false, "review": false, "rule": "\u5df2\u6709Bankee\u6578\u4f4d\u5b58\u6b3e\u5e33\u6236\u7684\u6703\u54e1", "start": null, "starts": "next_month_21st", "tasks": ["\u63a8\u85a6\u81f3\u5c111\u4f4d\u65b0\u6236\u5b8c\u6210\u958b\u6236"], "tiers": [{"rate": 3.435, "up_to": 50000}, {"rate": 1.435, "up_to": null}], "unclear": null, "url": "https://www.bankee.com.tw/event/26Pa/index.html"}, {"audience": "new", "calendar": "calendar/bankee-bankee-new.ics", "checked": "2026-12-27", "days": 180, "end": "2027-12-31", "ends": "months", "id": "bankee:bankee:new", "join_by": null, "label": "\u597d\u53cb\u63a8\u85a6\uff1a\u88ab\u63a8\u85a6\u65b0\u6236", "need": null, "period": "\u958b\u6236\u6b21\u670821\u65e5\u8d776\u500b\u6708", "quote": "\u7686\u4eab NT$50,000 \u984d\u5ea6\u5167\uff08\u542b\uff093.435% \u512a\u5b58\u5229\u7387 6 \u500b\u6708", "restricted": false, "review": false, "rule": "\u672a\u66fe\u6301\u6709Bankee\u4fe1\u7528\u5361\u6216\u5b58\u6b3e\u5e33\u6236\u8005", "start": null, "starts": "next_month_21st", "tasks": ["\u7528\u597d\u53cb\u7684\u63a8\u85a6\u78bc\u958b\u6236"], "tiers": [{"rate": 3.435, "up_to": 50000}, {"rate": 1.435, "up_to": null}], "unclear": null, "url": "https://www.bankee.com.tw/event/26Pa/index.html"}, {"audience": "all", "calendar": null, "checked": "2026-12-27", "days": null, "end": null, "ends": null, "id": "bankee:bankee:all", "join_by": null, "label": "\u57fa\u672c\u6d3b\u5b58", "need": null, "period": null, "quote": "\u958b\u6236\u5373\u4eab\n1.435\uff05\n\u5229\u7387\n\u7121\u984d\u5ea6\u4e0a\u9650\uff0c\u7121\u4efb\u52d9\u9580\u6abb", "restricted": false, "review": false, "rule": null, "start": null, "starts": null, "tasks": [], "tiers": [{"rate": 1.435, "up_to": null}], "unclear": null, "url": "https://www.bankee.com.tw/deposit.html"}], "own_name": true}, {"account": "\u797f\u5bf6i\u5b58", "icon": "bop.png", "id": "bop", "name": "\u677f\u4fe1\u9280\u884c", "offers": [{"audience": "new", "calendar": "calendar/bop-i-new.ics", "checked": "2026-12-27", "days": null, "end": "2027-03-31", "ends": null, "id": "bop:i:new", "join_by": "2026-12-31", "label": "\u65b0\u62363%", "need": null, "period": null, "quote": "\u6d3b\u5b58\u5229\u73873%(\u65b0\u6236\u9650\u5b9a \u2026 \u984d\u5ea6\u4e0a\u9650\u70ba\u65b0\u81fa\u5e6310\u842c\u5143(\u542b)", "restricted": false, "review": false, "rule": "\u65b0\u6236\uff0c2026/12/31\u524d\u5b8c\u6210\u958b\u6236", "start": null, "starts": null, "tasks": ["\u7dda\u4e0a\u958b\u7acb\u797f\u5bf6i\u5b58"], "tiers": [{"rate": 3.0, "up_to": 100000}], "unclear": null, "url": "https://www.bop.com.tw/Announcement/AnnouncementDetail?aid=1466\u0026scy=Infor\u0026spe=Personal"}], "own_name": true}, {"account": "SnY", "icon": "hncb.png", "id": "hncb", "name": "\u83ef\u5357\u9280\u884c", "offers": [{"audience": "all", "calendar": "calendar/hncb-sny-all_4.ics", "checked": "2026-12-27", "days": null, "end": "2027-12-31", "ends": null, "id": "hncb:sny:all_4", "join_by": null, "label": "2027\u5e74\u7d81\u8b49\u5238\u6236\u4e26\u5b58\u6eff30\u842c\u5143", "need": 300000, "period": null, "quote": "\u81fa\u5e63 SnY \u5e33\u6236\u65b0\u81fa\u5e6310\u842c\u5143(\u542b)\u4ee5\u5167\u4e4b\u5b58\u6b3e \u2026 \u6236\u6700\u9ad8\u512a\u60e0\u5e74\u5229\u73872.7%", "restricted": false, "review": false, "rule": "\u958b\u7acb\u81fa\u5e63SnY\u5e33\u6236\u7684\u672c\u570b\u7c4d\u81ea\u7136\u4eba", "start": "2027-01-01", "starts": null, "tasks": ["\u7d81\u5b9a\u70ba\u81fa\u5e63\u8b49\u5238\u4ea4\u5272\u6236", "\u524d\u6708\u5e73\u5747\u9918\u984d\u905430\u842c\u5143"], "tiers": [{"rate": 2.7, "up_to": 100000}, {"rate": 0.98, "up_to": null}], "unclear": null, "url": "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new"}, {"audience": "all", "calendar": "calendar/hncb-sny-all_3.ics", "checked": "2026-12-27", "days": null, "end": "2027-12-31", "ends": null, "id": "hncb:sny:all_3", "join_by": null, "label": "2027\u5e74\u7d81\u8b49\u5238\u6236", "need": null, "period": null, "quote": "\u81fa\u5e63 SnY \u5e33\u6236\u65b0\u81fa\u5e6310\u842c\u5143(\u542b)\u4ee5\u5167\u4e4b\u5b58\u6b3e \u2026 \u73fe\u884c\u512a\u60e0\u5229\u73872.3%", "restricted": false, "review": false, "rule": "\u958b\u7acb\u81fa\u5e63SnY\u5e33\u6236\u7684\u672c\u570b\u7c4d\u81ea\u7136\u4eba", "start": "2027-01-01", "starts": null, "tasks": ["\u7d81\u5b9a\u70ba\u81fa\u5e63\u8b49\u5238\u4ea4\u5272\u6236"], "tiers": [{"rate": 2.3, "up_to": 100000}, {"rate": 0.98, "up_to": null}], "unclear": null, "url": "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new"}, {"audience": "all", "calendar": "calendar/hncb-sny-all_2.ics", "checked": "2026-12-27", "days": null, "end": "2027-12-31", "ends": null, "id": "hncb:sny:all_2", "join_by": null, "label": "2027\u5e74\u5b58\u6eff30\u842c\u5143", "need": 300000, "period": null, "quote": "\u81fa\u5e63 SnY \u5e33\u6236\u65b0\u81fa\u5e6310\u842c\u5143(\u542b)\u4ee5\u5167\u4e4b\u5b58\u6b3e \u2026 \u6700\u9ad8\u512a\u60e0\u5e74\u5229\u73872.2%", "restricted": false, "review": false, "rule": "\u958b\u7acb\u81fa\u5e63SnY\u5e33\u6236\u7684\u672c\u570b\u7c4d\u81ea\u7136\u4eba", "start": "2027-01-01", "starts": null, "tasks": ["\u524d\u6708\u5e73\u5747\u9918\u984d\u905430\u842c\u5143"], "tiers": [{"rate": 2.2, "up_to": 100000}, {"rate": 0.98, "up_to": null}], "unclear": null, "url": "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new"}, {"audience": "all", "calendar": "calendar/hncb-sny-all.ics", "checked": "2026-12-27", "days": null, "end": "2027-12-31", "ends": null, "id": "hncb:sny:all", "join_by": null, "label": "2027\u5e74\u57fa\u672c\u512a\u60e0", "need": null, "period": null, "quote": "\u81fa\u5e63 SnY \u5e33\u6236\u65b0\u81fa\u5e6310\u842c\u5143(\u542b)\u4ee5\u5167\u4e4b\u5b58\u6b3e \u2026 \u73fe\u884c\u512a\u60e0\u5229\u73871.8%", "restricted": false, "review": false, "rule": "\u958b\u7acb\u81fa\u5e63SnY\u5e33\u6236\u7684\u672c\u570b\u7c4d\u81ea\u7136\u4eba", "start": "2027-01-01", "starts": null, "tasks": [], "tiers": [{"rate": 1.8, "up_to": 100000}, {"rate": 0.98, "up_to": null}], "unclear": null, "url": "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new"}], "own_name": true}, {"account": "Cloud Bank", "icon": "scsb.png", "id": "scsb", "name": "\u4e0a\u6d77\u5546\u9280", "offers": [{"audience": "all", "calendar": "calendar/scsb-cloud_bank-all.ics", "checked": "2026-12-27", "days": null, "end": "2027-06-30", "ends": null, "id": "scsb:cloud_bank:all", "join_by": null, "label": "\u53f0\u5e63\u6d3b\u5b58\u512a\u5229", "need": null, "period": null, "quote": "\u53f0\u5e63\u6d3b\u5b58\u512a\u60e0\u5229\u7387\n2.21% \u2026 \u9650\u984d NTD20 \u842c", "restricted": false, "review": false, "rule": "\u4e0a\u6d77\u5546\u9280\u6578\u4f4d\u5b58\u6b3e\u5e33\u6236", "start": "2026-01-01", "starts": null, "tasks": [], "tiers": [{"rate": 2.21, "up_to": 200000}], "unclear": null, "url": "https://apply.scsb.com.tw/content/cloudbank/index.html"}, {"audience": "all", "calendar": "calendar/scsb-cloud_bank-all_2.ics", "checked": "2026-12-27", "days": null, "end": "2027-06-30", "ends": null, "id": "scsb:cloud_bank:all_2", "join_by": null, "label": "\u53f0\u5e63\u6d3b\u5b58\u512a\u5229", "need": null, "period": null, "quote": "\u81fa\u5e63\u6d3b\u5b58\u512a\u60e0\u5229\u73872.21%(\u9650\u984dNT20\u842c\uff0c\u689d\u4ef6\u52a0\u78bc\u81f3NTD30\u842c)", "restricted": false, "review": false, "rule": "\u4e0a\u6d77\u5546\u9280\u6578\u4f4d\u5b58\u6b3e\u5e33\u6236", "start": "2027-01-01", "starts": null, "tasks": [], "tiers": [{"rate": 2.21, "up_to": 200000}], "unclear": null, "url": "https://www.scsb.com.tw/content/dig/dig27_a.html"}], "own_name": true}, {"account": "\u81fa\u9280", "icon": "bot.png", "id": "bot", "name": "\u81fa\u7063\u9280\u884c", "offers": [{"audience": "all", "calendar": "calendar/bot--all.ics", "checked": "2026-12-27", "days": null, "end": "2026-12-31", "ends": null, "id": "bot::all", "join_by": null, "label": "\u9ad8\u5229\u6d3b\u5b58", "need": null, "period": null, "quote": "\u5b58\u6b3e\u65b0\u81fa\u5e63 10 \u842c\u5143\uff08\u542b\uff09\u4ee5\u5167\uff0c\u6309\u65b0\u81fa\u5e63\u5b9a\u671f\u5132\u84c4\u5b58\u6b3e\u4e00\u5e74\u671f\u4e00\u822c\u6a5f\u52d5\u5229\u7387\u52a0 0.36% \u8a08\u606f \u2026 \u4e2d\u592e\u9280\u884c\u516c\u5e03\u7684\u724c\u544a\u5229\u7387\uff1a\u81fa\u7063\u9280\u884c\u5b9a\u671f\u5132\u84c4\u5b58\u6b3e\u4e00\u5e74\u671f\u4e00\u822c\u6a5f\u52d5\u5229\u7387 1.840%", "restricted": false, "review": false, "rule": "\u81fa\u7063\u9280\u884c\u65b0\u81fa\u5e63\u6578\u4f4d\u5b58\u6b3e\u5e33\u6236", "start": "2026-01-01", "starts": null, "tasks": [], "tiers": [{"rate": 2.2, "up_to": 100000}], "unclear": null, "url": "https://event.bot.com.tw/digital-deposit/campaign/6"}], "own_name": false}, {"account": "\u571f\u9280", "icon": "landbank.png", "id": "landbank", "name": "\u571f\u5730\u9280\u884c", "offers": [{"audience": "all", "calendar": null, "checked": "2026-12-27", "days": null, "end": null, "ends": null, "id": "landbank::all", "join_by": null, "label": "\u6578\u4f4d\u5b58\u6b3e\u512a\u60e0", "need": null, "period": null, "quote": "\u6d3b\u671f\u5132\u84c4\u5b58\u6b3e\u6bcf\u65e5\u9918\u984d\u65b0\u81fa\u5e63\n10\u842c\u5143\n(\u542b)\u4ee5\u5167\uff0c\u6309\u65b0\u81fa\u5e63\u5b9a\u671f\u5132\u84c4\u5b58\u6b3e\u4e00\u5e74\u671f\u4e00\u822c\u6a5f\u52d5\u5229\u7387\n+0.215% \u2026 \u4e2d\u592e\u9280\u884c\u516c\u5e03\u7684\u724c\u544a\u5229\u7387\uff1a\u81fa\u7063\u571f\u5730\u9280\u884c\u5b9a\u671f\u5132\u84c4\u5b58\u6b3e\u4e00\u5e74\u671f\u4e00\u822c\u6a5f\u52d5\u5229\u7387 1.840%", "restricted": false, "review": false, "rule": "\u571f\u9280\u65b0\u81fa\u5e63\u6578\u4f4d\u5b58\u6b3e\u5e33\u6236", "start": null, "starts": null, "tasks": [], "tiers": [{"rate": 2.055, "up_to": 100000}], "unclear": null, "url": "https://www.landbank.com.tw/Bulletin/Detail/4827b4f2-618c-436c-968d-ac9200a45092?code=H300"}], "own_name": false}, {"account": "iLEO", "icon": "ileo.png", "id": "ileo", "name": "\u7b2c\u4e00\u9280\u884c", "offers": [{"audience": "all", "calendar": "calendar/ileo-ileo-all.ics", "checked": "2026-12-27", "days": null, "end": "2026-12-31", "ends": null, "id": "ileo:ileo:all", "join_by": null, "label": "\u9ad8\u5229\u6d3b\u5b58", "need": null, "period": null, "quote": "12\u842c\u5143(\u542b)\u5167\u4eab2%\u9ad8\u5229\u6d3b\u5b58", "restricted": false, "review": false, "rule": null, "start": null, "starts": null, "tasks": [], "tiers": [{"rate": 2.0, "up_to": 120000}], "unclear": null, "url": "https://www.ileolife.com/"}], "own_name": true}, {"account": "Lolly Bank", "icon": "tcbbank.png", "id": "tcbbank", "name": "\u53f0\u4e2d\u9280\u884c", "offers": [{"audience": "new", "calendar": "calendar/tcbbank-lolly_bank-new.ics", "checked": "2026-12-27", "days": null, "end": "2027-06-20", "ends": null, "id": "tcbbank:lolly_bank:new", "join_by": null, "label": "\u65b0\u670b\u53cb1.88%", "need": null, "period": null, "quote": "\u4eab\u6709\u65b0\u81fa\u5e6310\u842c\u5143(\u542b)\u4ee5\u5167\uff0c\u63091.88%\u56fa\u5b9a\u5e74\u5229\u7387\u8a08\u606f", "restricted": false, "review": false, "rule": "\u672a\u66fe\u6709\u53f0\u4e2d\u9280\u884c\u5e33\u6236\uff0c\u96505,000\u540d", "start": "2026-12-21", "starts": null, "tasks": ["\u7dda\u4e0a\u958b\u7acbLolly Bank\u6578\u4f4d\u5e33\u6236"], "tiers": [{"rate": 1.88, "up_to": 100000}], "unclear": null, "url": "https://www.lollybank.com.tw/newsDetail.html?id=820e48b0-f204-41c3-966c-2f6d18695c03"}, {"audience": "existing", "calendar": "calendar/tcbbank-lolly_bank-existing.ics", "checked": "2026-12-27", "days": null, "end": "2027-06-20", "ends": null, "id": "tcbbank:lolly_bank:existing", "join_by": null, "label": "\u597d\u9ebb\u54091%", "need": null, "period": null, "quote": "\u4eab\u6709\u65b0\u81fa\u5e6310\u842c\u5143(\u542b)\u4ee5\u5167\uff0c\u63091%\u56fa\u5b9a\u5e74\u5229\u7387\u8a08\u606f", "restricted": false, "review": false, "rule": "2026/11/30\u524d\u5df2\u958b\u7acbLolly Bank", "start": "2026-12-21", "starts": null, "tasks": [], "tiers": [{"rate": 1.0, "up_to": 100000}], "unclear": null, "url": "https://www.lollybank.com.tw/newsDetail.html?id=820e48b0-f204-41c3-966c-2f6d18695c03"}], "own_name": true}, {"account": "DAWHO", "icon": "dawho.svg", "id": "dawho", "name": "\u6c38\u8c50\u9280\u884c", "offers": [{"audience": "all", "calendar": "calendar/dawho-dawho-all_2.ics", "checked": "2026-12-27", "days": null, "end": "2027-06-30", "ends": null, "id": "dawho:dawho:all", "join_by": null, "label": "\u5927\u6236\u7b49\u7d1a\uff082026\u4e0b\u534a\u5e74\uff09", "need": null, "period": null, "quote": "\u65b0\u81fa\u5e6330\u842c\u5143(\u542b)\u4ee5\u4e0b\n1.5%", "restricted": false, "review": false, "rule": null, "start": "2026-07-01", "starts": null, "tasks": ["\u4ee5\u4e0b 4 \u9078 1\uff0c\u6b21\u6708\u5347\u7d1a\u5927\u6236", "\u7576\u6708\u5e73\u5747\u8ca1\u5bcc\u905430\u842c\u5143", "\u53f0\u5e63\u63db\u5916\u5e63\u55ae\u7b46\u90545,000\u5143", "\u8a2d\u70ba\u6c38\u8c50\u4fe1\u8cb8\u6388\u6b0a\u6263\u6b3e\u5e33\u6236", "\u671f\u9593\u5167\u65b0\u6703\u54e1\uff1a\u7d81\u6c38\u8c50\u91d1\u8b49\u5238\u4e26\u6210\u4ea41\u7b46\u53f0\u80a1"], "tiers": [{"rate": 1.5, "up_to": 300000}], "unclear": null, "url": "https://dawho.tw/about/saving/"}, {"audience": "new", "calendar": "calendar/dawho-dawho-new.ics", "checked": "2026-12-27", "days": 30, "end": "2026-12-31", "ends": "next_month_end", "id": "dawho:dawho:new", "join_by": null, "label": "\u65b0\u6703\u54e1\u5927\u6236\u7b49\u7d1a\uff082026\u4e0b\u534a\u5e74\uff09", "need": null, "period": "\u6210\u70ba\u6703\u54e1\u5230\u6b21\u6708\u5e95", "quote": "\u65b0\u81fa\u5e63 30 \u842c\u5143(\u542b)\u4ee5\u4e0b\uff1a\n1.5%", "restricted": false, "review": false, "rule": "\u512a\u60e0\u671f\u9593\u5167\u6210\u70baDAWHO\u7db2\u9280\u6703\u54e1", "start": "2026-07-01", "starts": "joined", "tasks": ["\u958b\u6236\u4e26\u6210\u70baDAWHO\u7db2\u9280\u6703\u54e1"], "tiers": [{"rate": 1.5, "up_to": 300000}], "unclear": null, "url": "https://dawho.tw/hot/2026h2offer/"}], "own_name": true}, {"account": "\u5408\u5eab", "icon": "tcb.png", "id": "tcb", "name": "\u5408\u4f5c\u91d1\u5eab", "offers": [{"audience": "all", "calendar": "calendar/tcb--all.ics", "checked": "2026-12-27", "days": null, "end": "2026-12-31", "ends": null, "id": "tcb::all", "join_by": null, "label": "\u512a\u60e0\u6d3b\u5132\u5c08\u6848", "need": null, "period": null, "quote": "\u5c08\u6848\u5229\u7387\uff1a\u5e74\u5229\u73871.5% \u2026 \u5c08\u6848\u9069\u7528\u91d1\u984d\uff1a\u65b0\u81fa\u5e6312\u842c\u5143\u6574", "restricted": false, "review": false, "rule": "\u5408\u5eab\u6578\u4f4d\u5b58\u6b3e\u5e33\u6236", "start": "2026-01-01", "starts": null, "tasks": [], "tiers": [{"rate": 1.5, "up_to": 120000}], "unclear": null, "url": "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/twd-services/digital-demand-deposit/promotion-01"}], "own_name": false}, {"account": "LINE Bank", "icon": "linebank.svg", "id": "linebank", "name": "LINE Bank", "offers": [{"audience": "all", "calendar": "calendar/linebank-line_bank-all.ics", "checked": "2026-12-27", "days": null, "end": "2027-06-30", "ends": null, "id": "linebank:line_bank:all", "join_by": null, "label": "\u53e3\u888b\u5e33\u6236", "need": null, "period": null, "quote": "\u53e3\u888b\u5e33\u6236\u4e4b\u5b58\u6b3e\u9918\u984d(\u6700\u9ad8\u65b0\u81fa\u5e633,000\u842c\u5143\u6574)\u65bc\u5c08\u6848\u671f\u9593\u5167\u7686\u4eab\u6709\u6d3b\u671f\u5132\u84c4\u5b58\u6b3e\u5e74\u5229\u7387\u52a0\u78bc\u81f31.5%", "restricted": false, "review": false, "rule": null, "start": "2025-03-24", "starts": null, "tasks": ["\u958b\u7acb\u53e3\u888b\u5e33\u6236", "\u628a\u9322\u5b58\u5165\u53e3\u888b\u5e33\u6236"], "tiers": [{"rate": 1.5, "up_to": 30000000}], "unclear": null, "url": "https://www.linebank.com.tw/deposit/pocket-account"}], "own_name": true}, {"account": "MegaLite", "icon": "megabank.png", "id": "megabank", "name": "\u5146\u8c50\u9280\u884c", "offers": [{"audience": "all", "calendar": null, "checked": "2026-12-27", "days": null, "end": null, "ends": null, "id": "megabank:megalite:all", "join_by": null, "label": "\u512a\u60e0\u6d3b\u5132", "need": null, "period": null, "quote": "\u672c\u884c\u65b0\u53f0\u5e63\u6578\u4f4d\u5b58\u6b3e\u5e33\u6236\u5341\u842c\u5143\u9650\u984d\u5167\u4e4b\u512a\u60e0\u6d3b\u5132\u5e74\u5229\u7387\uff0c\u6309\u300c\u65b0\u53f0\u5e63\u6d3b\u5132\u6a5f\u52d5\u5229\u7387\u300d\u52a00.395\uff05 \u2026 \u4e2d\u592e\u9280\u884c\u516c\u5e03\u7684\u724c\u544a\u5229\u7387\uff1a\u5146\u8c50\u570b\u969b\u5546\u696d\u9280\u884c\u6d3b\u671f\u5132\u84c4\u5b58\u6b3e\u4e00\u822c\u6a5f\u52d5\u5229\u7387 0.930%", "restricted": false, "review": false, "rule": null, "start": "2026-01-01", "starts": null, "tasks": [], "tiers": [{"rate": 1.325, "up_to": 100000}], "unclear": null, "url": "https://www.megabank.com.tw/about/announcement/info/public/public-detail?sno=544d3fb1043c44b894e4eefb329fcfbe"}], "own_name": true}]</script>
+<script>
+// 利息、天數與分區的計算。不碰畫面，所以可以單獨測試。
+const LONG_DAYS = 90;
+const EXAMPLE = 300000;
+const YEAR = 365;
+// 利率到這裡以上才值得繼續存；網頁會換成設定檔裡金幣的標準。
+let goodRate = 2;
+
+const dayNumber = iso => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return Date.UTC(year, month - 1, day) / 864e5;
+};
+// 今天到某一天還有幾天；0 是今天，負數是已經過了。
+const daysUntil = (iso, today) => dayNumber(iso) - dayNumber(today);
+
+const isoOf = n => new Date(n * 864e5).toISOString().slice(0, 10);
+// 某個月的某一天；沒有那一天（例如 2/30）就是月底。by 是往後幾個月。
+function dayInMonth(iso, by, day) {
+  const [year, month] = iso.split("-").map(Number);
+  const last = new Date(Date.UTC(year, month + by, 0)).getUTCDate();
+  return isoOf(Date.UTC(year, month - 1 + by, Math.min(day, last)) / 864e5);
+}
+const dateOf = iso => Number(iso.slice(8));
+// 落在星期一到五的放假日，來自人事行政總處的辦公日曆表：https://data.gov.tw/dataset/14718
+// 每年公布下一年的之後要補上；還沒補的年份只跳過週末，到期日會早幾天，不會晚。
+const HOLIDAYS = new Set(`2026-12-25
+  2027-01-01 2027-02-04 2027-02-05 2027-02-08 2027-02-09 2027-02-10 2027-03-01 2027-04-05 2027-04-06
+  2027-04-30 2027-06-09 2027-09-15 2027-09-28 2027-10-11 2027-10-25 2027-12-24 2027-12-31`.split(/\s+/));
+function nextWorkday(iso) {
+  let n = dayNumber(iso) + 1;
+  while ([0, 6].includes(new Date(n * 864e5).getUTCDay()) || HOLIDAYS.has(isoOf(n))) n++;
+  return isoOf(n);
+}
+/* 有天數限制的優惠，照官網的規則算。joined 是開戶（或完成條件）那天。 */
+// 從哪天開始領。
+const FIRST_DAY = {
+  joined: joined => joined,
+  next_day: joined => isoOf(dayNumber(joined) + 1),
+  next_workday: nextWorkday,
+  next_month_1st: joined => dayInMonth(joined, 1, 1),
+  next_month_21st: joined => dayInMonth(joined, 1, 21),
+  month_21st: joined => dateOf(joined) < 21 ? dayInMonth(joined, 0, 21) : joined,
+  cutoff_18th: joined => dayInMonth(joined, dateOf(joined) <= 18 ? 0 : 1, 21),
+};
+const firstDay = (o, joined) => FIRST_DAY[o.starts ?? "joined"](joined);
+// 領到哪天，含那一天。
+function finalDay(o, joined) {
+  const first = firstDay(o, joined);
+  if (o.ends === "next_month_end") return dayInMonth(joined, 1, 31);
+  if (o.ends === "next_month_20th") return dayInMonth(joined, 1, 20);
+  if (o.ends !== "months") return isoOf(dayNumber(first) + o.days - 1);
+  // 「1 個月」到下個月同一天的前一天；下個月沒有那一天，就到月底。
+  const same = dayInMonth(first, Math.round(o.days * 12 / YEAR), dateOf(first));
+  return dateOf(same) === dateOf(first) ? isoOf(dayNumber(same) - 1) : same;
+}
+
+// 小日曆的一個月，星期日排第一；blanks 是 1 號前面空幾格。
+const monthDays = month => {
+  const [year, number] = month.split("-").map(Number);
+  const count = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  return {
+    blanks: new Date(Date.UTC(year, number - 1, 1)).getUTCDay(),
+    days: Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`),
+  };
+};
+const moveMonth = (month, by) => {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);
+};
+
+const isEnded = (o, today) => Boolean(o.end) && daysUntil(o.end, today) < 0;
+const isFuture = (o, today) => Boolean(o.start) && daysUntil(o.start, today) > 0;
+const isOpen = (o, today) => !isEnded(o, today) && !isFuture(o, today);
+// 來得及加入，而且一般人都能用，才排名次。
+const isJoinable = (o, today) => isOpen(o, today) && !o.restricted && !(o.join_by && daysUntil(o.join_by, today) < 0);
+
+// 全頁用同一種寫法：最多三位小數，結尾的 0 不寫。
+const percent = rate => String(Number(rate.toFixed(3)));
+const topRate = o => Math.max(...o.tiers.map(t => t.rate));
+const capOf = o => o.tiers.at(-1).up_to;
+// 投硬幣和試算都用建議存的金額；沒有建議時（沒有上限，或上限大到存不滿）用 30 萬元舉例。
+const usualAmount = o => stopAt(o)?.amount ?? Math.max(EXAMPLE, o.need ?? 0);
+
+// 分段累進：每一段利率只適用落在那一段裡的錢。
+// need 是銀行要求至少放多少錢；沒放到就拿不到優惠，只算沒有上限的那段（牌告利率）。
+function yearly(o, amount) {
+  if (o.need && amount < o.need) return capOf(o) ? 0 : amount * o.tiers.at(-1).rate / 100;
+  let from = 0, sum = 0;
+  for (const { rate, up_to } of o.tiers) {
+    sum += Math.max(0, Math.min(amount, up_to ?? Infinity) - from) * rate / 100;
+    from = up_to ?? Infinity;
+  }
+  return sum;
+}
+
+// 高利率能領幾天；官網沒寫天數就算到活動結束那天，也沒有結束日就當作可以長期放。
+function lengthOf(o, today) {
+  if (!o.days) return o.end ? daysUntil(o.end, today) + 1 : Infinity;
+  const joined = isFuture(o, today) ? o.start : today;
+  return daysUntil(finalDay(o, joined), firstDay(o, joined)) + 1;
+}
+// 有天數限制的優惠，活動截止日其實是最晚加入的日子。
+const joinBy = o => o.join_by ?? (o.days ? o.end : null);
+// 「3 個月」遇到 2 月只有 89 天，分區時照官網寫的長度，才不會換月就跳區。
+const isLong = (o, today) => (o.days ?? lengthOf(o, today)) >= LONG_DAYS;
+const quarterTotal = o => yearly(o, usualAmount(o)) / 4;
+const wholeTotal = (o, today) => yearly(o, usualAmount(o)) * lengthOf(o, today) / YEAR;
+// 只有幾天的優惠，一個月最多就是領完那幾天。
+const monthly = (o, amount, today) => yearly(o, amount) * Math.min(YEAR / 12, lengthOf(o, today)) / YEAR;
+
+// CP 值：同一段時間裡，每存 100 萬元領多少。用比例比，才不會因為建議金額大就排前面。
+const worth = (o, total) => total / usualAmount(o) * 1e6;
+
+const forView = (bank, view) => bank.offers.filter(o => o.audience !== (view === "new" ? "existing" : "new"));
+// CP 值一樣時，不用做任務的排前面，再來是領得多的。
+const compare = (a, totalA, b, totalB) => Math.round(worth(b, totalB)) - Math.round(worth(a, totalA)) || needsTask(a) - needsTask(b) || totalB - totalA;
+const best = (offers, score) => offers.reduce((a, b) => (a && compare(a, score(a), b, score(b)) <= 0 ? a : b), null);
+
+function bestLong(bank, view, today) {
+  return best(forView(bank, view).filter(o => isJoinable(o, today) && isLong(o, today)), quarterTotal);
+}
+function bestShort(bank, view, today) {
+  return best(forView(bank, view).filter(o => isJoinable(o, today) && !isLong(o, today)), o => wholeTotal(o, today));
+}
+
+/* 排名：一家一張。old 是舊戶也有的優惠（白卡片），gift 是新戶才有的（黃券）。 */
+// 只看卡片上寫的利率，讀者看到的數字就是排名的依據。
+const byRate = (a, b) => topRate(b) - topRate(a) || needsTask(a) - needsTask(b) || usualAmount(b) - usualAmount(a);
+// 要一直找新的人開戶才有的利率，不能算是舊戶就有。推薦只是其中一個選項的不在此限。
+const onlyByFriends = o => (o.tasks ?? []).some(task => /推薦/.test(task)) && !choiceOf(o.tasks);
+
+function bestGift(bank, view, today) {
+  if (view !== "new") return null;
+  return bank.offers.filter(o => o.audience === "new" && isJoinable(o, today))
+    .sort(byRate)[0] ?? null;
+}
+// 舊戶利率要看新戶優惠結束的隔天還有沒有；銀行還沒公布到那時候，就看現在的。
+// 由好到差全部列出來：第一個是最好的，另外還要找不做任務最好的。
+function oldOffers(bank, gift, today) {
+  const on = day => bank.offers.filter(o => o.audience !== "new" && isJoinable(o, day) && !onlyByFriends(o)).sort(byRate);
+  const last = gift && lastDay(gift, today);
+  const later = last ? on(isoOf(dayNumber(last) + 1)) : [];
+  return later.length ? later : on(today);
+}
+// 現在什麼都沒有時，看最快開始的那一天，soon 就是那天。old 要做任務時，easy 是不做任務最好的。
+function rowOf(bank, view, today) {
+  const on = day => {
+    const gift = bestGift(bank, view, day), olds = oldOffers(bank, gift, day), old = olds[0] ?? null;
+    const easy = old && needsTask(old) && olds.find(o => !needsTask(o)) || null;
+    // 舊戶不做任務就有一樣好的利率時，新戶優惠不必特別拿出來。
+    return { bank, old, easy, gift: gift && old && !needsTask(old) && topRate(gift) <= topRate(old) ? null : gift };
+  };
+  const now = on(today);
+  if (now.old || now.gift) return { ...now, soon: null };
+  const starts = bank.offers.filter(o => isFuture(o, today) && !o.restricted && (view === "new" || o.audience !== "new")).map(o => o.start).sort();
+  return starts.length ? { ...on(starts[0]), soon: starts[0] } : { ...now, soon: null };
+}
+// 先排舊戶利率高的，再排只有新戶優惠的；還沒開始的和現在沒有優惠的放最後。
+function rank(banks, viewOf, today) {
+  const group = row => row.soon ? 2 : row.old ? 0 : row.gift ? 1 : 3;
+  return banks.map(bank => rowOf(bank, viewOf(bank), today)).sort((a, b) => group(a) - group(b)
+    || (a.old && b.old ? byRate(a.old, b.old) : 0)
+    || (a.gift && b.gift ? byRate(a.gift, b.gift) : 0));
+}
+// 決定要不要先收起來時，看兩個裡面比較好的那個。
+const betterOf = ({ old, gift }) => gift && (!old || topRate(gift) > topRate(old)) ? gift : old;
+
+// 按硬幣就放卡片上寫的方案：有黃券用黃券，沒有才用白卡片的。
+function putIn(bank, view, today) {
+  const { old, gift, soon } = rowOf(bank, view, today);
+  const o = soon ? null : gift ?? old;
+  const stay = o ? o.audience !== "existing" : forView(bank, view).some(item => isFuture(item, today));
+  // 有天數限制的先當作今天開始領，日期不對可以在存摺裡改。
+  return { view: stay ? view : "existing", offer: o?.id ?? null, amount: null, start: o?.days ? today : null };
+}
+
+// 撲滿裡這一家還剩幾天；null 是不知道。填了開始日就從那天算起，不管活動是否已停止收件。
+function daysRemaining(o, started, today) {
+  if (o.days && started) return daysUntil(finalDay(o, started), today);
+  if (o.days) return null;
+  return o.end ? daysUntil(o.end, today) : null;
+}
+function isUsable(o, started, today) {
+  if (o.days && started) return daysRemaining(o, started, today) >= 0;
+  return isOpen(o, today);
+}
+
+// 新戶身分到哪一天：有天數的從開始日算，沒有的到活動結束；null 是不只限新戶，或不知道。
+function newUntil(o, started) {
+  if (o.audience !== "new") return null;
+  if (!o.days) return o.end;
+  return started ? finalDay(o, started) : null;
+}
+// 新戶期過了，就算是舊戶。until 存在瀏覽器裡，銀行撤下那個優惠後也還記得。
+const isGrown = (saved, today) => Boolean(saved?.view === "new" && saved.until && daysUntil(saved.until, today) < 0);
+
+// 在這家是新戶還是舊戶。past 是記下來的舊戶名單：當過就一直是，帳戶拿出小豬也不會變回新戶。
+const standing = (id, saved, past, today) =>
+  past.includes(id) || saved?.view === "existing" || isGrown(saved, today) ? "existing" : "new";
+
+// 變成舊戶後能領什麼：只算不用做任務就有的，沒有就回傳 null，不替使用者猜。
+function afterNew(bank, today) {
+  const easy = { ...bank, offers: bank.offers.filter(o => !needsTask(o)) };
+  return bestLong(easy, "existing", today) ?? bestShort(easy, "existing", today);
+}
+
+// 瀏覽器裡的和舊版檔案裡的，用最後修改時間比較新的那份。
+const newerRecord = (inBrowser, moved) => Number(moved?.at) > (Number(inBrowser.at) || 0) ? moved : inBrowser;
+
+// 讀備份檔。格式不對就回傳 null，不拿來換掉現有的紀錄。
+function readBackup(text) {
+  const isMap = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  const isIds = value => Array.isArray(value) && value.every(id => typeof id === "string");
+  const isAmount = value => value == null || (Number.isFinite(value) && value >= 0);
+  let saved;
+  try { saved = JSON.parse(text); } catch { return null; }
+  if (!isMap(saved) || !isMap(saved.accounts) || !isIds(saved.past)) return null;
+  if (!Object.values(saved.accounts).every(account => isMap(account) && isAmount(account.amount))) return null;
+  const plan = saved.plan ?? null;
+  if (plan !== null && !(isMap(plan) && isAmount(plan.total) && ["banks", "fresh", "skip"].every(key => isIds(plan[key] ?? [])))) return null;
+  return { accounts: saved.accounts, past: saved.past, plan };
+}
+
+/* 把一筆錢分到各家 */
+// 這家可以拿來分的方案。已經在用的優先；其餘先看不用做任務的。taskToo 是 false 時，要做任務的一律不看。
+function splitChoices(bank, view, held, today, taskToo = true) {
+  if (held) return [held];
+  // 官網沒寫清楚，或引用還沒核對過的，不拿來建議別人放錢。
+  const sure = bank.offers.filter(o => !o.unclear && !o.review);
+  const pick = offers => {
+    const some = { ...bank, offers };
+    return [bestLong(some, view, today), bestShort(some, view, today)].filter(Boolean);
+  };
+  const easy = pick(sure.filter(o => !needsTask(o)));
+  return easy.length || !taskToo ? easy : pick(sure);
+}
+const earnOf = (puts, today) => Object.values(puts).reduce((sum, { offer, amount }) => sum + monthly(offer, amount, today), 0);
+const THOUSAND = 1e3;
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+// 把 total 分到 choices，開 0、1、2…… 家時各自最多能領多少。choices 是 [{id, offers, owned}]，一家只用一個方案。
+// 最好的放法裡，最多只有一家沒有剛好放滿某一段（不然把錢從利率低的那段搬過去，會領更多）。
+// 所以把「剛好放滿」的組合全部算過，再把剩下的錢試著放進每一家，一定找得到最好的。
+function solveSplit(total, choices, today, most) {
+  // 有零頭的上限收成整千，才好轉帳。
+  const items = choices.map(c => ({
+    id: c.id, opens: c.owned ? 0 : 1,
+    offers: c.offers.map(offer => {
+      const ends = offer.tiers.map(t => t.up_to && Math.floor((t.up_to + 1) / THOUSAND) * THOUSAND);
+      const need = Math.ceil((offer.need ?? 0) / THOUSAND) * THOUSAND;
+      return { offer, share: Math.min(YEAR / 12, lengthOf(offer, today)) / YEAR,
+        // 超過最後的上限就沒有利息，不再多放。
+        room: Math.max(ends.at(-1) ?? Infinity, need), ends: [...new Set([...ends, need])].filter(x => x && x <= total) };
+    }),
+  }));
+  for (const item of items) item.full = item.offers.flatMap(({ offer, share, ends }) => ends.map(amount => ({ offer, amount, earn: yearly(offer, amount) * share })));
+  const unit = items.flatMap(item => item.full).reduce((size, x) => gcd(size, x.amount), 0) || THOUSAND;
+  const filled = items.reduce((sum, item) => sum + Math.max(0, ...item.full.map(x => x.amount)), 0);
+  const width = Math.floor(Math.min(total, filled) / unit) + 1;
+  // table[開幾家 × width + 放了幾份] 是最多能領多少；picks 記下選了哪個，最後才找得回來。
+  const add = (table, item, picks) => {
+    const next = table.slice();
+    item.full.forEach(({ amount, earn }, i) => {
+      const step = amount / unit;
+      for (let k = item.opens; k <= most; k++) for (let n = step; n < width; n++) {
+        const value = table[(k - item.opens) * width + n - step] + earn;
+        if (value > next[k * width + n] + 1e-9) {
+          next[k * width + n] = value;
+          if (picks) picks[k * width + n] = i + 1;
+        }
+      }
+    });
+    return next;
+  };
+  const empty = new Float64Array((most + 1) * width).fill(-Infinity);
+  empty[0] = 0;
+  const best = Array.from({ length: most + 1 }, () => ({ earn: 0, last: null, at: 0, from: -1 }));
+  const settle = (table, last) => {
+    const opens = last === null ? 0 : items[last].opens;
+    for (let n = 0; n < width; n++) {
+      const rest = total - n * unit;
+      let more = 0, offer = null;
+      if (last !== null) for (const x of items[last].offers) {
+        const earn = rest > 0 && rest <= x.room ? yearly(x.offer, rest) * x.share : 0;
+        if (earn > more) [more, offer] = [earn, x.offer];
+      }
+      if (last !== null && !offer) continue;
+      for (let k = opens; k <= most; k++) {
+        const earn = table[(k - opens) * width + n] + more;
+        if (earn > best[k].earn + 1e-9) best[k] = { earn, last, offer, at: n, from: k - opens };
+      }
+    }
+  };
+  // 每一家輪流當「放剩下的錢」的那家；對半分著算，不必每次從頭來。
+  const visit = (table, from, to) => {
+    if (to - from === 1) {
+      settle(table, from);
+      settle(add(table, items[from]), null);
+      return;
+    }
+    const middle = (from + to) >> 1;
+    visit(items.slice(middle, to).reduce((t, item) => add(t, item), table), from, middle);
+    visit(items.slice(from, middle).reduce((t, item) => add(t, item), table), middle, to);
+  };
+  if (items.length) visit(empty, 0, items.length);
+  return best.map(({ earn, last, offer, at, from }) => {
+    const puts = {};
+    if (from >= 0) {
+      const used = items.filter((_, i) => i !== last), picked = [];
+      used.reduce((table, item) => {
+        picked.push(new Uint8Array(table.length));
+        return add(table, item, picked.at(-1));
+      }, empty);
+      for (let i = used.length - 1, k = from, n = at; i >= 0; i--) {
+        const pick = used[i].full[picked[i][k * width + n] - 1];
+        if (!pick) continue;
+        puts[used[i].id] = { offer: pick.offer, amount: pick.amount };
+        k -= used[i].opens;
+        n -= pick.amount / unit;
+      }
+      if (last !== null) puts[items[last].id] = { offer, amount: total - at * unit };
+    }
+    return { puts, earn, left: total - Object.values(puts).reduce((sum, x) => sum + x.amount, 0) };
+  });
+}
+// 不管要開幾家，領最多的分法。left 是放哪裡都沒有利息的錢。
+function splitMoney(total, choices, today) {
+  const { puts, left } = solveSplit(total, choices.map(c => ({ ...c, owned: true })), today, 0)[0];
+  return { puts, left };
+}
+// 開不同家數時，各自最划算的分法，由少到多。owned 是已經有的帳戶，不用再開，所以不算家數。
+// 沒有人會為了放一筆錢開超過 8 家。
+const MOST_OPENED = 8;
+function splitPlans(total, choices, today) {
+  const fresh = choices.filter(c => !c.owned);
+  const list = solveSplit(total, choices, today, Math.min(MOST_OPENED, fresh.length))
+    .map(plan => ({ ...plan, count: fresh.filter(c => plan.puts[c.id]).length })).filter(x => x.earn > 0);
+  // 多開卻沒有多領到 1 元的不列。
+  return list.filter((x, i) => !i || x.earn - Math.max(...list.slice(0, i).map(y => y.earn)) >= 1);
+}
+// 最好的答案：用最少的家數領到差不多最多的利息，再多開一家也多不到一成就停。
+const WORTH = .1;
+function bestAnswer(plans) {
+  let at = 0;
+  while (plans[at + 1] && plans[at + 1].earn >= plans[at].earn * (1 + WORTH)) at++;
+  return plans[at] ?? null;
+}
+// 計算機螢幕上的字，單位是萬元：可以把幾筆錢加起來。
+const MOST_WAN = 1e6;
+const sumWan = text => Math.min(MOST_WAN, text.split("+").reduce((sum, part) => sum + (parseFloat(part) || 0), 0));
+// 按一個鍵之後，螢幕上變成什麼。
+function pressKey(text, key) {
+  if (key === "C") return "";
+  if (key === "⌫") return text.slice(0, -1);
+  if (key === "=") return sumWan(text) ? String(Math.round(sumWan(text) * 1e4) / 1e4) : "";
+  const last = text.split("+").at(-1);
+  if (key === "+") return last ? `${text}+` : text;
+  if (key === ".") return last.includes(".") ? text : `${text}${last ? "" : "0"}.`;
+  // 開頭的 0 沒有意義。
+  if (last === "" || last === "0") return /^0+$/.test(key) ? `${text.slice(0, text.length - last.length)}0` : text.slice(0, text.length - last.length) + key;
+  return last.length + key.length > 9 ? text : text + key;
+}
+// 信封裡露出幾張鈔票：一張 5 萬，最多 6 張。
+const noteCount = amount => amount > 0 ? Math.min(6, Math.max(1, Math.round(amount / 5e4))) : 0;
+
+// 小豬肚子裡的硬幣。顏色看這筆錢實際的年利率，lines 是金幣和銀幣的最低利率。
+const coinMetal = (rate, lines) => rate >= lines.gold ? "gold" : rate >= lines.silver ? "silver" : "copper";
+// 還沒存錢時看最高利率；存超過上限或分段計息時，看平均下來是多少。
+function realRate(o, amount) {
+  return amount > 0 ? Math.round(yearly(o, amount) / amount * 1e5) / 1e3 : topRate(o);
+}
+// 大小看上限，像真的硬幣一樣只有四種。
+const coinRadius = goal => goal <= 1e5 ? 17 : goal <= 3e5 ? 22 : goal <= 5e5 ? 27 : 33;
+// 裡面的錢有多高（0 到 1）。有存錢就看得到，差一點沒存滿也看得出來。
+const coinLevel = (amount, goal) => amount <= 0 ? 0 : amount >= goal ? 1 : Math.min(.88, Math.max(.14, amount / goal));
+
+// 一家一枚；超過 most 枚時留下存最多的，其餘合成一枚（members 有好幾家）。
+function pickCoins(items, most) {
+  const one = item => ({ members: [item], amount: item.amount, goal: item.goal, r: coinRadius(item.goal) });
+  if (items.length <= most) return items.map(one);
+  const sorted = [...items].sort((a, b) => b.amount - a.amount);
+  const rest = sorted.slice(most - 1);
+  const sum = key => rest.reduce((total, item) => total + item[key], 0);
+  return [...sorted.slice(0, most - 1).map(one), { members: rest, amount: sum("amount"), goal: sum("goal"), r: 22 }];
+}
+
+// 「誰幫你賺」的長條：領最多的排前面；超過 most 段時，其餘合成最後一段。沒有利息的不列。
+function splitEarners(items, most) {
+  const sorted = items.filter(item => Math.round(item.earn) > 0).sort((a, b) => b.earn - a.earn);
+  const one = item => ({ ids: [item.id], earn: item.earn });
+  if (sorted.length <= most) return sorted.map(one);
+  const rest = sorted.slice(most - 1);
+  return [...sorted.slice(0, most - 1).map(one), { ids: rest.map(item => item.id), earn: rest.reduce((sum, item) => sum + item.earn, 0) }];
+}
+
+// 把硬幣放進橢圓形的肚子：大的先沉到底，後面的找最低的空位；放不下就全部等比縮小。
+function placeCoins(radii, { x: cx, y: cy, rx, ry }) {
+  const order = radii.map((r, i) => ({ r, i })).sort((a, b) => b.r - a.r || a.i - b.i);
+  const fits = (x, y, r) => {
+    for (let k = 0; k < 20; k++) {
+      const angle = k * Math.PI / 10;
+      if (((x + r * Math.cos(angle) - cx) / rx) ** 2 + ((y + r * Math.sin(angle) - cy) / ry) ** 2 > 1) return false;
+    }
+    return true;
+  };
+  for (let scale = 1; scale > .1; scale *= .96) {
+    const placed = [];
+    for (const coin of order) {
+      const r = coin.r * scale;
+      let spot = null;
+      for (let x = cx - rx + r; x <= cx + rx - r; x += 2) {
+        for (let y = cy + ry - r; y >= cy - ry + r; y -= 2) {
+          if (spot && y < spot.y) break;
+          if (placed.some(p => Math.hypot(p.x - x, p.y - y) < p.r + r + 1) || !fits(x, y, r)) continue;
+          if (!spot || y > spot.y || Math.abs(x - cx) < Math.abs(spot.x - cx)) spot = { x, y };
+          break;
+        }
+      }
+      if (!spot) break;
+      placed.push({ ...spot, r, i: coin.i });
+    }
+    if (placed.length === order.length) return placed.sort((a, b) => a.i - b.i).map(({ x, y, r }) => ({ x, y, r }));
+  }
+  return [];
+}
+
+// 一年內的日期不寫年份，才放得進手機的卡片。
+const shortDate = (iso, today) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return `${daysUntil(iso, today) >= 365 ? `${year}/` : ""}${month}/${day}`;
+};
+// 卡片上只寫會影響要不要選的事，其他的點開才看。快到期或快截止的才寫日期。
+const HURRY = 14;
+const isNear = (iso, today) => Boolean(iso) && daysUntil(iso, today) <= HURRY;
+const warnings = o => [needsTask(o) && "要做任務", o.review ? "待人工確認" : (o.unclear || o.audience === "unclear") && "待確認"];
+const oldFacts = (o, alone, soon, today, easy = null) => [
+  alone && o.audience !== "existing" ? "新舊戶" : "舊戶",
+  soon ? `${shortDate(soon, today)} 開始` : stopAt(o) && roughWan(usualAmount(o)),
+  ...warnings(o),
+  easy && `不做任務${easy.tiers.length > 1 ? "最高" : ""} ${topRate(easy)}%`,
+  !soon && !isFuture(o, today) && (joinBy(o) ? isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前` : isNear(o.end, today) && `到 ${shortDate(o.end, today)}`),
+].filter(Boolean);
+// 新戶優惠能領多久：滿兩個月用月，不然用天；官網寫到哪天結束就寫哪天。
+function giftLength(o, today) {
+  const days = lengthOf(o, today);
+  if (!o.days) return o.end ? `到 ${shortDate(o.end, today)}` : null;
+  return days >= 58 ? `${Math.round(days / 30.4)} 個月` : `${days} 天`;
+}
+const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o),
+  !soon && isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前加入`].filter(Boolean);
+
+// 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
+const needsTask = o => (o.tasks ?? []).some(task => /推薦/.test(task) || !/開立|開戶|會員$|存入口袋|轉入.*子帳戶$/.test(task));
+
+// 不到基準利率的（包括現在沒有優惠的），排名預設不顯示，利率用灰色。
+const isWeak = (o, line = goodRate) => !o || topRate(o) < line;
+// 排名預設顯示哪幾家：前幾家不弱的；全部都弱時照樣列出前幾家，不留空白。
+function topRows(rows, most, line = goodRate) {
+  const good = rows.filter(row => !isWeak(row.shown, line));
+  return (good.length ? good : rows).slice(0, most);
+}
+
+// 收起來的那些怎麼稱呼：全都不到基準利率時說清楚，不然只寫還有幾家。
+const restText = (rest, line = goodRate) =>
+  rest.every(row => row.shown && isWeak(row.shown, line)) ? `不到 ${line}% 的 ${rest.length} 家` : `還有 ${rest.length} 家`;
+
+// 建議存到多少：停在最後一段達到 line 的地方；整個方案都不到，就停在利率最高的那段。
+// 沒有上限、越多越高，或上限大到一般人存不滿時，不建議金額，回傳 null。
+const TOO_BIG = 5e6;
+function stopAt(o, line = goodRate) {
+  const best = o.tiers.findIndex(t => t.rate === topRate(o));
+  if (!o.tiers[best].up_to) return null;
+  const last = Math.max(best, o.tiers.findLastIndex(t => t.rate >= line && t.up_to));
+  // 官網寫到 499,999 元，就是 50 萬元。
+  const whole = n => n % 10 === 9 ? n + 1 : n;
+  const parts = o.tiers.slice(0, last + 1).map((t, i) => ({
+    from: i ? whole(o.tiers[i - 1].up_to) : 0, to: whole(t.up_to), rate: t.rate,
+    tone: i === best ? "best" : t.rate >= line ? "good" : "low",
+  }));
+  // 銀行要求放更多錢才給優惠時，建議金額不能比它少；多放的錢照後面幾段的利率算，沒寫利率就是 null。
+  for (let i = last + 1; parts.at(-1).to < (o.need ?? 0); i++) {
+    const t = o.tiers[i];
+    parts.push({ from: parts.at(-1).to, to: Math.min(o.need, t?.up_to ? whole(t.up_to) : o.need), rate: t?.rate ?? null, tone: "low" });
+  }
+  const amount = parts.at(-1).to;
+  return amount > TOO_BIG ? null : { amount, parts };
+}
+
+// 點開卡片時先給人看的條件。重複的不寫：開戶本身不算要做的事；「哪段期間首次開戶」和加入期限是同一件事。
+const plainOpening = task => /^(首次|線上)?開(立|戶)/.test(task) && !/並|子帳戶|口袋|推薦/.test(task);
+const mainTasks = o => (o.tasks ?? []).filter(task => !plainOpening(task));
+// 「以下 5 選 1」：前面的是必做，後面的是選項。沒有這種寫法時回傳 null。
+function choiceOf(tasks) {
+  const at = tasks.findIndex(task => /\d+ ?選 ?\d+/.test(task));
+  if (at < 0) return null;
+  const [, before, all, pick, after] = tasks[at].match(/^(.*?)(\d+) ?選 ?(\d+)(.*)$/);
+  const note = [before.replace(/再完成|以下/g, ""), after.replace(/^[，（]|）$/g, "")].map(text => text.trim()).filter(Boolean).join("，");
+  return { required: tasks.slice(0, at), title: `${all} 選 ${pick}`, note, options: tasks.slice(at + 1) };
+}
+function mainRule(o) {
+  if (!o.rule || o.restricted) return o.rule || null;
+  if (o.audience === "new" && joinBy(o) && /首次(開立|開戶)[^，、]*$/.test(o.rule) && /^\d/.test(o.rule)) return null;
+  if (o.audience === "all" && /(數位存款帳戶|自然人)$/.test(o.rule)) return null;
+  return o.rule;
+}
+
+// 銀行常把同一個優惠分期辦。later 還沒開始，而且利率、上限、對象、可領多久、要做的事都和 now 一樣，才算下一期。
+const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.unclear ?? null, o.need ?? null, o.tasks ?? []]);
+const isNextRound = (later, now, today) => isFuture(later, today) && isOpen(now, today) && sameTerms(later) === sameTerms(now);
+
+/* 優惠日曆 */
+// 日曆的一個月，前後用隔壁月份的日子補滿，星期日排第一。固定 6 週，翻頁時高度才不會變。
+const monthWeeks = month => {
+  const { blanks, days } = monthDays(month);
+  const first = dayNumber(days[0]) - blanks;
+  return Array.from({ length: 42 }, (_, i) => isoOf(first + i));
+};
+// 這筆錢最後一天領得到高利率是哪天。有天數限制的從開始領那天算起，還沒填就不知道。
+const lastDay = (o, started) => !o.days ? o.end : started ? finalDay(o, started) : null;
+
+// 日曆上的事，依日期排好：due 是自己的錢到期，join 是別家最後能加入的日子，start 是新優惠開始。
+// deposits 是投進小豬的帳戶 [{id, date, amount}]，包括不知道哪天到期的。
+function calendarEvents(banks, deposits, viewOf, today) {
+  const days = new Map();
+  const add = (date, kind, item) => {
+    if (!date || daysUntil(date, today) < 0) return;
+    if (!days.has(date)) days.set(date, { date, due: [], join: [], start: [] });
+    const list = days.get(date)[kind];
+    // 同一家同一天有好幾個方案時，只寫利率最高的。
+    const same = list.findIndex(x => x.id === item.id);
+    if (same < 0) list.push(item);
+    else if (item.rate > list[same].rate) list[same] = item;
+  };
+  for (const { id, date, amount } of deposits) if (amount > 0) add(date, "due", { id, amount });
+  const owned = new Set(deposits.map(x => x.id));
+  for (const bank of banks) {
+    for (const o of forView(bank, viewOf(bank)).filter(o => !o.restricted)) {
+      const item = { id: bank.id, rate: topRate(o) };
+      if (!owned.has(bank.id) && isJoinable(o, today)) add(joinBy(o), "join", item);
+      if (isFuture(o, today)) add(o.start, "start", item);
+    }
+  }
+  for (const day of days.values()) {
+    day.due.sort((a, b) => b.amount - a.amount);
+    for (const kind of ["join", "start"]) day[kind].sort((a, b) => b.rate - a.rate);
+  }
+  return [...days.values()].sort((a, b) => daysUntil(a.date, b.date));
+}
+
+// 清單順序：已到期、存超過、快到期的在前，再依每月領多少。
+const needsCare = (x, warnDays) => !x.usable || Boolean(x.grown) || Boolean(x.cap && x.amount > x.cap) || (x.left !== null && x.left <= warnDays);
+const careFirst = (list, warnDays) => [...list].sort((a, b) => needsCare(b, warnDays) - needsCare(a, warnDays) || b.earn - a.earn);
+
+const number = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 2 });
+// 有零頭的金額（例如 38,888 元）照原樣寫，換成萬會失真。
+const wan = amount => amount < 1e4 || amount % 100 ? `${number.format(amount)} 元`
+  : amount >= 1e8 ? `${number.format(amount / 1e8)} 億元` : `${number.format(amount / 1e4)} 萬元`;
+// 「−」「＋」一次 1 萬元；有零頭時先靠到整萬，最少到 0。
+const stepAmount = (amount, by) => Math.max(0, (by > 0 ? Math.floor(amount / 1e4) + 1 : Math.ceil(amount / 1e4) - 1) * 1e4);
+
+// 收合的卡片用的約略金額：38,888 元寫成 3.9 萬。
+const roughWan = amount => amount < 1e4 ? wan(amount) : `${number.format(Math.round(amount / 1e3) / 10)} 萬`;
+const $ = id => document.getElementById(id);
+const TOP = 20;
+const WARN_DAYS = 30;
+const JAR_TOP = 5;
+const MOST_COINS = 8;
+const MOST_EARNERS = 4;
+// 硬幣的底色、邊、還沒存到的部分。mix 是好幾家合成的一枚。
+const METALS = {
+  gold: ["#f9bd1c", "#cf8a00", "#fff0c0"], silver: ["#b3bec9", "#7f8b98", "#eef1f4"],
+  copper: ["#d58b60", "#a2572d", "#f8dfd0"], mix: ["#d9c79a", "#a58f55", "#f3ead0"],
+};
+const LINES = { gold: Number(document.body.dataset.gold), silver: Number(document.body.dataset.silver) };
+goodRate = LINES.gold;
+// 放得下硬幣的範圍，以及豬背投幣孔的中心（都是小豬圖裡的座標）。
+const BELLY = { x: 130, y: 126, rx: 84, ry: 68 };
+const SLOT = { x: 130, y: 40 };
+// 硬幣拋到投幣孔、再落進肚子的時間，合起來要等於 CSS 的 --land。
+const TOSS = 550, FALL = 320;
+
+const now = new Date();
+const TODAY = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+const banks = JSON.parse($("data").textContent);
+const byId = new Map(banks.map(b => [b.id, b]));
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+const yuan = amount => `${number.format(Math.round(amount))} 元`;
+const slash = iso => iso.replaceAll("-", "/");
+const headline = o => `${o.tiers.length > 1 ? "最高 " : ""}${percent(topRate(o))}%`;
+const AUDIENCE = { new: "新戶", existing: "舊戶", all: "新舊戶皆可", unclear: "適用對象待確認" };
+
+function el(tag, className = "", ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children.filter(child => child !== null));
+  return node;
+}
+const SVG = "http://www.w3.org/2000/svg";
+function svg(tag, attributes, ...children) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+
+// mine：投進小豬的帳戶，例如 {richart: {view, amount, offer, start, until}}。until 是新戶身分的最後一天。
+// amount 是 null 代表存滿；offer 是選定的方案；start 是有天數限制的優惠開始領的日子。
+// 紀錄存在瀏覽器裡，at 是最後修改的時間。同一個瀏覽器裡的其他網頁檔可能共用儲存空間，所以用專案名稱當 key。
+const RECORD = "tw-digital-bank-rates";
+function fromBrowser(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+// 沒有的話，看以前分成三份存的（at 當作 0）；MOVED 是舊版存在檔案裡的紀錄（move.js），比較新才用。
+const kept = newerRecord(
+  fromBrowser(RECORD) ?? { at: 0, accounts: fromBrowser("jars"), past: fromBrowser("past"), plan: fromBrowser("plan") },
+  typeof MOVED === "object" ? MOVED : null);
+let mine = kept.accounts || {};
+// past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
+let past = kept.past || [];
+// plan：分錢用的。total 是總共多少錢，skip 是不想開的，banks 是自己說已經有的，其中 fresh 還是新戶。
+const plan = { total: null, banks: [], fresh: [], skip: [], ...kept.plan };
+const recordText = () => JSON.stringify({ accounts: mine, past, plan });
+let savedText = recordText(), savedAt = fromBrowser(RECORD)?.at ?? 0, leaving = false;
+function warn(text) {
+  $("unsaved").textContent = text;
+  $("unsaved").hidden = !text;
+}
+function reload() {
+  leaving = true;
+  location.reload();
+}
+// 別的分頁改過，就重新載入，不拿舊的蓋掉新的。
+const changedElsewhere = () => (fromBrowser(RECORD)?.at ?? 0) !== savedAt;
+function write(record) {
+  const at = Math.max(Date.now(), savedAt + 1);
+  try {
+    localStorage.setItem(RECORD, JSON.stringify({ at, ...record }));
+    savedAt = at;
+    warn("");
+    return true;
+  } catch {
+    warn("這個瀏覽器不能存資料，關掉網頁後修改就會不見");
+    return false;
+  }
+}
+function save() {
+  const text = recordText();
+  // 沒有修改就不動時間，才比得出哪一份比較新。
+  if (leaving || text === savedText) return;
+  if (changedElsewhere()) return reload();
+  if (!write(JSON.parse(text))) return;
+  savedText = text;
+  backUp(true);
+}
+// 剛從檔案搬過來的，馬上存進瀏覽器。
+if (kept.at > savedAt) write(JSON.parse(savedText));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !leaving && changedElsewhere()) reload(); });
+// 換成另一份紀錄（還原或清除），再重新載入。
+function replaceAll(record) {
+  if (!write(record)) return;
+  try { for (const key of ["jars", "past", "plan"]) localStorage.removeItem(key); } catch {}
+  reload();
+}
+// 自動備份：使用者選一次檔案，之後每次修改都寫進去。瀏覽器不支援時不顯示，仍可自己下載。
+// backup 是 {handle, at, when}：選的檔案、備份到哪一次修改、什麼時候寫的。瀏覽器只准把檔案存在 IndexedDB。
+let backup = null, refused = false, writing = Promise.resolve();
+const hasRecord = () => Boolean(Object.keys(mine).length || past.length || plan.total || plan.banks.length);
+function backupStore(mode, act) {
+  return new Promise((done, failed) => {
+    const opening = indexedDB.open(RECORD, 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore("backup");
+    opening.onerror = () => failed(opening.error);
+    opening.onsuccess = () => {
+      const change = opening.result.transaction("backup", mode);
+      const asked = act(change.objectStore("backup"));
+      change.oncomplete = () => { opening.result.close(); done(asked.result); };
+      change.onabort = () => { opening.result.close(); failed(change.error); };
+    };
+  });
+}
+const rememberBackup = () => backupStore("readwrite", store => store.put(backup, "file"));
+function showBackup(problem = "") {
+  const button = $("auto-backup"), done = backup?.at === savedAt;
+  button.hidden = !("showSaveFilePicker" in window);
+  button.disabled = done && !problem;
+  button.textContent = problem || (!backup ? "開啟自動備份" : done ? `已自動備份 ${backup.when}` : "備份暫停了，點一下繼續");
+}
+// ask：可不可以跳出瀏覽器的詢問。拒絕過就不再問，要使用者自己點按鈕。
+function backUp(ask) {
+  // 要在使用者剛點下去時馬上問，所以不排在前一次寫入後面。空的紀錄不寫，免得蓋掉好的備份。
+  if (!backup || !hasRecord()) return writing;
+  const { handle } = backup, mode = { mode: "readwrite" };
+  const allowed = handle.queryPermission(mode).then(now => now === "granted" || !ask || refused ? now : handle.requestPermission(mode));
+  allowed.catch(() => {});
+  writing = writing.then(async () => {
+    if (await allowed !== "granted") { refused = ask || refused; return showBackup(); }
+    if (backup?.handle !== handle || backup.at === savedAt || changedElsewhere()) return;
+    const at = savedAt, text = recordText();
+    const file = await handle.createWritable();
+    await file.write(text);
+    await file.close();
+    backup = { handle, at, when: new Date().toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) };
+    await rememberBackup();
+    showBackup();
+  }).catch(error => {
+    if (error?.name === "NotFoundError") { backup = null; showBackup("找不到備份檔，重新選一個"); }
+    else showBackup(error?.name === "SecurityError" ? "" : "備份沒有成功，點一下再試");
+  });
+  return writing;
+}
+async function turnOnBackup() {
+  refused = false;
+  if (backup) return backUp(true);
+  try {
+    const handle = await showSaveFilePicker({ suggestedName: "數位帳戶紀錄.json", types: [{ description: "備份檔", accept: { "application/json": [".json"] } }] });
+    backup = { handle, at: null };
+  } catch { return; /* 使用者按了取消。 */ }
+  backUp(true);
+}
+async function loadBackup() {
+  try { backup = await backupStore("readonly", store => store.get("file")) ?? null; } catch {}
+  showBackup();
+  // 上次關掉網頁前沒寫完的，補寫一次；這時不跳出詢問。
+  if (backup && backup.at !== savedAt) backUp(false);
+}
+// 清除資料時，也忘記備份檔的位置；檔案本身留著。
+async function clearAll() {
+  backup = null;
+  try { await backupStore("readwrite", store => store.delete("file")); } catch {}
+  replaceAll({ accounts: {}, past: [], plan: null });
+}
+function setPast(id, isPast) {
+  past = past.filter(item => item !== id);
+  if (isPast) past.push(id);
+}
+const viewOf = bank => standing(bank.id, mine[bank.id], past, TODAY);
+// 銀行下架後移除之前存下的帳戶。
+for (const id of Object.keys(mine)) if (!byId.has(id)) delete mine[id];
+for (const key of ["banks", "fresh"]) plan[key] = plan[key].filter(id => byId.has(id));
+// 拿掉的只算這一次：重新打開或換金額就全部重新算，不然自己會忘記拿掉過。
+plan.skip = [];
+
+const savedOffer = bank => bank.offers.find(o => o.id === mine[bank.id].offer);
+function noteUntil(bank) {
+  const o = savedOffer(bank);
+  if (!o) return;
+  mine[bank.id].until = newUntil(o, mine[bank.id].start);
+  // 改了開始日或方案，新舊戶也跟著更正。
+  if (o.audience === "new") setPast(bank.id, isGrown(mine[bank.id], TODAY));
+}
+// 已經過了新戶期的不重算，銀行再辦一次新戶優惠時才不會又變回新戶。
+for (const id of Object.keys(mine)) isGrown(mine[id], TODAY) ? setPast(id, true) : noteUntil(byId.get(id));
+
+function chosen(bank) {
+  if (isGrown(mine[bank.id], TODAY)) return afterNew(bank, TODAY);
+  return savedOffer(bank)
+    ?? bestLong(bank, viewOf(bank), TODAY) ?? bestShort(bank, viewOf(bank), TODAY);
+}
+// 這一家現在的狀況；usable 是 false 代表已經領不到。
+function jarOf(bank) {
+  const saved = mine[bank.id];
+  const o = chosen(bank);
+  const usable = Boolean(o) && isUsable(o, saved.start, TODAY);
+  const grown = isGrown(saved, TODAY);
+  // 變成舊戶時錢還在裡面，金額不能跟著舊戶方案的建議改。
+  const meant = (grown && savedOffer(bank)) || o;
+  const amount = saved.amount ?? (meant ? usualAmount(meant) : 0);
+  const cap = o && capOf(o);
+  return {
+    bank, o, usable, amount, cap, grown,
+    earn: usable ? monthly(o, amount, TODAY) : 0,
+    goal: o && stopAt(o)?.amount || amount,
+    left: o && !grown ? daysRemaining(o, saved.start, TODAY) : null,
+    metal: coinMetal(usable ? realRate(o, amount) : 0, LINES),
+  };
+}
+
+function token(bank) {
+  const node = el("span", "token");
+  if (bank.icon) {
+    const image = el("img");
+    image.src = `icons/${bank.icon}`;
+    image.alt = "";
+    node.append(image);
+  } else node.append(bank.account[0]);
+  node.setAttribute("aria-hidden", "true");
+  return node;
+}
+// 顏色放在整頁共用的變數，清單和卡片上的同一家才會一起換色。
+const paint = (node, bank) => node.style.setProperty("--color", `var(--c-${bank.id})`);
+
+const nextStart = offers => offers.filter(o => isFuture(o, TODAY)).map(o => o.start).sort()[0];
+const startText = iso => `${shortDate(iso, TODAY)} 開始`;
+
+/* 排名 */
+const cards = new Map();
+let expanded = false;
+
+// 還沒投的是一枚金幣插在豬背的投幣孔上，等人按下去；投過的換成一隻小豬，形狀和顏色都不同才分得清楚。
+function insertCoin() {
+  return svg("svg", { class: "insert", viewBox: "0 0 48 48", "aria-hidden": "true" },
+    svg("use", { href: "#pig-back" }),
+    svg("g", { "clip-path": "url(#above-slot)" },
+      svg("g", { class: "drop" }, svg("use", { href: "#gold", x: 10, y: 4, width: 28, height: 28 }))));
+}
+
+function makeCard(bank) {
+  const id = `more-${bank.id}`;
+  let mark = el("span", "mark", bank.account[0]);
+  mark.setAttribute("aria-hidden", "true");
+  if (bank.icon) {
+    mark = el("img", "mark");
+    mark.src = `icons/${bank.icon}`;
+    mark.alt = "";
+  }
+  const open = el("button", "open", !bank.own_name || bank.account.includes(bank.name) ? null : el("span", "bank-name", `${bank.name} `), bank.account);
+  open.type = "button";
+  open.setAttribute("aria-expanded", "false");
+  open.setAttribute("aria-controls", id);
+  const more = el("div", "more");
+  more.id = id;
+  more.hidden = true;
+  open.addEventListener("click", () => {
+    more.hidden = !more.hidden;
+    open.setAttribute("aria-expanded", String(!more.hidden));
+    card.fillMore();
+  });
+  const box = el("input");
+  box.type = "checkbox";
+  box.setAttribute("aria-label", `把 ${bank.account} 放進撲滿`);
+  box.addEventListener("change", () => toggle(bank, box));
+  const coin = el("label", "coin", box, insertCoin(),
+    svg("svg", { class: "kept", viewBox: "0 0 304 226", "aria-hidden": "true" }, svg("use", { href: "#piglet" })));
+  const ticket = el("button", "ticket num", el("span", "about"), el("span", "rate"));
+  ticket.type = "button";
+  // 按黃券就打開卡片，直接看新戶的條件。
+  ticket.addEventListener("click", () => {
+    if (more.hidden) open.click();
+    const gift = more.querySelector(".gift");
+    if (gift) gift.open = true;
+  });
+  const card = el("li", "bank",
+    el("div", "sheet",
+      el("div", "main", mark, el("div", "facts", el("h3", "", open), el("p", "about muted num")), el("p", "rate num"), coin),
+      more),
+    ticket);
+  return card;
+}
+
+function tierRows(o) {
+  const list = el("div", "tiers");
+  let from = 0;
+  for (const { rate, up_to } of o.tiers) {
+    const range = !up_to ? (from ? `超過 ${wan(from)}` : "沒有寫上限") : from ? `${wan(from)}到 ${wan(up_to)}` : `${wan(up_to)}以內`;
+    list.append(el("span", "", range), el("strong", "", `${percent(rate)}%`));
+    from = up_to;
+  }
+  return list;
+}
+
+// 小豬拖著泳圈：圈裡是建議存的金額；圈分成幾段，長度是那段能存的錢，顏色越深利率越高。
+function stopPicture({ amount, parts }) {
+  const x = 72, y = 60;
+  const whole = amount % 1e4 === 0;
+  const text = number.format(whole ? amount / 1e4 : amount);
+  const size = text.length > 4 ? 19 : text.length > 2 ? 26 : 38;
+  const arcs = parts.map(({ from, to, tone }) => {
+    const length = (to - from) / amount * 100;
+    const gap = parts.length > 1 ? Math.min(1.6, length * .3) : 0;
+    return svg("circle", { class: `ring ${tone}`, cx: x, cy: y, r: 44, pathLength: 100, transform: `rotate(-90 ${x} ${y})`,
+      "stroke-dasharray": `${length - gap} ${100 - length + gap}`, "stroke-dashoffset": -(from / amount * 100 + gap / 2) });
+  });
+  const word = (attributes, content) => {
+    const node = svg("text", attributes);
+    node.textContent = content;
+    return node;
+  };
+  const figure = word({ x, y: y + size * .35 - (whole ? 0 : 6), "text-anchor": "middle", "font-size": size }, text);
+  const unit = svg("tspan", whole ? { "font-size": 15, dx: 2 } : { "font-size": 14, x, dy: 17 });
+  unit.textContent = whole ? "萬" : "元";
+  figure.append(unit);
+  // 只有一種利率時，卡片右上角已經寫了。
+  const rates = parts.length < 2 ? [] : parts.filter(part => part.rate !== null).flatMap(({ rate, tone }, i) => [
+    svg("circle", { class: `dot ${tone}`, cx: 146, cy: 24 + i * 21, r: 5.5 }),
+    word({ x: 157, y: 29 + i * 21, "font-size": 15 }, `${percent(rate)}%`)]);
+  const range = ({ from, to, rate }) => `${from ? `${wan(from)}到 ${wan(to)}` : `前 ${wan(to)}`} ${rate === null ? "牌告利率" : `${percent(rate)}%`}`;
+  return svg("svg", { class: "stop num", viewBox: "0 0 300 134", role: "img", "aria-label": `建議存 ${wan(amount)}：${parts.map(range).join("，")}` },
+    svg("path", { class: "far", d: "M0 100C50 94 90 94 150 100S250 106 300 100V134H0Z" }),
+    svg("path", { class: "rope", d: "M121 82Q158 108 203 92" }),
+    svg("g", { class: "bob" }, svg("use", { href: "#piglet", x: 200, y: 63, width: 88, height: 65.4, transform: "rotate(-7 244 104)" })),
+    svg("g", { class: "bob" }, svg("circle", { class: "hole", cx: x, cy: y, r: 37 }), ...arcs, figure),
+    svg("path", { class: "near", d: "M0 110C50 104 90 104 150 110S250 116 300 110V134H0Z" }),
+    svg("path", { class: "ripple", d: "M194 109q8 5 17 2M278 111q9 3 17-2M224 117q18 5 38 0" }), ...rates);
+}
+
+// 先寫會影響決定的幾行；完整條件和官網原文按了才展開。
+function offerDetail(o, folded, nextRound, kind = "") {
+  const rows = () => {
+    const table = el("dl", "terms num");
+    const add = (name, ...content) => content.some(Boolean) && table.append(el("dt", "", name), el("dd", "", ...content));
+    return [table, add];
+  };
+  // 一件事一行。「以下 5 選 1」是說明，用淡色寫在最前面。
+  const lines = tasks => tasks.map(task => el("p", /選 ?\d/.test(task) ? "muted" : "", task));
+  const short = iso => shortDate(iso, TODAY);
+
+  const by = joinBy(o);
+  const late = by && daysUntil(by, TODAY) < 0;
+  const when = isEnded(o, TODAY) ? "已到期"
+    : isFuture(o, TODAY) ? [`${short(o.start)} 開始`, by && `${short(by)} 前加入`].filter(Boolean).join("，")
+    : by ? [late ? "已截止加入" : `${short(by)} 前加入`, o.end && o.end !== by && !o.period && !o.days && `領到 ${short(o.end)}`].filter(Boolean).join("，")
+    : o.end ? `到 ${short(o.end)}` : "官網沒寫到期日";
+  const [main, add] = rows();
+  const [rest, addRest] = rows();
+  const stop = stopAt(o);
+  if (stop) addRest("利率", tierRows(o));
+  else if (o.tiers.length > 1) add("利率", tierRows(o));
+  else add("上限", capOf(o) ? wan(capOf(o)) : "官網沒寫上限");
+  add("資格", o.restricted ? el("span", "warn", "限特定身分　") : null, mainRule(o));
+  add(nextRound ? "本期" : "期限", when);
+  if (nextRound) add("下期", `${short(nextRound.start)} ${joinBy(nextRound) ? `到 ${short(joinBy(nextRound))} 加入` : "開始"}，利率一樣`);
+  add("可領", o.period || (o.days ? `${o.days} 天` : null));
+  const choice = choiceOf(o.tasks);
+  add(choice ? "必做" : needsTask(o) ? "任務" : "步驟", ...lines(choice ? choice.required : mainTasks(o)));
+  const choose = choice && el("div", "choose num",
+    el("p", "", el("strong", "", `任務 ${choice.title}`), choice.note ? el("span", "muted", choice.note) : null),
+    el("ul", "", ...choice.options.map(option => el("li", "", option))));
+
+  addRest("對象", [AUDIENCE[o.audience], o.rule].filter(Boolean).join("，"));
+  addRest("活動", o.start || o.end ? `${o.start ? slash(o.start) : ""} 到 ${o.end ? slash(o.end) : "官網沒寫"}` : null);
+  addRest("步驟", ...lines(o.tasks));
+  addRest("原文", o.quote ? el("q", "", o.quote) : null);
+  addRest("出處", `${new URL(o.url).hostname.replace(/^www\./, "")}，${slash(o.checked)} 查閱`);
+  const full = el("div", "full", rest);
+  full.hidden = true;
+  const toggle = el("button", "act fold", "完整條件與原文");
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.addEventListener("click", () => {
+    full.hidden = !full.hidden;
+    toggle.setAttribute("aria-expanded", String(!full.hidden));
+  });
+  const site = el("a", "button", "前往官網");
+  Object.assign(site, { href: o.url, target: "_blank", rel: "noreferrer" });
+
+  const body = [o.review ? el("p", "warn", "資料待人工確認") : null, o.unclear ? el("p", "warn", `待確認：${o.unclear}`) : null, el("div", "brief", stop ? stopPicture(stop) : null, main), choose, el("div", "from", toggle, site), full];
+  if (!folded) return el("div", "offer", ...body);
+  // 其他方案先只列名稱和利率。
+  const label = o.label || "其他方案";
+  return el("details", `offer ${kind}`, el("summary", "fold num", el("span", "", label),
+    /%/.test(label) ? null : el("strong", "", headline(o)),
+    isFuture(o, TODAY) ? el("span", "task", startText(o.start)) : null), ...body);
+}
+
+const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(o)), el("small", "", "%")];
+// 手機窄，「12/31 前加入」只留「12/31 前」。
+const facts = list => list.flatMap((fact, i) => {
+  const join = fact.endsWith("加入");
+  return [i ? "・" : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
+});
+
+function fillCard(card, { bank, old, easy, gift, soon }) {
+  const owned = Boolean(mine[bank.id]);
+  card.classList.toggle("in", owned);
+  card.classList.toggle("soon", Boolean(soon));
+  card.querySelector(".coin input").checked = owned;
+  card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
+  card.querySelector(".sheet .about").replaceChildren(...facts(old ? oldFacts(old, !gift, soon, TODAY, easy)
+    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠", !gift && soon && startText(soon)].filter(Boolean)));
+  const rate = card.querySelector(".sheet .rate");
+  rate.classList.toggle("weak", isWeak(old, LINES.gold));
+  rate.replaceChildren(...(old ? rateText(old) : []));
+
+  const ticket = card.querySelector(".ticket");
+  if (gift) {
+    ticket.querySelector(".about").replaceChildren(...facts(giftFacts(gift, soon, TODAY)));
+    ticket.querySelector(".rate").replaceChildren(...rateText(gift));
+  }
+  // 變成舊戶，券就從卡片下面抽走。
+  if (!gift && card.classList.contains("gifted") && card.isConnected && !calm.matches) {
+    const used = ticket.cloneNode(true);
+    used.inert = true;
+    card.append(used);
+    used.classList.add("used");
+    used.animate([{}, { transform: "translateY(34px) rotate(-3deg)", opacity: 0 }], { duration: 450, easing: "ease-in" }).finished.finally(() => used.remove());
+  }
+  card.classList.toggle("gifted", Boolean(gift));
+  ticket.hidden = !gift;
+
+  const group = viewOf(bank) === "new" ? bank.offers : forView(bank, "existing");
+  const roundAfter = now => group.find(o => isNextRound(o, now, TODAY));
+  const others = group.filter(o => o !== old && o !== gift && !isEnded(o, TODAY) && !group.some(now => roundAfter(now) === o));
+  // 打開的卡片才建立內容，其他的先不做，省記憶體和計算。
+  const more = card.querySelector(".more");
+  card.fillMore = () => more.replaceChildren(...(more.hidden ? [] : [
+    ...(old ? [offerDetail(old, false, roundAfter(old))] : []),
+    ...(gift ? [offerDetail(gift, Boolean(old), roundAfter(gift), "gift")] : []),
+    ...others.map(o => offerDetail(o, true, roundAfter(o)))]));
+  card.fillMore();
+}
+
+function renderRanking() {
+  const few = Object.keys(mine).length <= JAR_TOP;
+  const rows = rank(banks, viewOf, TODAY);
+  // 沒有要顯示的卡片不建立，按下面的按鈕才做。
+  const all = rows.map(row => ({ id: row.bank.id, shown: betterOf(row) }));
+  const top = topRows(all, TOP).map(row => row.id);
+  const rest = [];
+  const shown = rows.flatMap((row, i) => {
+    // 自己的帳戶留在畫面上，才能和前幾名比較；有很多家時上面的清單已經列了，不再重複。
+    if (!expanded && !top.includes(row.bank.id) && !(few && mine[row.bank.id])) {
+      rest.push(all[i]);
+      return [];
+    }
+    if (!cards.has(row.bank.id)) cards.set(row.bank.id, makeCard(row.bank));
+    const card = cards.get(row.bank.id);
+    fillCard(card, row);
+    return [card];
+  });
+  $("ranking").querySelector("ol").replaceChildren(...shown);
+  $("more-banks").hidden = !rest.length;
+  $("more-banks").textContent = restText(rest);
+}
+
+/* 小豬 */
+const coins = new Map();
+const jars = new Map();
+const coinOf = id => [...coins.values()].find(x => x.members.includes(id));
+
+// 每枚都畫成半徑 30，再縮放成該有的大小。
+function makeCoin(key) {
+  const bank = byId.get(key);
+  const face = bank?.icon ? svg("image", { href: `icons/${bank.icon}`, x: -12, y: -12, width: 24, height: 24 })
+    : svg("text", { "text-anchor": "middle", y: 6, "font-size": 17, "font-weight": 700 }, bank ? bank.account[0] : "");
+  const node = svg("g", { class: "piece" }, svg("title", {}),
+    svg("circle", { class: "pale", r: 30 }),
+    svg("g", { "clip-path": "url(#round)" }, svg("path", { class: "money", d: "M-34 0q17-7 34 0t34 0V70H-34Z" })),
+    svg("circle", { class: "rim", r: 28.4 }),
+    ...(bank ? [svg("circle", { r: 17.5, fill: "#fff" })] : []), face,
+    svg("path", { class: "shine", d: "M-22-7a23 23 0 0 1 13-14" }));
+  // 從投幣孔掉下來。
+  node.style.transform = `translate(${SLOT.x}px, ${SLOT.y - 24}px) scale(.6)`;
+  node.addEventListener("click", () => openJar(coins.get(key).members));
+  return { node, members: [], spot: null };
+}
+
+function openJar(members) {
+  if (members.length > 1 || !jars.get(members[0]).checkVisibility()) showAllJars();
+  const jar = jars.get(members[0]);
+  // 合成的那枚有好幾家，只帶到清單，不替使用者選一家。
+  editJar(members.length === 1 ? members[0] : null);
+  jar.querySelector(".pick:enabled, .calendar:not([hidden]), .start:not([hidden]), .amount input").focus({ preventScroll: true });
+  jar.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+}
+
+// 正在改哪一家：那一行才出現「−」「＋」，小豬裡的那一枚維持原色，其他變淡。
+let editing = null;
+function editJar(id) {
+  if (editing !== id) {
+    const old = jars.get(editing);
+    if (old) {
+      old.classList.remove("editing");
+      showPanel(old, null);
+    }
+    editing = id;
+    jars.get(id)?.classList.add("editing");
+  }
+  lightCoin();
+}
+document.addEventListener("pointerdown", event => {
+  if (editing && !event.target.closest(".jar.editing, #pig, #earners")) editJar(null);
+});
+// 一行下面同時只展開一種：選方案，或選哪天開始領。
+function showPanel(jar, name) {
+  for (const [button, panel] of [[".pick", ".plan"], [".start", ".month"]]) {
+    jar.querySelector(panel).hidden = panel !== name;
+    jar.querySelector(button).setAttribute("aria-expanded", String(panel === name));
+  }
+}
+function lightCoin() {
+  const lit = coinOf(jars.has(editing) ? editing : null);
+  for (const x of coins.values()) x.node.classList.toggle("dim", Boolean(lit) && x !== lit);
+}
+
+function shareOf(owned) {
+  const goal = owned.reduce((sum, x) => sum + Math.max(x.goal, x.amount), 0);
+  return goal ? owned.reduce((sum, x) => sum + x.amount, 0) / goal : 0;
+}
+
+// 位置只看有哪幾枚、多大；拉金額時不必重算。
+let layout = { key: "", spots: [] };
+function renderPig(owned) {
+  const picked = pickCoins(owned.map(x => ({ id: x.bank.id, amount: x.amount, goal: x.goal, metal: x.metal })), MOST_COINS);
+  const layoutKey = picked.map(x => `${x.members.map(m => m.id)}:${x.r}`).join("|");
+  if (layout.key !== layoutKey) layout = { key: layoutKey, spots: placeCoins(picked.map(x => x.r), BELLY) };
+  const keys = new Set();
+  const names = [];
+  const moves = picked.map(({ members, amount, goal }, i) => {
+    const many = members.length > 1;
+    const key = many ? "others" : members[0].id;
+    keys.add(key);
+    if (!coins.has(key)) {
+      coins.set(key, makeCoin(key));
+      $("coins").append(coins.get(key).node);
+    }
+    const x = coins.get(key);
+    x.members = members.map(item => item.id);
+    x.spot = layout.spots[i];
+    const name = `${many ? `其他 ${members.length} 家` : byId.get(key).account} ${wan(amount)}`;
+    names.push(name);
+    x.node.querySelector("title").textContent = name;
+    if (many) x.node.querySelector("text").textContent = `+${members.length}`;
+    METALS[many ? "mix" : members[0].metal].forEach((color, n) => x.node.style.setProperty(["--face", "--rim", "--pale"][n], color));
+    return [x, coinLevel(amount, goal)];
+  });
+  for (const [key, x] of coins) if (!keys.has(key)) { x.node.remove(); coins.delete(key); }
+  $("coins").getBoundingClientRect();
+  for (const [{ node, spot }, level] of moves) {
+    node.style.transform = `translate(${spot.x}px, ${spot.y}px) scale(${spot.r / 30})`;
+    node.querySelector(".money").style.transform = `translateY(${level === 1 ? -36 : 32 - 60 * level}px)`;
+  }
+  lightCoin();
+  $("pig").classList.toggle("empty", !owned.length);
+  $("pig").setAttribute("aria-label", !owned.length ? "空的小豬撲滿"
+    : `小豬撲滿，存了 ${Math.round(shareOf(owned) * 100)}%：${names.join("、")}`);
+}
+
+// 選「哪天開戶」的小日曆；哪天開始領，照官網的規則算，在按鈕下面展開；選好就收起來。
+function startPicker(bank) {
+  const button = el("button", "start num");
+  const panel = el("div", "month num");
+  button.type = "button";
+  button.setAttribute("aria-expanded", "false");
+  panel.hidden = true;
+  panel.setAttribute("role", "group");
+  panel.setAttribute("aria-label", `${bank.account} 哪天開戶`);
+  let shown = "";
+
+  const toggle = open => showPanel(jars.get(bank.id), open ? ".month" : null);
+  const choose = date => {
+    mine[bank.id].start = date;
+    noteUntil(bank);
+    save();
+    renderJars();
+    toggle(false);
+    button.focus();
+  };
+  const plain = (className, text, label, onClick) => {
+    const node = el("button", className, text);
+    node.type = "button";
+    if (label) node.setAttribute("aria-label", label);
+    node.addEventListener("click", onClick);
+    return node;
+  };
+  const turn = (by, label) => {
+    const arrow = svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2.5,
+      "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" },
+      svg("path", { d: by < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7" }));
+    const node = plain("turn", arrow, label, () => {
+      draw(moveMonth(shown, by));
+      // 換月後按鈕會重畫，讓鍵盤留在同一個位置。
+      const same = panel.querySelectorAll(".turn")[by < 0 ? 0 : 1];
+      (same.disabled ? panel.querySelector(".turn") : same).focus();
+    });
+    // 還沒到的月份不能選。
+    node.disabled = by > 0 && shown >= TODAY.slice(0, 7);
+    return node;
+  };
+  const draw = month => {
+    shown = month;
+    const { blanks, days } = monthDays(month);
+    const picked = mine[bank.id].start;
+    const [year, number] = month.split("-").map(Number);
+    const grid = el("div", "grid", ...[..."日一二三四五六"].map(name => el("span", "muted", name)),
+      ...days.map((date, i) => {
+        const node = plain("day", String(i + 1), `${number} 月 ${i + 1} 日`, () => choose(date));
+        node.disabled = date > TODAY;
+        node.classList.toggle("today", date === TODAY);
+        node.setAttribute("aria-pressed", String(date === picked));
+        if (!i) node.style.gridColumnStart = blanks + 1;
+        return node;
+      }));
+    panel.replaceChildren(
+      el("div", "head", turn(-1, "上個月"), el("strong", "", `${year} 年 ${number} 月`), turn(1, "下個月")),
+      grid,
+      el("div", "foot", plain("", "今天", "", () => choose(TODAY)), picked ? plain("", "清除", "", () => choose(null)) : null));
+  };
+
+  button.addEventListener("click", () => {
+    if (panel.hidden) draw((mine[bank.id].start ?? TODAY).slice(0, 7));
+    toggle(panel.hidden);
+    if (!panel.hidden) panel.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+  });
+  panel.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      toggle(false);
+      button.focus();
+      return;
+    }
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+    const all = [...panel.querySelectorAll(".day:enabled")];
+    const at = all.indexOf(document.activeElement);
+    if (!step || at < 0) return;
+    event.preventDefault();
+    all[at + step]?.focus();
+  });
+  return { button, panel };
+}
+
+function makeJar(bank) {
+  const amount = el("input");
+  Object.assign(amount, { type: "number", min: 0, step: "any", inputMode: "decimal" });
+  amount.setAttribute("aria-label", `${bank.account} 存了多少萬元`);
+  amount.addEventListener("input", () => {
+    mine[bank.id].amount = amount.value === "" ? null : Math.max(0, Math.round(amount.valueAsNumber * 10000));
+    save();
+    renderJars();
+  });
+  // 改完才算數：存得比原本多就投一枚硬幣，改成 0 就是拿出來。
+  let before = null;
+  const begin = () => { before ??= jarOf(bank).amount; };
+  const finish = () => {
+    const start = before;
+    before = null;
+    if (start === null || !mine[bank.id]) return;
+    const now = jarOf(bank).amount;
+    if (!now && start) {
+      // 復原時要回到原本的金額。
+      mine[bank.id].amount = start;
+      takeOut(bank);
+    } else if (now > start) saveCoin(bank, icon.getBoundingClientRect());
+  };
+  amount.addEventListener("focus", () => {
+    begin();
+    editJar(bank.id);
+  });
+  amount.addEventListener("click", () => editJar(bank.id));
+  amount.addEventListener("change", finish);
+  amount.addEventListener("blur", () => { before = null; });
+  amount.addEventListener("keydown", event => { if (event.key === "Enter") amount.blur(); });
+
+  // 「−」「＋」一次 1 萬元，按住會連續加減。
+  const stepper = (by, text, label) => {
+    const button = el("button", "step", text);
+    button.type = "button";
+    button.setAttribute("aria-label", `${bank.account} ${label}`);
+    const step = () => {
+      mine[bank.id].amount = stepAmount(jarOf(bank).amount, by);
+      amount.value = mine[bank.id].amount / 1e4;
+      renderJars();
+      if (!mine[bank.id].amount) stop();
+    };
+    let timer = 0;
+    const stop = () => {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = 0;
+      finish();
+    };
+    const again = wait => { timer = setTimeout(() => { again(90); step(); }, wait); };
+    button.addEventListener("pointerdown", event => {
+      if (event.button) return;
+      // 不搶走輸入框的焦點，手機鍵盤才不會一開一關。
+      event.preventDefault();
+      before = null;
+      begin();
+      again(450);
+      step();
+    });
+    for (const type of ["pointerup", "pointerleave", "pointercancel"]) button.addEventListener(type, stop);
+    // 用鍵盤按的時候沒有 pointerdown。
+    button.addEventListener("click", event => {
+      if (event.detail) return;
+      before = null;
+      begin();
+      step();
+      finish();
+    });
+    return button;
+  };
+
+  const plan = el("div", "plan num");
+  plan.hidden = true;
+  plan.setAttribute("role", "radiogroup");
+  plan.setAttribute("aria-label", `${bank.account} 適用的方案`);
+  plan.addEventListener("change", event => {
+    const o = bank.offers.find(item => item.id === event.target.value);
+    mine[bank.id] = { view: o.audience === "new" ? "new" : "existing", offer: o.id, amount: null, start: o.days ? TODAY : null };
+    // 自己選了舊戶的方案，就是舊戶。
+    if (o.audience === "existing") setPast(bank.id, true);
+    noteUntil(bank);
+    changed();
+  });
+  const pick = el("button", "pick");
+  pick.type = "button";
+  pick.setAttribute("aria-expanded", "false");
+  pick.addEventListener("click", () => {
+    editJar(bank.id);
+    showPanel(jars.get(bank.id), plan.hidden ? ".plan" : null);
+  });
+  const { button: start, panel: days } = startPicker(bank);
+  start.addEventListener("click", () => editJar(bank.id));
+  const calendar = el("a", "calendar");
+  calendar.download = "";
+  calendar.title = "到期提醒：加到行事曆";
+  const icon = token(bank);
+  const out = el("button", "out", svg("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 3.4,
+    "stroke-linecap": "round", "aria-hidden": "true" }, svg("path", { d: "M6 6l12 12M18 6L6 18" })));
+  out.type = "button";
+  out.title = "拿出來";
+  out.setAttribute("aria-label", `把 ${bank.account} 從撲滿拿出來`);
+  out.addEventListener("click", () => takeOut(bank));
+  return el("li", "jar", el("div", "logo", icon, out),
+    el("div", "who", el("h3", "", bank.account), el("p", "meta num", pick, calendar, start, el("span", "days"))),
+    el("div", "amount num", stepper(-1, "−", "少存 1 萬元"), el("label", "", amount, el("small", "", "萬")), stepper(1, "＋", "多存 1 萬元")),
+    el("p", "earn num"), plan, days);
+}
+
+// 只在載入和投幣時排順序，編輯時清單才不會跳來跳去。
+let jarOrder = careFirst(Object.keys(mine).map(id => jarOf(byId.get(id))), WARN_DAYS).map(x => x.bank.id);
+let allJars = false;
+function showAllJars() {
+  allJars = true;
+  renderJars();
+}
+
+function renderJars() {
+  jarOrder = jarOrder.filter(id => mine[id]);
+  const owned = jarOrder.map(id => jarOf(byId.get(id)));
+  for (const { bank, metal } of owned) document.documentElement.style.setProperty(`--c-${bank.id}`, METALS[metal][1]);
+  save();
+  $("jars").hidden = !owned.length;
+  for (const [id, jar] of jars) if (!mine[id]) { jar.remove(); jars.delete(id); }
+  for (const { bank, o, usable, amount, cap, grown, earn, left } of owned) {
+    if (!jars.has(bank.id)) {
+      jars.set(bank.id, makeJar(bank));
+    }
+    const place = jarOrder.indexOf(bank.id);
+    const row = jars.get(bank.id);
+    if ($("jar-list").children[place] !== row) $("jar-list").insertBefore(row, $("jar-list").children[place] ?? null);
+    // 只多一家時直接列出，不必為它放一個按鈕。
+    row.hidden = !allJars && place >= JAR_TOP && jarOrder.length > JAR_TOP + 1;
+    const find = selector => jars.get(bank.id).querySelector(selector);
+    find(".earn").textContent = `${Math.round(earn) > 0 ? "+" : ""}${number.format(Math.round(earn))}`;
+
+    const over = cap ? amount - cap : 0;
+    const next = nextStart(forView(bank, viewOf(bank)));
+    const status = grown ? "新戶優惠結束" : !o ? (next ? startText(next) : "沒有舊戶優惠")
+      : !usable ? "已到期，該換了"
+      : o.need > amount ? `要存到 ${wan(o.need)}`
+      : over > 0 ? `多存了 ${wan(over)}`
+      : left !== null && o.days && firstDay(o, mine[bank.id].start) > TODAY ? `${startText(firstDay(o, mine[bank.id].start))}`
+      : left === null ? (o.days ? `可領 ${o.days} 天` : "") : left === 0 ? "今天到期" : `剩 ${left} 天`;
+    const warn = grown || (!usable && !(!o && next)) || over > 0 || o?.need > amount || (left !== null && left <= WARN_DAYS);
+    // 剩幾天可以點：有到期日的加到行事曆，看開始日的選哪天開始領。其他狀況只是文字。
+    const fine = usable && !(over > 0 || o.need > amount);
+    // 開始日選錯而變成舊戶時，還要能改回來。
+    const shown = grown ? (mine[bank.id].start && savedOffer(bank) ? ".start" : ".days") : o?.days && (fine || !usable) ? ".start" : fine && o.calendar ? ".calendar" : ".days";
+    for (const name of [".start", ".calendar", ".days"]) {
+      const node = find(name);
+      node.hidden = name !== shown || !status;
+      node.textContent = status;
+      node.classList.toggle("warn", Boolean(warn));
+    }
+    if (o?.calendar) find(".calendar").href = o.calendar;
+    find(".calendar").setAttribute("aria-label", `${status}，把 ${bank.account} 到期日加到行事曆`);
+    find(".start").setAttribute("aria-label", `${status}，選 ${bank.account} 哪天開戶`);
+    if (shown !== ".start") find(".month").hidden = true;
+
+    const input = find("input[type=number]");
+    if (document.activeElement !== input) input.value = amount / 10000;
+    input.style.width = `${Math.max(1, input.value.length) + .2}ch`;
+    const plan = find(".plan");
+    const open = bank.offers.filter(item => item === o || isOpen(item, TODAY) && !(grown && item.audience === "new"));
+    // 方案沒有變就不重畫，鍵盤焦點才不會跑掉。
+    const ids = open.map(item => item.id).join();
+    if (plan.dataset.ids !== ids) {
+      plan.dataset.ids = ids;
+      plan.replaceChildren(...open.map(item => {
+        const radio = el("input");
+        Object.assign(radio, { type: "radio", name: `plan-${bank.id}`, value: item.id });
+        const who = item.restricted ? "限身分" : item.audience === "all" ? "" : AUDIENCE[item.audience];
+        const closed = item.join_by && daysUntil(item.join_by, TODAY) < 0;
+        const note = [item.days && `${item.days} 天`, closed && "已截止加入"].filter(Boolean).join("・");
+        return el("label", "chip", radio, [who, `${percent(topRate(item))}%`].filter(Boolean).join(" "), note ? el("small", "", note) : null);
+      }));
+    }
+    for (const radio of plan.querySelectorAll("input")) radio.checked = radio.value === o?.id;
+    // 只有一個方案時沒得選，利率就只是文字。
+    const pick = find(".pick");
+    pick.textContent = o ? `${percent(topRate(o))}%` : "選方案";
+    pick.disabled = open.length < (o ? 2 : 1);
+    pick.hidden = !o && !open.length;
+    pick.setAttribute("aria-label", pick.disabled ? pick.textContent : `${pick.textContent}，換 ${bank.account} 的方案`);
+    if (pick.disabled) plan.hidden = true;
+    find(".amount").hidden = !o && !grown;
+  }
+  showTotal(Math.round(owned.reduce((sum, x) => sum + x.earn, 0)));
+  $("deposited").textContent = owned.length ? `共存 ${wan(owned.reduce((sum, x) => sum + x.amount, 0))}` : "";
+  const hidden = [...jars.values()].filter(row => row.hidden).length;
+  $("more-jars").hidden = !hidden;
+  $("more-jars").textContent = `還有 ${hidden} 家`;
+  renderEarners(owned);
+  renderAgenda(owned);
+  renderSplit();
+  renderPig(Object.keys(mine).map(id => owned[jarOrder.indexOf(id)]));
+}
+
+/* 填了總金額就直接給最划算的分法；不想開的按信封拿掉，剩下的重新算。 */
+// 和排名一樣先當新戶，除非記得是舊戶，或自己在信封下面改成舊戶。
+const planView = (id, back) => viewOf(byId.get(id)) === "existing" || id !== back && plan.banks.includes(id) && !plan.fresh.includes(id) ? "existing" : "new";
+// 已經在領的方案要照原本的算，就算銀行已經不收新的人。
+function heldOffer(bank) {
+  const saved = mine[bank.id];
+  if (!saved || isGrown(saved, TODAY)) return null;
+  const o = savedOffer(bank);
+  const fits = o && forView(bank, planView(bank.id)).includes(o);
+  return fits && isUsable(o, saved.start, TODAY) ? o : null;
+}
+// back：假設把這一家加回來，會怎麼分。
+function planned(back) {
+  const choices = banks.filter(bank => bank.id === back || !plan.skip.includes(bank.id)).map(bank => {
+    const view = planView(bank.id, plan.skip.includes(back) ? null : back), held = heldOffer(bank);
+    const owned = Boolean(mine[bank.id]) || view === "existing";
+    // 還沒有的帳戶，不建議要做任務才拿得到的。
+    return { id: bank.id, owned, offers: splitChoices(bank, view, held, TODAY, owned) };
+  });
+  return bestAnswer(splitPlans(plan.total ?? 0, choices, TODAY)) ?? { puts: {}, left: plan.total ?? 0 };
+}
+const TILTS = [[0, 0], [2.5, 4], [-3, -5], [3, 7], [-2, -8], [1, 2]];
+function envelope(amount) {
+  const count = noteCount(amount);
+  const notes = TILTS.slice(0, count).map(([dx, turn], i) => {
+    const note = svg("g", { transform: `translate(${50 + dx} ${32 - 4.6 * i}) rotate(${turn})` },
+      svg("rect", { x: -37, width: 74, height: 44, rx: 3, fill: i % 2 || !i ? "#7fb2d3" : "#a5cbe2" }),
+      svg("path", { d: "M-34.5 .7H34.5", stroke: "#fff", "stroke-width": 1.4, "stroke-linecap": "round" }));
+    if (!i) {
+      const sign = svg("text", { y: 20.5, "text-anchor": "middle", "font-size": 13, fill: "#3f7899" });
+      sign.textContent = "$";
+      note.append(svg("rect", { x: -33, y: 4.5, width: 66, height: 35, rx: 2, fill: "#a5cbe2" }),
+        svg("circle", { cy: 16, r: 9, fill: "#d9ebf5" }), sign,
+        svg("circle", { cx: -26, cy: 11, r: 2.5, fill: "#d9ebf5" }), svg("circle", { cx: 26, cy: 11, r: 2.5, fill: "#d9ebf5" }));
+    }
+    return note;
+  });
+  return svg("svg", { viewBox: "0 0 100 100", "aria-hidden": "true" },
+    svg("path", { d: "M6 52 46 23q4-3 8 0l40 29v38H6z", fill: "#e3a916" }),
+    svg("g", { class: "notes" }, ...notes.reverse()),
+    svg("path", { d: "M6 53q0-3 3-1l37 23q4 2.5 8 0l37-23q3-2 3 1v37q0 6-6 6H12q-6 0-6-6z", fill: "#ffcb2e" }),
+    svg("path", { d: "M9 94 40 72M91 94 60 72", stroke: "#efb51c", "stroke-width": 2, "stroke-linecap": "round" }));
+}
+const envelopes = new Map(), spares = new Map();
+// 電腦上平常只有右下角的小計算機，按了才打開。
+let splitOpen = false;
+function setSkipped(bank, skipped) {
+  plan.skip = plan.skip.filter(id => id !== bank.id);
+  if (skipped) plan.skip.push(bank.id);
+  save();
+  renderSplit();
+  (skipped ? spares.get(bank.id) : envelopes.get(bank.id)?.querySelector(".seal"))?.focus({ preventScroll: true });
+  $("said").textContent = `${bank.account} ${skipped ? "拿掉" : "加回來"}了，${$("split-when").textContent} ${$("split-earn").textContent} 元`;
+}
+function makeEnvelope(bank) {
+  const seal = el("button", "seal", el("span", "drawing"), token(bank));
+  seal.type = "button";
+  seal.title = "不要這一家";
+  seal.addEventListener("click", () => setSkipped(bank, true));
+  const who = el("button", "who-am-i");
+  who.type = "button";
+  who.addEventListener("click", () => {
+    const old = planView(bank.id) === "new";
+    for (const key of ["banks", "fresh"]) plan[key] = plan[key].filter(id => id !== bank.id);
+    if (old) plan.banks.push(bank.id);
+    save();
+    renderSplit();
+    (envelopes.get(bank.id)?.querySelector(".who-am-i") ?? spares.get(bank.id))?.focus({ preventScroll: true });
+  });
+  return el("li", "envelope num", seal, el("span", "whose", bank.account), el("b", "put"), el("span", "get"),
+    el("p", "tail", who, el("span", "lasts"), el("span", "chore", "任務")));
+}
+function makeSpare(bank) {
+  const button = el("button", "spare", token(bank), el("small", "", bank.account));
+  button.type = "button";
+  button.addEventListener("click", () => {
+    if (!plan.skip.includes(bank.id)) plan.banks = plan.banks.filter(id => id !== bank.id);
+    setSkipped(bank, false);
+  });
+  return button;
+}
+function renderSplit() {
+  const { puts, left, count } = planned();
+  // 有要放錢的才有信封。
+  const ids = Object.keys(puts).sort((a, b) => puts[b].amount - puts[a].amount);
+  const earn = id => monthly(puts[id].offer, puts[id].amount, TODAY);
+  $("split").classList.toggle("unfolded", splitOpen);
+  $("calc-open").setAttribute("aria-expanded", splitOpen);
+  $("calc-shows").textContent = plan.total ? number.format(Math.round(plan.total / 1e4)).slice(0, 6) : "0";
+  for (const [id, node] of envelopes) if (!ids.includes(id)) { node.remove(); envelopes.delete(id); }
+  ids.forEach((id, i) => {
+    const bank = byId.get(id);
+    if (!envelopes.has(id)) envelopes.set(id, makeEnvelope(bank));
+    const node = envelopes.get(id);
+    if ($("envelopes").children[i] !== node) $("envelopes").insertBefore(node, $("envelopes").children[i] ?? null);
+    const { offer, amount } = puts[id];
+    // 張數沒變就不重畫，鈔票才不會一直重新滑進來。
+    const count = String(noteCount(amount));
+    if (node.dataset.notes !== count) {
+      node.dataset.notes = count;
+      node.querySelector(".drawing").replaceChildren(envelope(amount));
+    }
+    const text = wan(amount).replace(" 萬元", "萬").replace(" 元", "元");
+    node.querySelector(".put").textContent = text;
+    node.querySelector(".get").textContent = `+${number.format(Math.round(earn(id)))}`;
+    node.querySelector(".seal").setAttribute("aria-label", `${bank.account} ${text}，按一下不要這一家`);
+    node.querySelector(".chore").hidden = !needsTask(offer);
+    // 不到 3 個月的寫出領到哪天，到時候要換地方放。
+    const held = heldOffer(bank);
+    const days = held && mine[id].start ? daysRemaining(held, mine[id].start, TODAY) : lengthOf(offer, TODAY);
+    node.querySelector(".lasts").textContent = days < LONG_DAYS ? `到 ${shortDate(lastDay(offer, held && mine[id].start || TODAY), TODAY)}` : "";
+    const who = node.querySelector(".who-am-i");
+    const view = planView(id);
+    // 已經知道是舊戶，或新舊戶都一樣的，不用選。
+    who.hidden = viewOf(bank) === "existing" || !bank.offers.some(o => o.audience === "new" && isJoinable(o, TODAY));
+    who.textContent = AUDIENCE[view];
+    who.setAttribute("aria-label", `${bank.account} 現在當${AUDIENCE[view]}算，改成${AUDIENCE[view === "new" ? "existing" : "new"]}`);
+  });
+  // 拿掉的，和改成舊戶後沒分到錢的，縮成小圖示，按一下就還原；加回來也分不到錢的不顯示。
+  const gone = [...plan.skip, ...plan.banks.filter(id => !puts[id] && !plan.skip.includes(id) && planView(id) === "existing" && viewOf(byId.get(id)) === "new")];
+  const unused = plan.total ? gone.filter(id => planned(id).puts[id]) : [];
+  for (const [id, node] of spares) if (!unused.includes(id)) { node.remove(); spares.delete(id); }
+  for (const id of unused) {
+    if (!spares.has(id)) spares.set(id, makeSpare(byId.get(id)));
+    const button = spares.get(id);
+    const skipped = plan.skip.includes(id);
+    button.setAttribute("aria-label", skipped ? `把 ${byId.get(id).account} 加回來` : `${byId.get(id).account} 現在當舊戶算，改成新戶`);
+    $("spares").append(button);
+  }
+  $("envelopes").hidden = !ids.length;
+  $("spares").hidden = !unused.length;
+  $("split-hint").textContent = !plan.total ? "填總金額，直接告訴你怎麼放" : unused.length ? unused.some(id => plan.skip.includes(id)) ? "拿掉的，按一下加回來" : "舊戶分不到錢，按一下改回新戶" : ids.length ? "不想開的，按信封拿掉" : "";
+  $("split-earn").textContent = plan.total > 0 ? number.format(Math.round(ids.reduce((sum, id) => sum + earn(id), 0))) : "—";
+  // 有不到 3 個月就結束的，之後會變少，不能寫成每個月都有。
+  $("split-when").textContent = ids.some(id => lengthOf(puts[id].offer, TODAY) < LONG_DAYS) ? "第一個月約領" : "每月約領";
+  $("split-homes").textContent = !ids.length ? "" : count ? `開 ${count} 家` : "不用開戶";
+  $("split-left").textContent = plan.total > 0 && left > 0 ? `還有 ${wan(left)}沒有優惠可以放` : "";
+  const used = Object.keys(puts);
+  const same = used.length === Object.keys(mine).length && used.every(id => mine[id] && jarOf(byId.get(id)).amount === puts[id].amount && mine[id].offer === puts[id].offer.id);
+  $("split-apply").hidden = !used.length || same;
+}
+// 照信封的分法換掉小豬裡的帳戶。
+function applySplit() {
+  const { puts } = planned();
+  const before = JSON.stringify({ mine, past });
+  const order = jarOrder;
+  const next = {};
+  for (const [id, { offer, amount }] of Object.entries(puts)) {
+    const start = mine[id]?.offer === offer.id && mine[id].start || (offer.days ? TODAY : null);
+    next[id] = { view: planView(id), offer: offer.id, amount, start };
+  }
+  mine = next;
+  for (const id of Object.keys(mine)) {
+    if (mine[id].view === "existing") setPast(id, true);
+    noteUntil(byId.get(id));
+  }
+  jarOrder = careFirst(Object.keys(mine).map(id => jarOf(byId.get(id))), WARN_DAYS).map(x => x.bank.id);
+  splitOpen = false;
+  // 手機上直接帶去看小豬。
+  if (phone.matches) setTab("mine");
+  offerUndo(`${jarOrder.length} 家放進小豬了`, () => {
+    ({ mine, past } = JSON.parse(before));
+    jarOrder = order;
+    changed($("ranking"));
+    $("said").textContent = "已復原";
+  });
+  changed($("ranking"));
+  $("said").textContent = `${jarOrder.length} 家放進小豬了`;
+}
+
+/* 手機的底部分頁。電腦上全部都看得到，切換只影響手機。 */
+const phone = matchMedia("(max-width: 700px)");
+const scrolled = {};
+function setTab(tab) {
+  const before = document.body.dataset.tab;
+  if (tab !== before) scrolled[before] = scrollY;
+  document.body.dataset.tab = tab;
+  try { sessionStorage.setItem("tab", tab); } catch {}
+  for (const button of $("tabs").children) {
+    if (button.dataset.go === tab) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  if (tab === "mine") $("tabs").querySelector("[data-go=mine]").classList.remove("news");
+  if (!phone.matches) return;
+  if (tab === "split" && !splitOpen) { splitOpen = true; renderSplit(); }
+  // 再按一次同一個分頁就回到最上面；換回來時停在原本看到的地方。
+  scrollTo({ top: tab === before ? 0 : scrolled[tab] ?? 0, behavior: "instant" });
+}
+// 每月利息是誰給的：越長的一段給得越多，按下去看那一家。
+const earners = new Map();
+function renderEarners(owned) {
+  const parts = splitEarners(owned.map(x => ({ id: x.bank.id, earn: x.earn })), MOST_EARNERS);
+  const keyOf = ids => ids.length > 1 ? "others" : ids[0];
+  const keys = new Set(parts.map(part => keyOf(part.ids)));
+  for (const [key, node] of earners) if (!keys.has(key)) { node.remove(); earners.delete(key); }
+  parts.forEach(({ ids, earn }, i) => {
+    const key = keyOf(ids);
+    const many = ids.length > 1;
+    if (!earners.has(key)) {
+      const button = el("button", "");
+      button.type = "button";
+      button.append(many ? el("span", "more-banks") : token(byId.get(key)).firstChild, el("b", ""));
+      button.addEventListener("click", () => openJar(button.ids));
+      earners.set(key, button);
+    }
+    const node = earners.get(key);
+    node.ids = ids;
+    node.style.flexGrow = Math.round(earn);
+    node.querySelector("b").textContent = number.format(Math.round(earn));
+    if (many) node.querySelector("span").textContent = `${ids.length} 家`;
+    node.setAttribute("aria-label", `${many ? `其他 ${ids.length} 家` : byId.get(key).account} 每月 ${yuan(earn)}`);
+    if ($("earners").children[i] !== node) $("earners").insertBefore(node, $("earners").children[i] ?? null);
+  });
+  // 只有一家時，長條只是把上面的數字再寫一次。
+  $("earners").hidden = parts.length < 2;
+  // 金額上萬時一排放不進手機，改成圖示在上、金額在下。
+  $("earners").classList.toggle("tall", parts.reduce((sum, part) => sum + part.earn, 0) >= 1e4);
+}
+
+/* 優惠日曆 */
+const AGENDA_TOP = 3;
+let agendaMonth = TODAY.slice(0, 7);
+let agenda = [];
+function renderAgenda(owned) {
+  agenda = calendarEvents(banks, owned.map(({ bank, o, usable, amount }) =>
+    ({ id: bank.id, amount, date: usable ? lastDay(o, mine[bank.id].start) : null })), viewOf, TODAY);
+  $("agenda").hidden = !agenda.length;
+  drawAgenda();
+}
+
+const agendaIcon = id => {
+  const bank = byId.get(id);
+  if (!bank.icon) return el("span", "face", bank.account[0]);
+  const image = el("img", "face");
+  image.src = `icons/${bank.icon}`;
+  image.alt = "";
+  return image;
+};
+// 好幾家疊在一起，第一家在最上面。
+const stackOf = items => el("span", "stack", ...[...new Set(items.map(x => x.id))].slice(0, 3).reverse().map(agendaIcon));
+const namesOf = items => items.length > 1 ? `${items.length} 家` : byId.get(items[0].id).account;
+
+function drawAgenda() {
+  const days = monthWeeks(agendaMonth);
+  const events = new Map(agenda.map(day => [day.date, day]));
+  const due = agenda.find(day => day.due.length);
+  const join = agenda.find(day => day.join.length);
+  const wait = date => ["今天", "明天"][daysUntil(date, TODAY)] ?? `${daysUntil(date, TODAY)} 天後`;
+  // 只放圖示才不會折行；是哪一家，點日期看得到。
+  const next = (date, items, what) => [wait(date), stackOf(items), el("span", "spoken", namesOf(items)), what];
+  // 今年的不寫年份。
+  const [year, shownMonth] = agendaMonth.split("-").map(Number);
+  $("agenda-title").replaceChildren(`${shownMonth} 月`, year === Number(TODAY.slice(0, 4)) ? "" : el("small", "muted", ` ${year}`));
+  // 不管翻到哪個月，都寫著下一件事，月底才不會漏看下個月的。
+  $("agenda-soon").replaceChildren(...(due ? next(due.date, due.due, "到期") : join ? next(join.date, join.join, "截止") : []));
+  $("agenda-back").disabled = agendaMonth <= TODAY.slice(0, 7);
+  $("agenda-next").disabled = !agenda.length || agenda.at(-1).date.slice(0, 7) <= agendaMonth;
+  $("agenda-days").replaceChildren(...days.map((date, i) => {
+    const event = events.get(date);
+    const [, month, number] = date.split("-").map(Number);
+    const plain = () => el("span", "", String(number));
+    const state = `${date.startsWith(agendaMonth) ? "" : " outside"}${date < TODAY ? " past" : ""}${date === TODAY ? " today" : ""}`;
+    if (!event) return el("span", `cell${state}`, plain());
+    // 自己的錢放圖示，別家只放綠點；自己還沒有到期日時，改放別家的圖示。
+    const others = [...event.join, ...event.start];
+    const shown = due ? event.due : others;
+    const node = el("button", `cell${state}`,
+      shown.length ? stackOf(shown) : plain(),
+      shown.length ? el("span", "date", String(number)) : null,
+      due && others.length ? el("span", "other") : null);
+    node.type = "button";
+    node.setAttribute("aria-haspopup", "dialog");
+    node.setAttribute("aria-label", [`${month} 月 ${number} 日`, event.due.length && `${namesOf(event.due)} 到期`,
+      event.join.length && `${namesOf(event.join)} 截止加入`, event.start.length && `${namesOf(event.start)} 開始`].filter(Boolean).join("，"));
+    node.addEventListener("click", () => openDay(event, i, node));
+    return node;
+  }));
+}
+
+// 從那一格長出泡泡，列出當天每一家。上面三週往下長，其他往上長；往上會超出網頁頂端時改成往下。
+function openDay({ date, due, join, start }, at, cell) {
+  const day = shortDate(date, TODAY);
+  const part = (title, items, value) => {
+    if (!items.length) return [];
+    const rows = items.map(item => el("li", "", agendaIcon(item.id), el("span", "", byId.get(item.id).account), value(item)));
+    const list = el("ul", "", ...rows);
+    // 只多一家時直接列出，不必為它放一個按鈕。
+    if (rows.length > AGENDA_TOP + 1) {
+      rows.slice(AGENDA_TOP).forEach(row => { row.hidden = true; });
+      const all = el("button", "act", `還有 ${rows.length - AGENDA_TOP} 家`);
+      all.type = "button";
+      all.addEventListener("click", () => {
+        rows.forEach(row => { row.hidden = false; });
+        all.parentElement.remove();
+        place();
+        pin.focus({ preventScroll: true });
+      });
+      list.append(el("li", "", all));
+    }
+    return [el("p", "", title), list];
+  };
+  const rate = item => el("strong", "", `${percent(item.rate)}%`);
+  const pin = el("button", "pin", String(Number(date.slice(8))));
+  pin.type = "button";
+  pin.setAttribute("aria-label", "關閉");
+  const veil = el("div", "veil");
+  const bubble = el("div", "bubble num", pin,
+    ...part(`${day} 到期，記得搬錢`, due, item => el("span", "", wan(item.amount))),
+    ...part(`${day} 前加入`, join, rate), ...part(`${day} 開始`, start, rate));
+  bubble.setAttribute("role", "dialog");
+  bubble.setAttribute("aria-label", cell.getAttribute("aria-label"));
+  bubble.style.setProperty("--column", at % 7);
+  bubble.style.setProperty("--row", Math.floor(at / 7));
+  const place = () => {
+    bubble.classList.toggle("up", at >= 21);
+    bubble.classList.toggle("down", at < 21);
+    // 用版面的位置算，不受展開動畫的縮放影響。
+    const top = $("agenda-days").getBoundingClientRect().top + scrollY + bubble.offsetTop;
+    if (top < 8) bubble.classList.replace("up", "down");
+  };
+  const remove = () => {
+    veil.remove();
+    bubble.remove();
+    cell.classList.remove("opened");
+  };
+  const close = () => {
+    remove();
+    cell.focus({ preventScroll: true });
+  };
+  veil.addEventListener("click", close);
+  pin.addEventListener("click", close);
+  bubble.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
+  // 用鍵盤離開泡泡時收起來，焦點才不會跑到被蓋住的日期上。
+  bubble.addEventListener("focusout", event => {
+    if (event.relatedTarget && !bubble.contains(event.relatedTarget)) remove();
+  });
+  cell.classList.add("opened");
+  $("agenda").append(veil);
+  $("agenda-days").append(bubble);
+  place();
+  pin.focus({ preventScroll: true });
+  bubble.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+}
+
+function turnAgenda(by) {
+  agendaMonth = moveMonth(agendaMonth, by);
+  drawAgenda();
+  // 翻到底時按鈕不能再按，把鍵盤移到另一個按鈕上。
+  const [same, other] = by < 0 ? ["agenda-back", "agenda-next"] : ["agenda-next", "agenda-back"];
+  if ($(same).disabled) $(other).focus({ preventScroll: true });
+}
+
+/* 存錢 */
+let shownTotal = 0, goalTotal = 0, counting = 0;
+
+// 存錢時等硬幣落進肚子，金額才往上跳。
+function showTotal(target) {
+  const write = value => {
+    shownTotal = value;
+    $("total").textContent = number.format(value);
+    $("undo-total").textContent = `每月 ${number.format(value)} 元`;
+    $("total").parentElement.classList.toggle("long", value >= 1e6);
+  };
+  goalTotal = target;
+  cancelAnimationFrame(counting);
+  if (calm.matches || !$("pig-art").classList.contains("saving")) return write(target);
+  const from = shownTotal;
+  const begin = performance.now() + TOSS + FALL;
+  const step = time => {
+    const done = Math.min(1, Math.max(0, (time - begin) / 600));
+    write(Math.round(from + (target - from) * (1 - (1 - done) ** 3)));
+    if (done < 1) counting = requestAnimationFrame(step);
+  };
+  counting = requestAnimationFrame(step);
+}
+
+const isPigAway = () => $("pig").getBoundingClientRect().bottom < 80;
+let resting = 0;
+// 硬幣拋進豬背，落進肚子。要在更新畫面之前呼叫，肚子裡的硬幣才會等它落下再動。
+function saveCoin(bank, from) {
+  if (calm.matches) return;
+  // 大的小豬不在畫面上時，投給訊息條上的小小豬；訊息條沒出現（例如在改金額）就不演。
+  const away = isPigAway();
+  if (away && !$("undo").checkVisibility()) return;
+  const picture = (away ? $("undo").querySelector("svg") : $("pig")).getBoundingClientRect();
+  const x = picture.left + picture.width * SLOT.x / 320;
+  const y = picture.top + picture.height * SLOT.y / 236;
+  const size = away ? .7 : 1;
+  // 大的小豬跟著頁面捲動，硬幣也要跟著，才會落在豬背上；訊息條則固定不動。
+  const [dx, dy] = away ? [0, 0] : [scrollX, scrollY];
+  const at = (left, top, extra) => `translate(${left + dx - 17}px, ${top + dy - 17}px) ${extra}`;
+
+  const coin = token(bank);
+  coin.classList.add("coin-fly");
+  if (away) coin.style.position = "fixed";
+  paint(coin, bank);
+  document.body.append(coin);
+  const toss = coin.animate([
+    { transform: at(from.left + from.width / 2, from.top + from.height / 2, "rotate(0)"), easing: "cubic-bezier(.3, 0, .4, 1)" },
+    { transform: at(x, y - 54 * size, `rotate(360deg) scale(${size})`), offset: .72, easing: "ease-in" },
+    { transform: at(x, y, `rotate(360deg) scale(${.25 * size}, ${size})`) },
+  ], { duration: TOSS, fill: "both" });
+  toss.onfinish = toss.oncancel = () => coin.remove();
+
+  // 新的一家由它自己的硬幣落下（見 renderPig）；已經在裡面的，掉一枚小金幣進它的硬幣裡。
+  const target = coinOf(bank.id);
+  const spot = target?.spot ?? { x: BELLY.x, y: BELLY.y + 30 };
+  const falling = svg("g", {}, svg("use", { href: "#gold", x: -9, y: -9, width: 18, height: 18 }));
+  falling.style.opacity = 0;
+  if (target) $("falling").append(falling);
+  const land = TOSS + FALL;
+  const total = land + 350;
+  const fall = falling.animate([
+    { transform: `translate(${SLOT.x}px, ${SLOT.y}px)`, opacity: 1, easing: "cubic-bezier(.5, 0, .9, .6)" },
+    { transform: `translate(${spot.x}px, ${spot.y}px)`, opacity: 1, offset: FALL / (total - TOSS), easing: "ease-out" },
+    { transform: `translate(${spot.x}px, ${spot.y + 6}px)`, opacity: 0 },
+  ], { delay: TOSS, duration: total - TOSS });
+  fall.onfinish = fall.oncancel = () => falling.remove();
+  // 落下時彈出三點金光。
+  for (const [dx, height] of [[-26, 20], [4, 30], [28, 18]]) {
+    const splash = svg("circle", { cx: spot.x, cy: spot.y, r: 3.5, fill: "#ffd95a" });
+    splash.style.opacity = 0;
+    $("falling").append(splash);
+    const jump = splash.animate([
+      { transform: "none", opacity: 1, easing: "ease-out" },
+      { transform: `translate(${dx * .6}px, ${-height}px)`, opacity: 1, easing: "ease-in" },
+      { transform: `translate(${dx}px, 4px)`, opacity: 0 },
+    ], { delay: land, duration: 450 });
+    jump.onfinish = jump.oncancel = () => splash.remove();
+  }
+
+  const art = $("pig-art");
+  art.classList.remove("saving");
+  art.getBoundingClientRect();
+  art.classList.add("saving");
+  clearTimeout(resting);
+  resting = setTimeout(() => {
+    art.classList.remove("saving");
+    // 分頁在背景時動畫會暫停，最後一定要停在正確的金額。
+    showTotal(goalTotal);
+  }, land + 2800);
+}
+
+function toggle(bank, box) {
+  const from = box.getBoundingClientRect();
+  const added = box.checked;
+  const before = mine[bank.id];
+  const place = jarOrder.indexOf(bank.id);
+  if (added) {
+    mine[bank.id] = putIn(bank, viewOf(bank), TODAY);
+    noteUntil(bank);
+    jarOrder.unshift(bank.id);
+    plan.skip = plan.skip.filter(id => id !== bank.id);
+  }
+  else delete mine[bank.id];
+  offerUndo(`${bank.account} ${added ? "投進小豬了" : "拿出來了"}`, () => {
+    // 連同之前填的金額一起放回原本的位置。
+    if (before) {
+      mine[bank.id] = before;
+      jarOrder.splice(place, 0, bank.id);
+    } else delete mine[bank.id];
+    changed($("ranking"));
+    $("said").textContent = `已復原，${bank.account} ${before ? "在" : "不在"}撲滿裡`;
+    [...cards.values()].find(c => c.isConnected && !c.hidden && c.contains(box))?.querySelector(".coin input").focus({ preventScroll: true });
+  }, added ? "已投進" : "已拿出");
+  if (added) saveCoin(bank, from);
+  changed($("ranking"));
+  if (added && document.body.dataset.tab !== "mine") $("tabs").querySelector("[data-go=mine]").classList.add("news");
+  // 卡片正在換位置，這時候再點會按到別家。
+  document.body.classList.add("moving");
+  setTimeout(() => document.body.classList.remove("moving"), 700);
+  const o = added && chosen(bank);
+  $("said").textContent = !added ? `已從撲滿拿出 ${bank.account}`
+    : o ? `${bank.account} 已放進撲滿，改看舊戶 ${headline(o)}` : `${bank.account} 目前沒有舊戶優惠。剛開戶的話，在撲滿下方改選新戶方案`;
+  const card = cards.get(bank.id);
+  if (!card?.isConnected) return;
+  card.querySelector(".coin input").focus({ preventScroll: true });
+  card.scrollIntoView({ block: "nearest" });
+}
+
+function takeOut(bank) {
+  const before = mine[bank.id];
+  const place = jarOrder.indexOf(bank.id);
+  delete mine[bank.id];
+  offerUndo(`${bank.account} 拿出來了`, () => {
+    mine[bank.id] = before;
+    jarOrder.splice(place, 0, bank.id);
+    changed();
+    $("said").textContent = `已復原，${bank.account} 在撲滿裡`;
+  }, "已拿出");
+  changed();
+  $("said").textContent = `已從撲滿拿出 ${bank.account}`;
+  jars.get(jarOrder[Math.min(place, jarOrder.length - 1)])?.querySelector(".pick:enabled, .calendar:not([hidden]), .start:not([hidden]), .amount input").focus({ preventScroll: true });
+}
+
+let undo = null, undoTimer = 0;
+// 手機的訊息條要放小豬和金額，位置不夠時用 short。
+function offerUndo(text, action, short = text) {
+  undo = action;
+  $("undo-text").textContent = isPigAway() ? short : text;
+  $("undo").classList.toggle("with-pig", isPigAway());
+  $("undo").hidden = false;
+  clearTimeout(undoTimer);
+  const close = () => {
+    // 正要按的時候不收起來。
+    if ($("undo").matches(":hover, :focus-within")) undoTimer = setTimeout(close, 2000);
+    else $("undo").hidden = true;
+  };
+  undoTimer = setTimeout(close, 4000);
+}
+
+// 重新排名後，讓每張卡從原本的位置滑到新位置。
+// still 是要留在原位的那一區：第一次投幣時上面會多出存摺，不能把正在看的排名往下推。
+function changed(still = null) {
+  const top = still?.getBoundingClientRect().top;
+  const before = new Map([...cards.values()].filter(c => c.isConnected && !c.hidden).map(c => [c, c.getBoundingClientRect().top]));
+  save();
+  renderRanking();
+  renderJars();
+  if (still && scrollY > 0) {
+    // 有的瀏覽器會自己補捲動，先關掉才不會補兩次。
+    const root = document.documentElement;
+    root.style.overflowAnchor = "none";
+    scrollBy({ top: still.getBoundingClientRect().top - top, behavior: "instant" });
+    requestAnimationFrame(() => requestAnimationFrame(() => { root.style.overflowAnchor = ""; }));
+  }
+  if (calm.matches) return;
+  for (const [card, top] of before) {
+    if (!card.isConnected || card.hidden) continue;
+    const distance = top - card.getBoundingClientRect().top;
+    if (distance) card.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }], { duration: 350, easing: "ease-out" });
+  }
+}
+
+// 螢幕夠寬時日曆放在小豬右邊，不夠寬就放在存摺下面。寬度要和 CSS 的一樣。
+const roomy = matchMedia("(min-width: 1100px)");
+const placeAgenda = () => roomy.matches ? document.querySelector(".hero .wrap").append($("agenda")) : $("jars").after($("agenda"));
+
+// 會換掉現有紀錄的按鈕，要按第二次才做；還沒有紀錄就直接做。
+function sureFirst(button, question, act) {
+  const text = button.textContent;
+  let sure = false;
+  const reset = () => { sure = false; button.textContent = text; };
+  button.addEventListener("click", () => {
+    if (sure || !hasRecord()) { reset(); return void act(); }
+    sure = true;
+    button.textContent = question;
+  });
+  button.addEventListener("blur", reset);
+}
+sureFirst($("clear"), "確定清除？無法復原", clearAll);
+$("auto-backup").addEventListener("click", turnOnBackup);
+loadBackup();
+$("backup").addEventListener("click", () => {
+  const link = el("a");
+  link.href = URL.createObjectURL(new Blob([recordText()], { type: "application/json" }));
+  link.download = `數位帳戶紀錄-${TODAY}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+});
+sureFirst($("restore"), "會換掉現在的紀錄，確定？", () => $("backup-file").click());
+$("backup-file").addEventListener("change", async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  const record = file && readBackup(await file.text());
+  if (record) replaceAll(record);
+  else if (file) warn("這不是這個網頁的備份檔，紀錄沒有改變");
+});
+
+if (banks.length) {
+  placeAgenda();
+  roomy.addEventListener("change", placeAgenda);
+  $("more-jars").addEventListener("click", showAllJars);
+  const screen = $("split-total");
+  const show = text => {
+    screen.value = text;
+    // 太長時看得到最後打的字。
+    screen.scrollLeft = screen.scrollWidth;
+    const total = Math.round(sumWan(text) * 1e4) || null;
+    if (total !== plan.total) plan.skip = [];
+    plan.total = total;
+    save();
+    renderSplit();
+  };
+  screen.value = plan.total ? plan.total / 1e4 : "";
+  $("calc").classList.toggle("typing", !plan.total);
+  screen.addEventListener("focus", () => $("calc").classList.add("typing"));
+  screen.addEventListener("click", () => $("calc").classList.add("typing"));
+  screen.addEventListener("input", () => { done = false; show(screen.value.replaceAll("＋", "+").replace(/[^\d.+]/g, "")); });
+  // 算完以後再按數字，是重新輸入，不是接在後面。
+  let done = true;
+  const fold = () => { if (plan.total) $("calc").classList.remove("typing"); };
+  const equals = () => {
+    show(pressKey(screen.value, "="));
+    done = true;
+    // 選起來，用鍵盤打字時才會直接換掉；手機用畫面上的按鍵，不需要。
+    if (phone.matches) screen.blur();
+    else screen.select();
+    fold();
+  };
+  screen.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== "=") return;
+    event.preventDefault();
+    equals();
+  });
+  $("keys").addEventListener("click", event => {
+    const { key } = event.target.dataset;
+    if (key === "=") return equals();
+    if (!key) return;
+    show(pressKey(done && /[\d.]/.test(key) ? "" : screen.value, key));
+    done = false;
+  });
+  const openCalc = open => {
+    splitOpen = open;
+    renderSplit();
+    if (open) {
+      done = true;
+      screen.focus({ preventScroll: true });
+      screen.select();
+    } else $("calc-open").focus({ preventScroll: true });
+  };
+  $("calc-open").addEventListener("click", () => openCalc(!splitOpen));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && splitOpen && !phone.matches) openCalc(false);
+  });
+  // 按旁邊就收起來。用 pointerdown，這時候按到的東西還在畫面上，才分得出是裡面還是外面。
+  document.addEventListener("pointerdown", event => {
+    if (phone.matches) {
+      if (!$("calc").contains(event.target)) { fold(); done = true; }
+    } else if (splitOpen && !$("split").contains(event.target) && !$("calc-open").contains(event.target)) {
+      splitOpen = false;
+      renderSplit();
+    }
+  });
+  $("split-apply").addEventListener("click", applySplit);
+  document.addEventListener("click", event => {
+    const to = event.target.closest("[data-go]");
+    if (to) setTab(to.dataset.go);
+  });
+  $("agenda-back").addEventListener("click", () => turnAgenda(-1));
+  $("agenda-next").addEventListener("click", () => turnAgenda(1));
+  $("undo-button").addEventListener("click", () => {
+    $("undo").hidden = true;
+    undo();
+  });
+  $("more-banks").addEventListener("click", () => { expanded = true; renderRanking(); });
+  renderRanking();
+  renderJars();
+  let opened = null;
+  try { opened = sessionStorage.getItem("tab"); } catch {}
+  // 已經有帳戶的人先看自己的錢，第一次來的先看排名。
+  setTab(["rank", "split", "mine"].includes(opened) ? opened : jarOrder.length ? "mine" : "rank");
+}</script>
+</body>
+</html>

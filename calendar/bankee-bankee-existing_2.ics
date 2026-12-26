@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:bankee-bankee-existing_2.ics@tw-digital-account-rates
+DTSTAMP:20261226T172232Z
+DTSTART;VALUE=DATE:20271231
+DTEND;VALUE=DATE:20280101
+SUMMARY:遠東商銀 Bankee 3.435% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://www.banke
+ e.com.tw/event/26Pa/index.html
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:遠東商銀 Bankee 3.435% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR

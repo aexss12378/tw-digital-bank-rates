@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:kgi-karry-new.ics@tw-digital-account-rates
+DTSTAMP:20261226T172232Z
+DTSTART;VALUE=DATE:20261230
+DTEND;VALUE=DATE:20261231
+SUMMARY:凱基銀行 Karry 8.8% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://www.kgiba
+ nk.com.tw/webpages/digital-deposit-nd3-campaign/index.html
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:凱基銀行 Karry 8.8% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR

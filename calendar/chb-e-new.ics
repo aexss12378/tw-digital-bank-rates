@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:chb-e-new.ics@tw-digital-account-rates
+DTSTAMP:20261226T172232Z
+DTSTART;VALUE=DATE:20270331
+DTEND;VALUE=DATE:20270401
+SUMMARY:彰化銀行 e財寶 2.5% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://www.bankc
+ hb.com/frontend/bonusDetail.jsp?id=3359
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:彰化銀行 e財寶 2.5% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR

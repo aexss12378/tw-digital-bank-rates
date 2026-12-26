@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:tbb-hokii-existing.ics@tw-digital-account-rates
+DTSTAMP:20261226T172232Z
+DTSTART;VALUE=DATE:20280120
+DTEND;VALUE=DATE:20280121
+SUMMARY:臺灣企銀 Hokii 1.9% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://www.tbb.c
+ om.tw/zh-tw/digital/hokii/digital-account/intro
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:臺灣企銀 Hokii 1.9% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR

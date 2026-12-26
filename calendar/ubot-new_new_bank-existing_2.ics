@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:ubot-new_new_bank-existing_2.ics@tw-digital-account-rates
+DTSTAMP:20261226T172232Z
+DTSTART;VALUE=DATE:20270120
+DTEND;VALUE=DATE:20270121
+SUMMARY:聯邦銀行 New New Bank 1.5% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://newnewban
+ k.com.tw/deposits2026.htm
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:聯邦銀行 New New Bank 1.5% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR

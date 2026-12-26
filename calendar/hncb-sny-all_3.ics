@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:hncb-sny-all_3.ics@tw-digital-account-rates
+DTSTAMP:20261226T172232Z
+DTSTART;VALUE=DATE:20271231
+DTEND;VALUE=DATE:20280101
+SUMMARY:華南銀行 SnY 2.3% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://www.hncb.
+ com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:華南銀行 SnY 2.3% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR

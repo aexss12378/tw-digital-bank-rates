@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:bop-i-new.ics@tw-digital-account-rates
+DTSTAMP:20261226T172232Z
+DTSTART;VALUE=DATE:20270331
+DTEND;VALUE=DATE:20270401
+SUMMARY:板信銀行 祿寶i存 3% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://www.bop.c
+ om.tw/Announcement/AnnouncementDetail?aid=1466&scy=Infor&spe=Personal
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:板信銀行 祿寶i存 3% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR
