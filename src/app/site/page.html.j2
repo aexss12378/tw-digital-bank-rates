@@ -382,7 +382,9 @@
     .open[aria-expanded=true]::after { margin-bottom: -1px; transform: rotate(225deg); }
     .rate { color: var(--money); font-size: 1.7rem; font-weight: 700; line-height: 1.2; }
     .rate small { font-size: .8rem; font-weight: 600; }
-    .rate.soon { color: var(--muted); }
+    .rate.weak { color: var(--muted); }
+    /* 還沒開始的優惠：上緣一條黃黑相間的施工封條。 */
+    .bank.soon::before { content: ""; display: block; height: 9px; border-radius: 15px 15px 0 0; background: repeating-linear-gradient(-45deg, #ffcb2e 0 10px, #2b2410 10px 20px); }
     .gain { font-size: .95rem; }
     .coin { grid-area: coin; position: relative; display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
     .coin input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -680,7 +682,7 @@
     <p>{{ page_data|length }} 家，每個利率都附官網原文，點開卡片就查得到</p>
     <details>
       <summary>資料說明</summary>
-      <p>排名用新戶的利率。投進小豬後，新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
+      <p>排名用新戶的利率，不到 {{ coin_rates.gold }}% 的先不顯示，利率用灰色。投進小豬後，新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
       <p>銀行圖示角落的「新」是只限新戶，「舊」是只限舊戶，沒有就是都能用。</p>
       <p>日曆上的圖示是你的錢到期的日子，綠點是別家優惠最後能加入或開始的日子；還沒投幣，或不知道哪天到期時，直接放別家的圖示。</p>

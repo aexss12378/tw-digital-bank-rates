@@ -409,6 +409,14 @@ const keyFacts = (o, today) => [
 // 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
 const needsTask = o => (o.tasks ?? []).some(task => /推薦/.test(task) || !/開立|開戶|會員$|存入口袋|轉入.*子帳戶$/.test(task));
 
+// 不到基準利率的（包括現在沒有優惠的），排名預設不顯示，利率用灰色。
+const isWeak = (o, line = goodRate) => !o || topRate(o) < line;
+// 排名預設顯示哪幾家：前幾家不弱的；全部都弱時照樣列出前幾家，不留空白。
+function topRows(rows, most, line = goodRate) {
+  const good = rows.filter(row => !isWeak(row.shown, line));
+  return (good.length ? good : rows).slice(0, most);
+}
+
 // 建議存到多少：停在最後一段達到 line 的地方；整個方案都不到，就停在利率最高的那段。
 // 沒有上限、越多越高，或上限大到一般人存不滿時，不建議金額，回傳 null。
 const TOO_BIG = 5e6;

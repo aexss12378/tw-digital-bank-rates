@@ -841,3 +841,15 @@ def test_no_animation_keeps_running_while_nobody_is_doing_anything() -> None:
         code = (SITE_DIR / name).read_text(encoding="utf-8")
         assert "infinite" not in code
         assert "setInterval" not in code
+
+
+def test_offers_below_the_line_are_left_out_until_asked_for() -> None:
+    result = _run_logic("""(() => {
+      const offer = rate => rate === null ? null : { tiers: [{ rate, up_to: null }] };
+      const row = (id, rate) => ({ id, shown: offer(rate) });
+      const ids = (rows, most) => topRows(rows, most, 2).map(x => x.id);
+      return [ids([row("a", 3), row("b", 1.99), row("c", 2), row("d", null), row("e", 5)], 10),
+        ids([row("a", 3), row("b", 1), row("c", 2), row("e", 5)], 2),
+        ids([row("a", 1), row("b", null)], 10), ids([], 10)];
+    })()""")
+    assert result == [["a", "c", "e"], ["a", "c"], ["a", "b"], []]

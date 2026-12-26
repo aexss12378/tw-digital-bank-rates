@@ -393,7 +393,7 @@ function fillCard(card, zone, { bank, offer, total }, place) {
   card.querySelector(".place").textContent = offer ? place : "–";
 
   const next = nextStart(group);
-  const soon = offer ? null : group.find(o => o.start === next && isFuture(o, TODAY));
+  const soon = offer ? null : soonest(bank);
   const info = card.querySelector(".who-can");
   info.className = `who-can num ${offer?.review || offer?.audience === "unclear" ? "warn" : "muted"}`;
   const facts = offer?.review ? ["待人工確認"] : offer || soon ? keyFacts(offer ?? soon, TODAY) : [];
@@ -414,7 +414,8 @@ function fillCard(card, zone, { bank, offer, total }, place) {
   // 還沒開始的也寫出利率，才知道值不值得等。
   const shown = offer ?? soon;
   const rate = card.querySelector(".rate");
-  rate.classList.toggle("soon", !offer);
+  rate.classList.toggle("weak", isWeak(shown));
+  card.classList.toggle("soon", !offer && Boolean(soon));
   rate.replaceChildren(...(!shown ? [] : [shown.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(shown)), el("small", "", "%")]));
   // 收合時只寫最少的字，天數和精確金額點開才看得到。手機再省掉「元」。
   card.querySelector(".gain").replaceChildren(...(!offer
@@ -433,6 +434,11 @@ function fillCard(card, zone, { bank, offer, total }, place) {
   card.fillMore();
 }
 
+// 現在沒有優惠時，看最快開始的那一個。
+function soonest(bank) {
+  const group = forView(bank, viewOf(bank)), next = nextStart(group);
+  return group.find(o => o.start === next && isFuture(o, TODAY));
+}
 function renderRanking() {
   const few = Object.keys(mine).length <= JAR_TOP;
   for (const [zone, rows] of Object.entries(rank(banks, viewOf, TODAY))) {
@@ -440,9 +446,10 @@ function renderRanking() {
     const list = section.querySelector("ol");
     section.hidden = !rows.length;
     // 沒有要顯示的卡片不建立，按「顯示全部」才做。
+    const top = topRows(rows.map(row => ({ id: row.bank.id, shown: row.offer ?? soonest(row.bank) })), TOP).map(row => row.id);
     const shown = rows.flatMap((row, i) => {
       // 自己的帳戶留在畫面上，才能和前幾名比較；有很多家時上面的清單已經列了，不再重複。
-      if (!expanded[zone] && i >= TOP && !(few && mine[row.bank.id])) return [];
+      if (!expanded[zone] && !top.includes(row.bank.id) && !(few && mine[row.bank.id])) return [];
       const key = `${zone}:${row.bank.id}`;
       if (!cards.has(key)) cards.set(key, makeCard(zone, row.bank));
       const card = cards.get(key);
@@ -452,7 +459,7 @@ function renderRanking() {
     list.replaceChildren(...shown);
     if (zone === "short") $("zones").hidden = !rows.length;
     const all = section.querySelector(".show-all");
-    all.hidden = expanded[zone] || rows.length <= TOP;
+    all.hidden = shown.length === rows.length;
     all.textContent = `顯示全部 ${rows.length} 家`;
   }
 }
