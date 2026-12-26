@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const TOP = 10;
+const TOP = 20;
 const WARN_DAYS = 30;
 const JAR_TOP = 5;
 const MOST_COINS = 8;
@@ -234,7 +234,7 @@ const startText = iso => `${shortDate(iso, TODAY)} 開始`;
 
 /* 排名 */
 const cards = new Map();
-const expanded = { long: false, short: false };
+let expanded = false;
 
 // 還沒投的是一枚金幣插在豬背的投幣孔上，等人按下去；投過的換成一隻小豬，形狀和顏色都不同才分得清楚。
 function insertCoin() {
@@ -244,8 +244,8 @@ function insertCoin() {
       svg("g", { class: "drop" }, svg("use", { href: "#gold", x: 10, y: 4, width: 28, height: 28 }))));
 }
 
-function makeCard(zone, bank) {
-  const id = `more-${zone}-${bank.id}`;
+function makeCard(bank) {
+  const id = `more-${bank.id}`;
   let mark = el("span", "mark", bank.account[0]);
   mark.setAttribute("aria-hidden", "true");
   if (bank.icon) {
@@ -263,7 +263,7 @@ function makeCard(zone, bank) {
   open.addEventListener("click", () => {
     more.hidden = !more.hidden;
     open.setAttribute("aria-expanded", String(!more.hidden));
-    more.parentElement.fillMore();
+    card.fillMore();
   });
   const box = el("input");
   box.type = "checkbox";
@@ -271,11 +271,20 @@ function makeCard(zone, bank) {
   box.addEventListener("change", () => toggle(bank, box));
   const coin = el("label", "coin", box, insertCoin(),
     svg("svg", { class: "kept", viewBox: "0 0 304 226", "aria-hidden": "true" }, svg("use", { href: "#piglet" })));
-  return el("li", "bank",
-    el("div", "main", el("p", "place num"), el("div", "badge", mark, el("span", "for")), el("div", "facts",
-      el("div", "line", el("h3", "", open), el("p", "rate num")),
-      el("div", "line", el("p", "who-can num"), el("p", "gain num"))), coin),
-    more);
+  const ticket = el("button", "ticket num", el("span", "about"), el("span", "rate"));
+  ticket.type = "button";
+  // 按黃券就打開卡片，直接看新戶的條件。
+  ticket.addEventListener("click", () => {
+    if (more.hidden) open.click();
+    const gift = more.querySelector(".gift");
+    if (gift) gift.open = true;
+  });
+  const card = el("li", "bank",
+    el("div", "sheet",
+      el("div", "main", mark, el("div", "facts", el("h3", "", open), el("p", "about muted num")), el("p", "rate num"), coin),
+      more),
+    ticket);
+  return card;
 }
 
 function tierRows(o) {
@@ -325,7 +334,7 @@ function stopPicture({ amount, parts }) {
 }
 
 // 先寫會影響決定的幾行；完整條件和官網原文按了才展開。
-function offerDetail(o, folded, nextRound) {
+function offerDetail(o, folded, nextRound, kind = "") {
   const rows = () => {
     const table = el("dl", "terms num");
     const add = (name, ...content) => content.some(Boolean) && table.append(el("dt", "", name), el("dd", "", ...content));
@@ -378,95 +387,80 @@ function offerDetail(o, folded, nextRound) {
   if (!folded) return el("div", "offer", ...body);
   // 其他方案先只列名稱和利率。
   const label = o.label || "其他方案";
-  return el("details", "offer", el("summary", "fold num", el("span", "", label),
+  return el("details", `offer ${kind}`, el("summary", "fold num", el("span", "", label),
     /%/.test(label) ? null : el("strong", "", headline(o)),
     isFuture(o, TODAY) ? el("span", "task", startText(o.start)) : null), ...body);
 }
 
-function fillCard(card, zone, { bank, offer, total }, place) {
-  const view = viewOf(bank);
-  const group = forView(bank, view);
+const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", String(topRate(o)), el("small", "", "%")];
+// 手機窄，「12/31 前加入」只留「12/31 前」。
+const facts = list => list.flatMap((fact, i) => {
+  const join = fact.endsWith("加入");
+  return [i ? "・" : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
+});
+
+function fillCard(card, { bank, old, gift, soon }) {
   const owned = Boolean(mine[bank.id]);
   card.classList.toggle("in", owned);
+  card.classList.toggle("soon", Boolean(soon));
   card.querySelector(".coin input").checked = owned;
   card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
-  card.querySelector(".place").textContent = offer ? place : "–";
+  card.querySelector(".sheet .about").replaceChildren(...facts(old ? oldFacts(old, !gift, soon, TODAY)
+    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠", !gift && soon && startText(soon)].filter(Boolean)));
+  const rate = card.querySelector(".sheet .rate");
+  // 灰色看的是存建議金額時平均多少：最高利率只給一小段錢的，才不會看起來很好。
+  rate.classList.toggle("weak", !old || averageRate(old) < LINES.gold);
+  rate.replaceChildren(...(old ? rateText(old) : []));
 
-  const next = nextStart(group);
-  const soon = offer ? null : soonest(bank);
-  const info = card.querySelector(".who-can");
-  info.className = `who-can num ${offer?.review || offer?.audience === "unclear" ? "warn" : "muted"}`;
-  const facts = offer?.review ? ["待人工確認"] : offer || soon ? keyFacts(offer ?? soon, TODAY) : [];
-  const only = offer?.review || !(offer ?? soon) ? null : onlyFor(offer ?? soon);
-  const badge = card.querySelector(".for");
-  badge.hidden = !only;
-  badge.className = `for ${only === "新戶" ? "new" : "old"}`;
-  badge.title = only ? `限${only}` : "";
-  badge.replaceChildren(...(only ? [only[0], el("span", "spoken", only[1])] : []));
-  info.replaceChildren(...facts.flatMap(fact => {
-      // 手機窄，「12/31 前加入」只留「12/31 前」。
-      const join = fact.endsWith("加入");
-      return [el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null), " "];
-    }),
-    ...(needsTask(offer ?? soon ?? {}) ? [el("span", "task", "任務")] : []),
-    ...((offer ?? soon)?.unclear ? [el("span", "task", "待確認")] : []));
+  const ticket = card.querySelector(".ticket");
+  if (gift) {
+    ticket.querySelector(".about").replaceChildren(...facts(giftFacts(gift, soon, TODAY)));
+    ticket.querySelector(".rate").replaceChildren(...rateText(gift));
+  }
+  // 變成舊戶，券就從卡片下面抽走。
+  if (!gift && card.classList.contains("gifted") && card.isConnected && !calm.matches) {
+    const used = ticket.cloneNode(true);
+    used.inert = true;
+    card.append(used);
+    used.classList.add("used");
+    used.animate([{}, { transform: "translateY(34px) rotate(-3deg)", opacity: 0 }], { duration: 450, easing: "ease-in" }).finished.finally(() => used.remove());
+  }
+  card.classList.toggle("gifted", Boolean(gift));
+  ticket.hidden = !gift;
 
-  // 還沒開始的也寫出利率，才知道值不值得等。
-  const shown = offer ?? soon;
-  const rate = card.querySelector(".rate");
-  rate.classList.toggle("weak", isWeak(shown));
-  card.classList.toggle("soon", !offer && Boolean(soon));
-  rate.replaceChildren(...(!shown ? [] : [shown.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(shown)), el("small", "", "%")]));
-  // 收合時只寫最少的字，天數和精確金額點開才看得到。手機再省掉「元」。
-  card.querySelector(".gain").replaceChildren(...(!offer
-    ? [next ? startText(next) : group.length ? "已到期" : `沒有${view === "new" ? "新戶" : "舊戶"}優惠`]
-    : [`${roughWan(usualAmount(offer))}領 ${number.format(Math.round(total))}`, el("span", "wide", " 元")]));
-
-  // 每個方案只寫在自己那一區；還沒開始的寫在第一區，這家不在第一區時才寫在短期。
-  const inLong = Boolean(bestLong(bank, view, TODAY));
+  const group = viewOf(bank) === "new" ? bank.offers : forView(bank, "existing");
   const roundAfter = now => group.find(o => isNextRound(o, now, TODAY));
-  const others = group.filter(o => o !== offer && !isEnded(o, TODAY) && !group.some(now => roundAfter(now) === o)
-    && (isFuture(o, TODAY) ? inLong === (zone === "long") || !offer : isLong(o, TODAY) === (zone === "long")));
+  const others = group.filter(o => o !== old && o !== gift && !isEnded(o, TODAY) && !group.some(now => roundAfter(now) === o));
   // 打開的卡片才建立內容，其他的先不做，省記憶體和計算。
   const more = card.querySelector(".more");
   card.fillMore = () => more.replaceChildren(...(more.hidden ? [] : [
-    ...(offer ? [offerDetail(offer, false, roundAfter(offer))] : []), ...others.map(o => offerDetail(o, true, roundAfter(o)))]));
+    ...(old ? [offerDetail(old, false, roundAfter(old))] : []),
+    ...(gift ? [offerDetail(gift, Boolean(old), roundAfter(gift), "gift")] : []),
+    ...others.map(o => offerDetail(o, true, roundAfter(o)))]));
   card.fillMore();
 }
 
-// 現在沒有優惠時，看最快開始的那一個。
-function soonest(bank) {
-  const group = forView(bank, viewOf(bank)), next = nextStart(group);
-  return group.find(o => o.start === next && isFuture(o, TODAY));
-}
 function renderRanking() {
   const few = Object.keys(mine).length <= JAR_TOP;
-  for (const [zone, rows] of Object.entries(rank(banks, viewOf, TODAY))) {
-    const section = $(zone);
-    const list = section.querySelector("ol");
-    section.hidden = !rows.length;
-    // 沒有要顯示的卡片不建立，按下面的按鈕才做。
-    const all = rows.map(row => ({ id: row.bank.id, shown: row.offer ?? soonest(row.bank) }));
-    const top = topRows(all, TOP).map(row => row.id);
-    const rest = [];
-    const shown = rows.flatMap((row, i) => {
-      // 自己的帳戶留在畫面上，才能和前幾名比較；有很多家時上面的清單已經列了，不再重複。
-      if (!expanded[zone] && !top.includes(row.bank.id) && !(few && mine[row.bank.id])) {
-        rest.push(all[i]);
-        return [];
-      }
-      const key = `${zone}:${row.bank.id}`;
-      if (!cards.has(key)) cards.set(key, makeCard(zone, row.bank));
-      const card = cards.get(key);
-      fillCard(card, zone, row, i + 1);
-      return [card];
-    });
-    list.replaceChildren(...shown);
-    if (zone === "short") $("zones").hidden = !rows.length;
-    const more = section.querySelector(".show-all");
-    more.hidden = !rest.length;
-    more.textContent = restText(rest);
-  }
+  const rows = rank(banks, viewOf, TODAY);
+  // 沒有要顯示的卡片不建立，按下面的按鈕才做。
+  const all = rows.map(row => ({ id: row.bank.id, shown: betterOf(row) }));
+  const top = topRows(all, TOP).map(row => row.id);
+  const rest = [];
+  const shown = rows.flatMap((row, i) => {
+    // 自己的帳戶留在畫面上，才能和前幾名比較；有很多家時上面的清單已經列了，不再重複。
+    if (!expanded && !top.includes(row.bank.id) && !(few && mine[row.bank.id])) {
+      rest.push(all[i]);
+      return [];
+    }
+    if (!cards.has(row.bank.id)) cards.set(row.bank.id, makeCard(row.bank));
+    const card = cards.get(row.bank.id);
+    fillCard(card, row);
+    return [card];
+  });
+  $("ranking").querySelector("ol").replaceChildren(...shown);
+  $("more-banks").hidden = !rest.length;
+  $("more-banks").textContent = restText(rest);
 }
 
 /* 小豬 */
@@ -1016,10 +1010,10 @@ function applySplit() {
   offerUndo(`${jarOrder.length} 家放進小豬了`, () => {
     ({ mine, past } = JSON.parse(before));
     jarOrder = order;
-    changed($("long"));
+    changed($("ranking"));
     $("said").textContent = "已復原";
   });
-  changed($("long"));
+  changed($("ranking"));
   $("said").textContent = `${jarOrder.length} 家放進小豬了`;
 }
 
@@ -1041,11 +1035,6 @@ function setTab(tab) {
   // 再按一次同一個分頁就回到最上面；換回來時停在原本看到的地方。
   scrollTo({ top: tab === before ? 0 : scrolled[tab] ?? 0, behavior: "instant" });
 }
-function setZone(zone) {
-  document.body.dataset.zone = zone;
-  for (const button of $("zones").children) button.setAttribute("aria-pressed", button.dataset.zone === zone);
-}
-
 // 每月利息是誰給的：越長的一段給得越多，按下去看那一家。
 const earners = new Map();
 function renderEarners(owned) {
@@ -1302,12 +1291,11 @@ function saveCoin(bank, from) {
 
 function toggle(bank, box) {
   const from = box.getBoundingClientRect();
-  const zone = box.closest("section").id;
   const added = box.checked;
   const before = mine[bank.id];
   const place = jarOrder.indexOf(bank.id);
   if (added) {
-    mine[bank.id] = putIn(bank, zone, viewOf(bank), TODAY);
+    mine[bank.id] = putIn(bank, viewOf(bank), TODAY);
     noteUntil(bank);
     jarOrder.unshift(bank.id);
     plan.skip = plan.skip.filter(id => id !== bank.id);
@@ -1319,12 +1307,12 @@ function toggle(bank, box) {
       mine[bank.id] = before;
       jarOrder.splice(place, 0, bank.id);
     } else delete mine[bank.id];
-    changed($(zone));
+    changed($("ranking"));
     $("said").textContent = `已復原，${bank.account} ${before ? "在" : "不在"}撲滿裡`;
     [...cards.values()].find(c => c.isConnected && !c.hidden && c.contains(box))?.querySelector(".coin input").focus({ preventScroll: true });
   });
   if (added) saveCoin(bank, from);
-  changed($(zone));
+  changed($("ranking"));
   if (added && document.body.dataset.tab !== "mine") $("tabs").querySelector("[data-go=mine]").classList.add("news");
   // 卡片正在換位置，這時候再點會按到別家。
   document.body.classList.add("moving");
@@ -1332,9 +1320,8 @@ function toggle(bank, box) {
   const o = added && chosen(bank);
   $("said").textContent = !added ? `已從撲滿拿出 ${bank.account}`
     : o ? `${bank.account} 已放進撲滿，改看舊戶 ${headline(o)}` : `${bank.account} 目前沒有舊戶優惠。剛開戶的話，在撲滿下方改選新戶方案`;
-  // 改看舊戶利率後，這家可能從短期那一區移到另一區。
-  const card = [zone, "long", "short"].map(z => cards.get(`${z}:${bank.id}`)).find(c => c?.isConnected && !c.hidden);
-  if (!card) return;
+  const card = cards.get(bank.id);
+  if (!card?.isConnected) return;
   card.querySelector(".coin input").focus({ preventScroll: true });
   card.scrollIntoView({ block: "nearest" });
 }
@@ -1497,19 +1484,15 @@ if (banks.length) {
     const to = event.target.closest("[data-go]");
     if (to) setTab(to.dataset.go);
   });
-  for (const button of $("zones").children) button.addEventListener("click", () => setZone(button.dataset.zone));
   $("agenda-back").addEventListener("click", () => turnAgenda(-1));
   $("agenda-next").addEventListener("click", () => turnAgenda(1));
   $("undo-button").addEventListener("click", () => {
     $("undo").hidden = true;
     undo();
   });
-  for (const zone of ["long", "short"]) {
-    $(zone).querySelector(".show-all").addEventListener("click", () => { expanded[zone] = true; renderRanking(); });
-  }
+  $("more-banks").addEventListener("click", () => { expanded = true; renderRanking(); });
   renderRanking();
   renderJars();
-  setZone("long");
   let opened = null;
   try { opened = sessionStorage.getItem("tab"); } catch {}
   // 已經有帳戶的人先看自己的錢，第一次來的先看排名。

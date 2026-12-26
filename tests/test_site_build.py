@@ -191,35 +191,62 @@ def test_short_offer_earns_only_for_its_days() -> None:
     assert monthly == pytest.approx(total)
 
 
-def test_ranking_splits_long_and_short_offers_by_date() -> None:
+def test_ranking_goes_by_the_rate_that_existing_customers_get() -> None:
     new, existing = _run_logic("""(() => {
       const bank = (id, ...offers) => ({ id, offers });
+      const gift = (rate, extra) => flat(rate, 40000, { audience: "new", days: 8, ...extra });
       const banks = [
-        bank("both", flat(1.5, null), flat(16, 40000, { days: 8, audience: "new" })),
-        bank("same_rate", flat(1, null), flat(1, 40000, { days: 8, audience: "new" })),
-        bank("small_cap", flat(10, 10000)),
-        bank("ends_in_90_days", flat(3, 300000, { end: "2027-03-24" })),
-        bank("ends_in_89_days", flat(3, 300000, { end: "2027-03-23" })),
+        bank("gift_only", gift(16)),
+        bank("bigger_gift_only", gift(12, { days: 30 })),
+        bank("both", flat(1.5, null), gift(16)),
+        bank("weaker_gift", flat(2, null), gift(1)),
+        // 最高 8%，但前 15 萬元只有 1%，平均 2.75%。
+        bank("average", offer({ tiers: [{ rate: 1, up_to: 150000 }, { rate: 8, up_to: 200000 }] })),
+        bank("only_existing", flat(3, null, { audience: "existing" })),
         bank("future", flat(9, null, { start: "2027-01-01" })),
         bank("ended", flat(9, null, { end: "2026-12-24" })),
         bank("too_late", flat(9, null, { join_by: "2026-12-24" })),
         bank("restricted", flat(9, null, { restricted: true })),
-        bank("only_existing", flat(9, null, { audience: "existing" })),
       ];
-      // 沒有名次的銀行加上問號。
-      const ids = view => Object.values(rank(banks, () => view, today)).map(
-        rows => rows.map(row => row.bank.id + (row.offer ? "" : "?")));
-      return [ids("new"), ids("existing")];
+      const show = view => rank(banks, () => view, today).map(({ bank, old, gift, soon }) =>
+        [bank.id, old && topRate(old), gift && topRate(gift), soon].join());
+      return [show("new"), show("existing")];
     })()""")
-    ranked = ["ends_in_90_days", "both", "same_rate"]
+    top = ["only_existing,3,,", "average,8,,", "weaker_gift,2,,"]
+    last = ["ended,,,", "too_late,,,", "restricted,,,"]
+    future = "future,9,,2027-01-01"
     assert new == [
-        ["small_cap", *ranked, "future?", "ended?", "too_late?", "restricted?", "only_existing?"],
-        ["ends_in_89_days", "both"],
+        *[*top, "both,1.5,16,"],
+        *["bigger_gift_only,,12,", "gift_only,,16,", future, *last],
     ]
+    # 舊戶看不到券。
     assert existing == [
-        ["small_cap", "only_existing", *ranked, "future?", "ended?", "too_late?", "restricted?"],
-        ["ends_in_89_days"],
+        *[*top, "both,1.5,,", future],
+        *["gift_only,,,", "bigger_gift_only,,,", *last],
     ]
+
+
+def test_card_shows_the_rate_left_after_the_new_customer_offer_ends() -> None:
+    result = _run_logic("""(() => {
+      const gift = flat(10, 150000, { audience: "new", days: 28, end: "2027-01-20" });
+      const now = flat(3, 400000, { audience: "existing", end: "2027-01-20" });
+      const later = flat(1.5, 1e6, { audience: "existing", start: "2027-01-21" });
+      const rates = (view, ...offers) => {
+        const { old, gift } = rowOf({ id: "x", offers }, view, today);
+        return [old && topRate(old), gift && topRate(gift)];
+      };
+      const friends = flat(3.4, null, { tasks: ["推薦至少1位新戶完成開戶"] });
+      const choice = flat(3, null, { tasks: ["以下 2 選 1", "推薦 2 位新戶", "刷卡"] });
+      return [
+        // 3% 在新戶優惠結束前就停了，今天開戶的人領不到；已經是舊戶的人現在就有。
+        rates("new", gift, now, later), rates("existing", gift, now, later),
+        // 銀行還沒公布以後的，就寫現在的。
+        rates("new", gift, { ...now, end: "2027-01-10" }),
+        // 只能靠推薦好友的不算；推薦只是選項之一的算。
+        rates("existing", friends, flat(1.4, null)), rates("existing", choice, flat(1.4, null)),
+      ];
+    })()""")
+    assert result == [[1.5, 10], [3, None], [3, 10], [1.4, None], [3, None]]
 
 
 def test_countdown_starts_from_the_day_the_customer_started() -> None:
@@ -288,18 +315,26 @@ def test_coins_stay_inside_the_belly_and_never_overlap(radii: list[int]) -> None
             assert math.hypot(a["x"] - b["x"], a["y"] - b["y"]) >= a["r"] + b["r"]
 
 
-def test_card_shows_who_can_use_the_offer_and_until_when() -> None:
-    facts = _run_logic("""[
-      flat(3.5, null, { audience: "new", end: "2027-04-01" }),
-      flat(2, null, { audience: "existing", end: "2027-12-31", days: 180 }),
-      flat(10, null, { audience: "new", end: "2027-04-30", join_by: "2027-03-31" }),
-      flat(1.5, null, { end: "2027-06-30" }), flat(1, null),
-      flat(1, null, { end: "2028-01-31" }),
-    ].map(o => [onlyFor(o), keyFacts(o, today).join("・")])""")
-    assert facts == [
-        ["新戶", "到 4/1"], ["舊戶", ""], ["新戶", "3/31 前加入"],
-        [None, "到 6/30"], [None, ""], [None, "到 2028/1/31"],
-    ]  # fmt: skip
+def test_card_shows_who_can_use_the_offer_and_dates_that_are_near() -> None:
+    old, gifts = _run_logic("""[
+      [[flat(2, 200000), true, null], [flat(2, null, { end: "2027-01-08" }), false, null],
+        [flat(2, null, { audience: "existing", end: "2027-01-09" }), true, null],
+        [flat(2, null, { start: "2027-01-01", tasks: ["刷卡"] }), true, "2027-01-01"],
+        // 銀行公告的下一期，現在還沒開始，不寫它的結束日。
+        [flat(2, null, { start: "2027-01-02", end: "2027-01-08" }), false, null],
+      ].map(([o, alone, soon]) => oldFacts(o, alone, soon, today).join("・")),
+      [{ end: "2027-04-01" }, { days: 8, end: "2026-12-31" }, { days: 59 }, { days: 180 }, {}]
+        .map(extra => flat(9, null, { audience: "new", ...extra }))
+        .map(o => giftFacts(o, null, today).join("・")),
+    ]""")
+    assert old == [
+        *["新舊戶・20 萬", "舊戶・到 1/8", "舊戶", "新舊戶・1/1 開始・任務"],
+        "舊戶",
+    ]
+    assert gifts == [
+        *["新戶・到 4/1", "新戶・8 天・12/31 前加入", "新戶・2 個月"],
+        *["新戶・6 個月", "新戶"],
+    ]
 
 
 def test_accounts_that_need_attention_come_first() -> None:
@@ -487,28 +522,6 @@ def test_default_amount_is_the_suggested_one() -> None:
     assert total == pytest.approx(493.15, abs=0.01)
 
 
-def test_ranking_compares_interest_per_dollar_not_the_total() -> None:
-    long, short = _run_logic("""(() => {
-      const bank = (id, ...offers) => ({ id, offers });
-      const days = (id, rate, cap, count) => bank(id, flat(rate, cap, { days: count }));
-      const banks = [
-        bank("large", flat(2, 2000000)),
-        bank("small", flat(3, 100000)),
-        // 最高 8%，但前 15 萬元只有 1%，平均 2.75%。
-        bank("average", offer({ tiers: [{ rate: 1, up_to: 150000 }, { rate: 8, up_to: 200000 }] })),
-        bank("no_cap", flat(1.5, null)),
-        days("eight_days", 16, 40000, 8),
-        days("month_large", 10, 150000, 30),
-        days("month_small", 12, 50000, 30),
-      ];
-      const { long, short } = rank(banks, () => "new", today);
-      return [long, short].map(rows => rows.filter(row => row.offer).map(row => row.bank.id));
-    })()""")
-    assert long == ["small", "average", "large", "no_cap"]
-    # 利率最高的只領 8 天，每一元領到的反而比較少。
-    assert short == ["month_small", "month_large", "eight_days"]
-
-
 def test_suggested_amount_is_never_below_what_the_bank_requires() -> None:
     result = _run_logic("""(() => {
       const tiers = [{ rate: 4, up_to: 100000 }, { rate: 1, up_to: null }];
@@ -522,7 +535,7 @@ def test_suggested_amount_is_never_below_what_the_bank_requires() -> None:
         unknown: stopAt(unknown).parts.at(-1).rate,
         // 放到 40 萬：10 萬領 4%，30 萬領 1%。只放 10 萬就全部只有 1%。
         yearly: [yearly(strict, 400000), yearly(strict, 100000), yearly(unknown, 100000)],
-        order: rank(banks, () => "new", today).long.map(row => row.bank.id),
+        order: rank(banks, () => "new", today).map(row => row.bank.id),
       };
     })()""")
     assert result == {
@@ -534,42 +547,31 @@ def test_suggested_amount_is_never_below_what_the_bank_requires() -> None:
     }
 
 
-def test_saving_an_account_keeps_its_card_where_it_was() -> None:
+def test_saving_an_account_uses_what_the_card_says() -> None:
     result = _run_logic("""(() => {
       const banks = [
-        // 新戶短期 12%，舊戶只有長期 1%：按了短期的卡片，不能跑到長期去。
         { id: "yuanta", offers: [
           flat(12, 50000, { id: "y-new", audience: "new", days: 30 }),
           flat(1, null, { id: "y-old", audience: "existing" })] },
-        // 兩區都有卡片，按哪張就放哪張。
-        { id: "obank", offers: [
-          flat(2, null, { id: "o-all" }),
-          flat(10, 50000, { id: "o-new", audience: "new", days: 30 })] },
-        { id: "other", offers: [flat(1.5, null, { id: "z" })] },
-      ];
-      const order = views => JSON.stringify(
-        Object.values(rank(banks, bank => views[bank.id] ?? "new", today))
-          .map(rows => rows.map(row => row.offer?.id)));
-      const put = (id, zone) => putIn(banks.find(bank => bank.id === id), zone, "new", today);
-      const pressed = [put("yuanta", "short"), put("obank", "long"), put("obank", "short")];
-      return {
-        offers: pressed.map(saved => saved.offer),
-        same: pressed.map(
-          (saved, i) => order({ [i ? "obank" : "yuanta"]: saved.view }) === order({})),
-        only_old: putIn({ id: "x", offers: [flat(1, null, { audience: "existing" })] },
-          "long", "new", today).view,
-        not_yet: putIn({ id: "x", offers: [
+        { id: "all", offers: [flat(2, null, { id: "a" })] },
+        { id: "only_old", offers: [flat(1, null, { id: "o", audience: "existing" })] },
+        { id: "not_yet", offers: [
           flat(3, null, { audience: "new", start: "2027-01-01" }),
           flat(2, null, { audience: "existing", start: "2027-01-01" })] },
-          "long", "new", today).view,
-      };
+      ];
+      const order = views => rank(banks, bank => views[bank.id] ?? "new", today)
+        .map(row => [row.bank.id, row.old?.id, row.gift?.id].join()).join(" ");
+      return banks.map(bank => {
+        const saved = putIn(bank, "new", today);
+        return [saved.offer, saved.view, order({ [bank.id]: saved.view }) === order({})];
+      });
     })()""")
-    assert result == {
-        "offers": ["y-new", "o-all", "o-new"],
-        "same": [True, True, True],
-        "only_old": "existing",
-        "not_yet": "new",
-    }
+    assert result == [
+        ["y-new", "new", True],
+        ["a", "new", True],
+        ["o", "existing", True],
+        [None, "new", True],
+    ]
 
 
 def test_new_customer_becomes_an_existing_one_when_the_offer_ends() -> None:
@@ -585,7 +587,7 @@ def test_new_customer_becomes_an_existing_one_when_the_offer_ends() -> None:
         // 12/25 是第 30 天還算新戶，第 31 天就不是。
         grown: ["2026-11-26", "2026-11-25", null].map(day => isGrown(saved(day), today)),
         existing: isGrown({ view: "existing", until: "2026-01-01" }, today),
-        start: putIn({ id: "x", offers: [month] }, "short", "new", today).start,
+        start: putIn({ id: "x", offers: [month] }, "new", today).start,
         // 還在新戶期、過了新戶期、過了之後拿出小豬、從沒投過。
         standing: [["x", saved(today), []], ["x", saved("2026-11-01"), []],
           ["x", undefined, ["x"]], ["x", undefined, []]].map(args => standing(...args, today)),
@@ -607,7 +609,7 @@ def test_new_customer_becomes_an_existing_one_when_the_offer_ends() -> None:
 def test_same_interest_ranks_offers_without_tasks_first() -> None:
     order = _run_logic("""(() => {
       const bank = (id, ...offers) => ({ id, offers });
-      const task = { tasks: ["推薦 1 位新戶"] };
+      const task = { tasks: ["每月刷卡 5 筆"] };
       const banks = [
         bank("task", flat(1.5, 300000, task)),
         bank("opening_only", flat(1.5, 300000, { tasks: ["線上開立數位帳戶"] })),
@@ -615,8 +617,8 @@ def test_same_interest_ranks_offers_without_tasks_first() -> None:
         bank("task_but_more", flat(1.6, null, task)),
         bank("both", flat(1.2, null, { ...task, id: "with" }), flat(1.2, null, { id: "without" })),
       ];
-      const { long } = rank(banks, () => "new", today);
-      return [long.map(row => row.bank.id), long.at(-1).offer.id];
+      const rows = rank(banks, () => "new", today);
+      return [rows.map(row => row.bank.id), rows.at(-1).old.id];
     })()""")
     assert order == [["task_but_more", "opening_only", "no_task", "task", "both"], "without"]
 
@@ -793,9 +795,7 @@ def test_every_button_on_the_page_does_something() -> None:
     code = (SITE_DIR / "page.js").read_text(encoding="utf-8")
     handled = {
         'data-go="': "[data-go]",
-        'data-zone="': '$("zones").children) button.addEventListener',
         'data-key="': '$("keys").addEventListener("click"',
-        'class="show-all" type': '.querySelector(".show-all").addEventListener',
     }
     for button in re.findall(r"<button\b[^>]*>", page):
         name = re.search(r'\bid="([^"]+)"', button)

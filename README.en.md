@@ -6,7 +6,7 @@ Use the AI agent you already have (an assistant that can read and write files an
 
 **[Try it online](https://aexss12378.github.io/tw-digital-bank-rates/)**: nothing to install, works on a phone. This demo shows the rates from the date at the top of the page and does not update itself.
 
-- **Ranking**: offers are split into "offers of 3 months or more" and "offers under 3 months", so a high rate that lasts only a few days never tops the main list.
+- **Ranking**: one card per bank, ordered by the rate existing customers get. The offer for new customers is a yellow coupon tucked under the card that says how long it lasts, so a high rate that lasts only a few days never tops the list.
 - **Piggy bank**: drop in the accounts you have to see roughly how much you earn each month and which offers end soon.
 - **Split your money**: open the calculator, enter your total and get the best way to spread it: how much to put in each bank and roughly what you earn each month.
 - **On a phone**: three tabs at the bottom keep the rankings, the split, and your accounts apart.

@@ -198,7 +198,7 @@
     .metals .copper::before { background: #d58b60; border-color: #a2572d; }
 
     /* 手機用底部分頁，一次只看一種；電腦夠寬，全部排在同一頁。 */
-    .tabs, .zones, .tab-title, .no-jars { display: none; }
+    .tabs, .tab-title, .no-jars { display: none; }
     @media (max-width: 700px) {
       body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
       .tabs {
@@ -213,8 +213,8 @@
       .tabs .news i::after { content: ""; position: absolute; top: 2px; right: 10px; width: 9px; height: 9px; border: 2px solid var(--surface); border-radius: 50%; background: #d8402f; box-sizing: content-box; }
       .undo { bottom: calc(88px + env(safe-area-inset-bottom)); }
       [data-tab=rank] :is(.sum, .piggy, .earners, #jars, #agenda, #split),
-      [data-tab=split] :is(.hero, #jars, #agenda, #long, #short, footer),
-      [data-tab=mine] :is(.hero-text > :not(.sum, .earners), #split, #long, #short, footer) { display: none; }
+      [data-tab=split] :is(.hero, #jars, #agenda, #ranking, footer),
+      [data-tab=mine] :is(.hero-text > :not(.sum, .earners), #split, #ranking, footer) { display: none; }
       [data-tab=rank] .hero { padding-block: 18px 14px; }
       [data-tab=rank] .hero .wrap { display: block; }
       [data-tab=rank] main { gap: 16px; padding-top: 16px; }
@@ -223,11 +223,6 @@
       [data-tab=split] main { gap: 14px; }
       [data-tab=mine] #jars[hidden] ~ .no-jars, [data-tab=mine] .no-jars:has(~ #jars[hidden]) { display: block; }
       .no-jars button { min-height: 44px; padding: 0 5px; border: 0; background: none; color: var(--money); text-decoration: underline; text-underline-offset: 4px; }
-      [data-tab=rank] .zones:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 16px; background: #fbedb8; }
-      .zones button { min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; }
-      .zones [aria-pressed=true] { background: var(--surface); }
-      .zones:not([hidden]) ~ section .zone-head h2 { display: none; }
-      [data-zone=long] .zones:not([hidden]) ~ #short, [data-zone=short] .zones:not([hidden]) ~ #long { display: none; }
     }
 
     /* 把一筆錢分到各家：有的銀行是裝鈔票的信封，沒有的是下面淡淡的圖示。 */
@@ -342,51 +337,41 @@
 
     .zone-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-bottom: 12px; }
     .zone-head h2 { font-size: 1.35rem; line-height: 1.35; }
-    .ranking { display: grid; gap: 10px; }
-    .bank { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); transition: background .3s; }
-    .bank.in { border-color: #e9b000; background: #ffe797; box-shadow: inset 0 0 0 1px #e9b000; }
-    .main {
-      position: relative; display: grid; align-items: center; gap: 0 12px; min-height: 72px; padding: 8px 10px 8px 14px;
-      grid-template: "place mark facts coin" / 26px 42px minmax(0, 1fr) 48px;
-    }
-    .place { grid-area: place; font-size: 1.4rem; font-weight: 700; text-align: center; }
-    .badge { grid-area: mark; position: relative; display: grid; place-items: center; }
-    .for {
-      position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 22px; height: 22px;
-      border: 2px solid var(--surface); border-radius: 50%; background: var(--money); color: #fff; font-size: .72rem; line-height: 1;
-    }
-    .for[hidden] { display: none; }
-    .for.old { background: #5c6875; }
-    .mark {
-      grid-area: mark; display: grid; place-items: center; width: 42px; height: 42px; padding: 4px;
-      border: 1px solid var(--line); border-radius: 11px; background: #fff; object-fit: contain; font-size: 1.1rem; font-weight: 700;
-    }
-    .facts { grid-area: facts; min-width: 0; }
-    .line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-    .line > :first-child { min-width: 0; }
-    .line > :last-child { flex: none; text-align: right; white-space: nowrap; }
-    .facts h3 { font-size: 1.06rem; line-height: 1.3; }
-    .who-can { font-size: .9rem; line-height: 1.45; }
-    .who-can > span { display: inline-block; margin-right: .3em; }
-    .task { white-space: nowrap; padding: 0 6px; border-radius: 6px; background: #fbedb8; color: var(--ink); font-size: .92em; }
-    .in .task { background: #fff4c9; }
+    .ranking { display: grid; align-items: start; gap: 16px 28px; }
+    /* 一家一張白卡片，寫舊戶利率；新戶優惠是壓在下面的黃券，用過就沒了。 */
+    .bank { position: relative; min-width: 0; }
+    .sheet { position: relative; z-index: 1; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px #f0e5bd, 0 5px 9px -1px rgb(90 62 0 / .2); transition: background .3s; }
+    .in .sheet { background: #ffe797; box-shadow: 0 0 0 2px #e9b000, 0 5px 9px -1px rgb(90 62 0 / .2); }
+    .main { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr) auto 48px; align-items: center; gap: 0 12px; min-height: 78px; padding: 8px 12px 8px 16px; }
+    .mark { display: grid; place-items: center; width: 40px; height: 40px; object-fit: contain; font-size: 1.1rem; font-weight: 700; }
+    .in .mark { padding: 3px; border-radius: 10px; background: #fff; }
+    .facts { min-width: 0; }
+    .facts h3 { font-size: 1.08rem; line-height: 1.3; }
+    .about { font-size: .88rem; line-height: 1.4; }
+    .about span { white-space: nowrap; }
     .open { padding: 0; border: 0; background: none; text-align: left; font-weight: 700; }
     /* 整列都能點開，右邊的硬幣除外。 */
-    .open::before { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+    .open::before { content: ""; position: absolute; inset: 0; border-radius: 18px; }
     .open:focus-visible { outline: none; }
     .open:focus-visible::before { outline: 3px solid var(--money); outline-offset: 2px; }
-    .open::after {
-      content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 3px 9px; transform: rotate(45deg);
-      border: solid var(--muted); border-width: 0 2px 2px 0; transition: transform .2s;
-    }
-    .open[aria-expanded=true]::after { margin-bottom: -1px; transform: rotate(225deg); }
-    .rate { color: var(--money); font-size: 1.7rem; font-weight: 700; line-height: 1.2; }
+    .rate { color: var(--money); font-size: 1.85rem; font-weight: 700; line-height: 1.2; text-align: right; white-space: nowrap; }
     .rate small { font-size: .8rem; font-weight: 600; }
+    .rate small:last-child { display: inline-block; width: 14px; text-align: left; }
     .rate.weak { color: var(--muted); }
+    .ticket {
+      position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 24px); min-height: 66px; margin: -20px 12px 0;
+      padding: 20px 60px 0 58px; border: 0; border-radius: 0 0 14px 14px; background: linear-gradient(#e9b92f 20px, #ffd95f 32px); text-align: left;
+      -webkit-mask: radial-gradient(circle 7px at 0 43px, #0000 6.5px, #000 7px) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 43px, #0000 6.5px, #000 7px) right / 51% 100% no-repeat;
+      mask: radial-gradient(circle 7px at 0 43px, #0000 6.5px, #000 7px) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 43px, #0000 6.5px, #000 7px) right / 51% 100% no-repeat;
+    }
+    .ticket:hover { background: linear-gradient(#e9b92f 20px, #ffe07c 32px); }
+    .ticket:focus-visible { outline-offset: -5px; }
+    .ticket .rate { color: var(--ink); font-size: 1.45rem; }
+    .ticket.used { position: absolute; bottom: 0; left: 0; translate: 0 100%; pointer-events: none; }
     /* 還沒開始的優惠：上緣一條黃黑相間的施工封條。 */
-    .bank.soon::before { content: ""; display: block; height: 9px; border-radius: 15px 15px 0 0; background: repeating-linear-gradient(-45deg, #ffcb2e 0 10px, #2b2410 10px 20px); }
-    .gain { font-size: .95rem; }
-    .coin { grid-area: coin; position: relative; display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
+    .soon .sheet::before { content: ""; display: block; height: 9px; border-radius: 18px 18px 0 0; background: repeating-linear-gradient(-45deg, #ffcb2e 0 10px, #2b2410 10px 20px); }
+    .task { white-space: nowrap; padding: 0 6px; border-radius: 6px; background: #fbedb8; color: var(--ink); font-size: .92em; }
+    .coin { position: relative; display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
     .coin input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
     .coin svg { width: 44px; max-width: 100%; height: 44px; overflow: visible; }
     .coin .drop { transition: transform .25s; }
@@ -398,7 +383,7 @@
 
     .more { padding: 14px 16px 16px; border-top: 1px solid var(--line); font-size: .94rem; }
     /* 投過的只有上面那列是黃的，要讀的內容維持白底。 */
-    .in .more { margin: 0 1px 1px; border-color: #e9cf74; border-radius: 0 0 14px 14px; background: var(--surface); }
+    .in .more { border-color: #e9cf74; border-radius: 0 0 18px 18px; background: var(--surface); }
     .offer + .offer { margin-top: 12px; border-top: 1px solid var(--line); }
     .offer > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 48px; margin-bottom: -12px; list-style: none; }
     .offer > summary::-webkit-details-marker { display: none; }
@@ -497,15 +482,14 @@
       .step { width: 36px; height: 36px; }
       .earners { order: 1; grid-column: 1 / -1; width: 100%; max-width: none; }
       .agenda { --cell: 46px; padding-inline: 10px; }
-      .main { gap: 0 9px; padding: 8px 6px 8px 8px; grid-template-columns: 20px 36px minmax(0, 1fr) 44px; }
-      .place { font-size: 1.1rem; }
+      .main { grid-template-columns: 38px minmax(0, 1fr) auto 44px; gap: 0 10px; padding: 8px 10px 8px 14px; }
       .mark { width: 36px; height: 36px; }
-      .for { width: 19px; height: 19px; right: -5px; bottom: -5px; font-size: .62rem; }
       .bank-name, .wide { display: none; }
-      .line { gap: 8px; }
-      .who-can { font-size: .84rem; }
-      .rate { font-size: 1.5rem; }
-      .gain { font-size: .88rem; }
+      .about { font-size: .84rem; }
+      .rate { font-size: 1.7rem; }
+      .rate small:first-child:not(:last-child) { font-size: .72rem; }
+      .ticket { gap: 4px; padding: 20px 52px 0 50px; }
+      .ticket .rate { font-size: 1.35rem; }
       .coin { width: 44px; }
       .more { padding: 12px 12px 14px; }
       .brief { flex-direction: column; align-items: stretch; }
@@ -521,22 +505,21 @@
       .earn { font-size: .94rem; }
       .metals span::before { width: 9px; height: 9px; margin-right: 3px; }
       .earners button { flex-direction: column; gap: 1px; padding: 6px 7px; font-size: .86rem; }
-      .main { column-gap: 6px; grid-template-columns: 14px 30px minmax(0, 1fr) 38px; }
+      .main { column-gap: 7px; grid-template-columns: 30px minmax(0, 1fr) auto 38px; padding-inline: 10px 8px; }
       .mark { width: 30px; height: 30px; }
-      .for { width: 17px; height: 17px; right: -4px; bottom: -6px; font-size: .56rem; }
       .coin { width: 38px; }
-      .rate { font-size: 1.15rem; }
+      .rate { font-size: 1.3rem; }
       .facts h3 { font-size: .95rem; }
-      .facts h3 .open { gap: 4px; }
-      .who-can { font-size: .78rem; }
-      .gain { font-size: .8rem; }
+      .about { font-size: .78rem; }
+      .ticket { gap: 6px; padding: 20px 41px 0 35px; }
+      .ticket .rate { font-size: 1.15rem; }
     }
-    /* 夠寬時兩個排名並排，不必捲那麼長。 */
+    /* 夠寬時卡片排成兩欄，不必捲那麼長。 */
     @media (min-width: 1000px) {
       .wrap { max-width: 1120px; }
       main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 32px 28px; }
-      main > .jars, main > .agenda, main > footer, #long:has(+ #short[hidden]) { grid-column: 1 / -1; }
-      .zone-head p { flex-basis: 100%; }
+      main > .jars, main > .agenda, main > footer, #ranking { grid-column: 1 / -1; }
+      .ranking { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #jar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 48px; position: relative; }
       /* 只有一家時不拉滿整頁，左右才不會離太遠。 */
       .jars:has(#jar-list > :only-child) { width: calc(50% - 14px); }
@@ -552,7 +535,7 @@
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   </style>
 </head>
-<body data-tab="rank" data-zone="long" data-gold="{{ coin_rates.gold }}" data-silver="{{ coin_rates.silver }}">
+<body data-tab="rank" data-gold="{{ coin_rates.gold }}" data-silver="{{ coin_rates.silver }}">
 {% if demo %}
 <p class="demo num"><span>示範版，利率是 {{ updated_at }} 的資料</span> <a href="https://github.com/aexss12378/tw-digital-bank-rates#readme">用自己的 AI 更新</a></p>
 {% endif %}
@@ -648,24 +631,13 @@
       <div class="spares" id="spares"></div>
     </div>
   </section>
-  <div class="zones" id="zones" role="group" aria-label="看哪一種排名">
-    <button type="button" data-zone="long">3 個月以上</button><button type="button" data-zone="short">不到 3 個月</button>
-  </div>
-  <section id="long" aria-labelledby="long-title">
+  <section id="ranking" aria-labelledby="ranking-title">
     <div class="zone-head">
-      <h2 id="long-title">優惠 3 個月以上</h2>
-      <p class="muted">CP 值高的在前，利息算 3 個月</p>
+      <h2 id="ranking-title">利率排名</h2>
+      <p class="muted">照舊戶利率排，黃色的券是新戶優惠</p>
     </div>
     <ol class="ranking"></ol>
-    <button class="show-all" type="button" hidden></button>
-  </section>
-  <section id="short" aria-labelledby="short-title" hidden>
-    <div class="zone-head">
-      <h2 id="short-title">優惠不到 3 個月</h2>
-      <p class="muted">CP 值高的在前，利息算到優惠結束</p>
-    </div>
-    <ol class="ranking"></ol>
-    <button class="show-all" type="button" hidden></button>
+    <button class="show-all" id="more-banks" type="button" hidden></button>
   </section>
   <noscript>請開啟瀏覽器的 JavaScript 才能看到排名。</noscript>
   <p class="spoken" id="said" role="status"></p>
@@ -682,12 +654,12 @@
     <p>{{ page_data|length }} 家，每個利率都附官網原文，點開卡片就查得到</p>
     <details>
       <summary>資料說明</summary>
-      <p>排名用新戶的利率，不到 {{ coin_rates.gold }}% 的先不顯示，利率用灰色。投進小豬後，新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
+      <p>排名照舊戶也有的利率，由高到低；算的是存建議金額時平均多少，所以寫「最高」的不一定在前面。不到 {{ coin_rates.gold }}% 的用灰色，新戶優惠也不到的先不顯示。白卡片寫的是新戶優惠結束後的利率，銀行還沒公布到那時候就寫現在的。要推薦好友才有的利率不算。</p>
+      <p>投進小豬後，新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
-      <p>銀行圖示角落的「新」是只限新戶，「舊」是只限舊戶，沒有就是都能用。</p>
+      <p>黃色的券是新戶優惠，銀行大多只給第一次開戶的人；你變成舊戶後，券就會拿掉。</p>
       <p>日曆上的圖示是你的錢到期的日子，綠點是別家優惠最後能加入或開始的日子；還沒投幣，或不知道哪天到期時，直接放別家的圖示。</p>
       <p>計算機把每一塊錢先放到利息最高的地方。用最少的家數領到差不多最多的利息：再多開一家，利息也多不到一成就停；已經有的帳戶不算在開幾家裡。還沒有的帳戶，不建議要做任務的方案。沒說是舊戶的，先當新戶算。</p>
-      <p>CP 值是存建議金額時，平均每一元能領多少利息；一樣高時，不用做任務的排前面。</p>
       <p>泳圈裡是我們建議存的金額，不是銀行說的：存到利率還有 {{ coin_rates.gold }}% 的地方就停；都不到的，存到利率最高的那段。銀行規定要放更多錢才給優惠時，就用銀行規定的金額。</p>
       <p>沒有建議金額的帳戶（沒有上限，或上限大到很難存滿），先以 30 萬元計算。</p>
       <p>你的紀錄只存在這個瀏覽器，不會上傳。清除瀏覽資料就會消失，可以用備份檔還原。備份檔要自己刪。</p>

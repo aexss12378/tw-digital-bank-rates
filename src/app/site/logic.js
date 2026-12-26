@@ -120,27 +120,54 @@ function bestShort(bank, view, today) {
   return best(forView(bank, view).filter(o => isJoinable(o, today) && !isLong(o, today)), o => wholeTotal(o, today));
 }
 
-// 按哪張卡片的硬幣，就放那張卡片上的方案，卡片才會留在原位。這家沒有、也不會有新戶方案時，才改看舊戶的。
-function putIn(bank, zone, view, today) {
-  const o = (zone === "long" ? bestLong : bestShort)(bank, view, today);
-  const stay = o || forView(bank, view).some(item => isFuture(item, today));
+/* 排名：一家一張。old 是舊戶也有的優惠（白卡片），gift 是新戶才有的（黃券）。 */
+const averageRate = o => realRate(o, usualAmount(o));
+const byAverage = (a, b) => averageRate(b) - averageRate(a) || needsTask(a) - needsTask(b) || usualAmount(b) - usualAmount(a);
+// 要一直找新的人開戶才有的利率，不能算是舊戶就有。推薦只是其中一個選項的不在此限。
+const onlyByFriends = o => (o.tasks ?? []).some(task => /推薦/.test(task)) && !choiceOf(o.tasks);
+// 新戶優惠總共能領多少，換算成每一元。沒有期限的算一年。
+const giftWorth = (o, today) => averageRate(o) * Math.min(YEAR, lengthOf(o, today));
+
+function bestGift(bank, view, today) {
+  if (view !== "new") return null;
+  return bank.offers.filter(o => o.audience === "new" && isJoinable(o, today))
+    .sort((a, b) => giftWorth(b, today) - giftWorth(a, today) || byAverage(a, b))[0] ?? null;
+}
+// 舊戶利率要看新戶優惠結束的隔天還有沒有；銀行還沒公布到那時候，就看現在的。
+function bestOld(bank, gift, today) {
+  const on = day => bank.offers.filter(o => o.audience !== "new" && isJoinable(o, day) && !onlyByFriends(o)).sort(byAverage)[0];
+  const last = gift && lastDay(gift, today);
+  return last && on(isoOf(dayNumber(last) + 1)) || on(today) || null;
+}
+// 現在什麼都沒有時，看最快開始的那一天，soon 就是那天。
+function rowOf(bank, view, today) {
+  const on = day => {
+    const gift = bestGift(bank, view, day), old = bestOld(bank, gift, day);
+    // 沒有比舊戶高的新戶優惠，不必特別拿出來。
+    return { bank, old, gift: gift && old && averageRate(gift) <= averageRate(old) ? null : gift };
+  };
+  const now = on(today);
+  if (now.old || now.gift) return { ...now, soon: null };
+  const starts = bank.offers.filter(o => isFuture(o, today) && !o.restricted && (view === "new" || o.audience !== "new")).map(o => o.start).sort();
+  return starts.length ? { ...on(starts[0]), soon: starts[0] } : { ...now, soon: null };
+}
+// 先排舊戶利率高的，再排只有新戶優惠的；還沒開始的和現在沒有優惠的放最後。
+function rank(banks, viewOf, today) {
+  const group = row => row.soon ? 2 : row.old ? 0 : row.gift ? 1 : 3;
+  return banks.map(bank => rowOf(bank, viewOf(bank), today)).sort((a, b) => group(a) - group(b)
+    || (a.old && b.old ? byAverage(a.old, b.old) : 0)
+    || (a.gift && b.gift ? giftWorth(b.gift, today) - giftWorth(a.gift, today) : 0));
+}
+// 決定要不要先收起來時，看兩個裡面比較好的那個。
+const betterOf = ({ old, gift }) => gift && (!old || averageRate(gift) > averageRate(old)) ? gift : old;
+
+// 按硬幣就放卡片上寫的方案：有黃券用黃券，沒有才用白卡片的。
+function putIn(bank, view, today) {
+  const { old, gift, soon } = rowOf(bank, view, today);
+  const o = soon ? null : gift ?? old;
+  const stay = o ? o.audience !== "existing" : forView(bank, view).some(item => isFuture(item, today));
   // 有天數限制的先當作今天開始領，日期不對可以在存摺裡改。
   return { view: stay ? view : "existing", offer: o?.id ?? null, amount: null, start: o?.days ? today : null };
-}
-
-// 分成兩區並各自排序；兩區都排不進去的銀行放在第一區最後，offer 是 null。
-function rank(banks, viewOf, today) {
-  const long = [], short = [], rest = [];
-  for (const bank of banks) {
-    const l = bestLong(bank, viewOf(bank), today);
-    const s = bestShort(bank, viewOf(bank), today);
-    if (l) long.push({ bank, offer: l, total: quarterTotal(l) });
-    // 利率沒有比長期的高，就不必再列一次短期。
-    if (s && !(l && topRate(l) >= topRate(s))) short.push({ bank, offer: s, total: wholeTotal(s, today) });
-    if (!l && !s) rest.push({ bank, offer: null, total: 0 });
-  }
-  const byTotal = (a, b) => compare(a.offer, a.total, b.offer, b.total);
-  return { long: [...long.sort(byTotal), ...rest], short: short.sort(byTotal) };
 }
 
 // 撲滿裡這一家還剩幾天；null 是不知道。填了開始日就從那天算起，不管活動是否已停止收件。
@@ -392,19 +419,29 @@ function placeCoins(radii, { x: cx, y: cy, rx, ry }) {
   return [];
 }
 
-// 卡片上只寫會影響要不要選的事：誰能用、到什麼時候。新舊戶都能用就不必寫。
 // 一年內的日期不寫年份，才放得進手機的卡片。
 const shortDate = (iso, today) => {
   const [year, month, day] = iso.split("-").map(Number);
   return `${daysUntil(iso, today) >= 365 ? `${year}/` : ""}${month}/${day}`;
 };
-// 只限新戶或舊戶的，標在銀行圖示角落；都能用就不標。
-const onlyFor = o => ({ new: "新戶", existing: "舊戶" })[o.audience] ?? null;
-const keyFacts = (o, today) => [
-  o.audience === "unclear" && "適用對象待確認",
-  // 一年後才截止加入，現在不必趕，點開才寫。
-  joinBy(o) ? daysUntil(joinBy(o), today) < 365 && `${shortDate(joinBy(o), today)} 前加入` : o.end && `到 ${shortDate(o.end, today)}`,
+// 卡片上只寫會影響要不要選的事，其他的點開才看。快到期或快截止的才寫日期。
+const HURRY = 14;
+const isNear = (iso, today) => Boolean(iso) && daysUntil(iso, today) <= HURRY;
+const warnings = o => [needsTask(o) && "任務", o.review ? "待人工確認" : (o.unclear || o.audience === "unclear") && "待確認"];
+const oldFacts = (o, alone, soon, today) => [
+  alone && o.audience !== "existing" ? "新舊戶" : "舊戶",
+  soon ? `${shortDate(soon, today)} 開始` : stopAt(o) && roughWan(usualAmount(o)),
+  ...warnings(o),
+  !soon && !isFuture(o, today) && (joinBy(o) ? isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前` : isNear(o.end, today) && `到 ${shortDate(o.end, today)}`),
 ].filter(Boolean);
+// 新戶優惠能領多久：滿兩個月用月，不然用天；官網寫到哪天結束就寫哪天。
+function giftLength(o, today) {
+  const days = lengthOf(o, today);
+  if (!o.days) return o.end ? `到 ${shortDate(o.end, today)}` : null;
+  return days >= 58 ? `${Math.round(days / 30.4)} 個月` : `${days} 天`;
+}
+const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o),
+  !soon && isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前加入`].filter(Boolean);
 
 // 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
 const needsTask = o => (o.tasks ?? []).some(task => /推薦/.test(task) || !/開立|開戶|會員$|存入口袋|轉入.*子帳戶$/.test(task));
