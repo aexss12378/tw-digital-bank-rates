@@ -861,3 +861,14 @@ def test_button_says_what_is_folded_away() -> None:
       return [[1.5], [1.5, 1.88], [1.5, 3], [1.5, null]].map(x => restText(x.map(row), 2));
     })()""")
     assert result == ["不到 2% 的 1 家", "不到 2% 的 2 家", "還有 2 家", "還有 2 家"]
+
+
+def test_shapes_shared_by_other_pictures_are_not_inside_the_pig_that_phones_hide() -> None:
+    template = (SITE_DIR / "page.html.j2").read_text(encoding="utf-8")
+    pig = template[template.index('id="pig"') :]
+    assert "<clipPath" not in pig[: pig.index('<symbol id="pig-back"')]
+    clips = template[template.index('<svg class="clips"') :]
+    clips = clips[: clips.index("</svg>")]
+    assert template.count("<clipPath") == clips.count("<clipPath")
+    for name in ("belly", "round", "above-slot"):
+        assert f'<clipPath id="{name}">' in clips

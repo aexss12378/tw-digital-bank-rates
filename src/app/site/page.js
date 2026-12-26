@@ -1095,7 +1095,8 @@ function drawAgenda() {
   const due = agenda.find(day => day.due.length);
   const join = agenda.find(day => day.join.length);
   const wait = date => ["今天", "明天"][daysUntil(date, TODAY)] ?? `${daysUntil(date, TODAY)} 天後`;
-  const next = (date, items, what) => [`${wait(date)}，`, el("span", "whole", stackOf(items), namesOf(items)), ` ${what}`];
+  // 只放圖示才不會折行；是哪一家，點日期看得到。
+  const next = (date, items, what) => [wait(date), stackOf(items), el("span", "spoken", namesOf(items)), what];
   // 今年的不寫年份。
   const [year, shownMonth] = agendaMonth.split("-").map(Number);
   $("agenda-title").replaceChildren(`${shownMonth} 月`, year === Number(TODAY.slice(0, 4)) ? "" : el("small", "muted", ` ${year}`));
@@ -1310,7 +1311,7 @@ function toggle(bank, box) {
     changed($("ranking"));
     $("said").textContent = `已復原，${bank.account} ${before ? "在" : "不在"}撲滿裡`;
     [...cards.values()].find(c => c.isConnected && !c.hidden && c.contains(box))?.querySelector(".coin input").focus({ preventScroll: true });
-  });
+  }, added ? "已投進" : "已拿出");
   if (added) saveCoin(bank, from);
   changed($("ranking"));
   if (added && document.body.dataset.tab !== "mine") $("tabs").querySelector("[data-go=mine]").classList.add("news");
@@ -1335,16 +1336,17 @@ function takeOut(bank) {
     jarOrder.splice(place, 0, bank.id);
     changed();
     $("said").textContent = `已復原，${bank.account} 在撲滿裡`;
-  });
+  }, "已拿出");
   changed();
   $("said").textContent = `已從撲滿拿出 ${bank.account}`;
   jars.get(jarOrder[Math.min(place, jarOrder.length - 1)])?.querySelector(".pick:enabled, .calendar:not([hidden]), .start:not([hidden]), .amount input").focus({ preventScroll: true });
 }
 
 let undo = null, undoTimer = 0;
-function offerUndo(text, action) {
+// 手機的訊息條要放小豬和金額，位置不夠時用 short。
+function offerUndo(text, action, short = text) {
   undo = action;
-  $("undo-text").textContent = text;
+  $("undo-text").textContent = isPigAway() ? short : text;
   $("undo").classList.toggle("with-pig", isPigAway());
   $("undo").hidden = false;
   clearTimeout(undoTimer);

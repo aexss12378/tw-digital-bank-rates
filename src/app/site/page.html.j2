@@ -87,6 +87,7 @@
     @keyframes hidden { 0%, 99% { opacity: 0; } }
 
     /* 點完硬幣的回應：剛才做了什麼，按錯可以復原。 */
+    .clips { position: absolute; }
     .undo {
       position: fixed; z-index: 5; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
       display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 28px); padding: 4px 6px 4px 20px;
@@ -101,7 +102,13 @@
     .undo-words { flex: 1; min-width: 0; line-height: 1.4; }
     .undo-words p:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #undo-total { display: none; color: var(--sun); font-size: 1.25rem; }
-    .with-pig #undo-total { display: block; }
+    .with-pig #undo-total { display: block; white-space: nowrap; }
+    @media (max-width: 359px) {
+      .undo.with-pig { gap: 8px; }
+      .undo.with-pig .pig { width: 84px; margin-top: -36px; }
+      .with-pig #undo-total { font-size: 1.05rem; }
+      .undo.with-pig button { padding: 0 8px; }
+    }
     .undo button { flex: none; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--sun); }
     .undo button:focus-visible { outline-color: var(--sun); outline-offset: -4px; border-radius: 12px; }
     .moving .coin { pointer-events: none; }
@@ -179,9 +186,9 @@
     .month strong { font-size: 1.05rem; }
     .month .turn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
     .month .turn svg { width: 20px; height: 20px; }
-    .month .grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
+    .month .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
     .month .grid span { font-size: .85rem; line-height: 28px; }
-    .month .day { width: 40px; max-width: 100%; height: 40px; padding: 0; border-radius: 50%; }
+    .month .day { width: 100%; max-width: 40px; aspect-ratio: 1; padding: 0; border-radius: 50%; }
     .month .day:enabled:hover, .month .turn:enabled:hover { background: #fbedb8; }
     .month button:disabled { opacity: .32; cursor: default; }
     .month .today { font-weight: 700; color: var(--money); }
@@ -285,8 +292,8 @@
     .agenda .title { flex: 1; min-width: 0; margin-bottom: 6px; line-height: 1.35; }
     .agenda h2 { font-size: 1.35rem; line-height: 1.35; }
     .agenda h2 small { font-size: .95rem; font-weight: 400; }
-    .agenda .whole { white-space: nowrap; }
-    .title .stack { display: inline-grid; margin-right: 7px; vertical-align: -6px; }
+    #agenda-soon { white-space: nowrap; }
+    .title .stack { display: inline-grid; margin: 0 5px; vertical-align: -6px; }
     .title .stack:has(> :nth-child(2)) { margin-right: 13px; }
     .title .face { width: 23px; height: 23px; padding: 2px; border-radius: 6px; }
     .agenda button { border: 0; background: none; }
@@ -555,11 +562,8 @@
     <div class="piggy">
     <svg class="pig empty" id="pig" viewBox="0 0 320 236" role="img" aria-label="空的小豬撲滿">
       <defs>
-        <clipPath id="belly"><ellipse cx="130" cy="126" rx="88" ry="72"/></clipPath>
-        <clipPath id="round"><circle r="29"/></clipPath>
         <!-- 投幣按鈕：豬背和投幣孔；硬幣只露出孔以上的部分。 -->
         <symbol id="pig-back" viewBox="0 0 48 48"><path d="M5 45c-2 0-3-1.500-2.500-3.500C5 32 13 26 24 26s19 6 21.500 15.500C46 43.500 45 45 43 45Z" fill="#ff9d96"/><path d="M8 36c2.500-3 5-4.800 8-5.800" fill="none" stroke="#ffc9c4" stroke-width="2.200" stroke-linecap="round"/><rect x="9" y="26.500" width="30" height="5" rx="2.500" fill="#a84a4a"/></symbol>
-        <clipPath id="above-slot"><path d="M0-20h48v49H0Z"/></clipPath>
         <symbol id="piglet" viewBox="8 0 304 226">
           <path class="stroke" style="stroke: #ee7f79; stroke-width: 10" d="M36 112c-16 4-26-6-20-15"/>
           <g fill="#ee7f79"><rect x="104" y="180" width="32" height="42" rx="12"/><rect x="204" y="178" width="32" height="44" rx="12"/><path d="M246 66c2-18 14-30 30-32 5-1 8 3 7 8-2 16-9 28-20 36Z"/></g>
@@ -641,6 +645,14 @@
   </section>
   <noscript>請開啟瀏覽器的 JavaScript 才能看到排名。</noscript>
   <p class="spoken" id="said" role="status"></p>
+  {# 裁切形狀不能放在小豬裡：手機切到排名時小豬會隱藏，形狀就失效了。 #}
+  <svg class="clips" width="0" height="0" aria-hidden="true">
+    <defs>
+      <clipPath id="belly"><ellipse cx="130" cy="126" rx="88" ry="72"/></clipPath>
+      <clipPath id="round"><circle r="29"/></clipPath>
+      <clipPath id="above-slot"><path d="M0-20h48v49H0Z"/></clipPath>
+    </defs>
+  </svg>
   <div class="undo" id="undo" hidden>
     <svg class="pig" viewBox="0 0 320 236" aria-hidden="true"><use href="#pig-art"/></svg>
     <div class="undo-words num"><p id="undo-text"></p><p id="undo-total" aria-hidden="true"></p></div>
