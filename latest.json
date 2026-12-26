@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T17:22:32.012699Z",
+  "generated_at": "2026-12-26T17:37:45.992068Z",
   "ranking_mode": "headline_rate",
   "offers": [
     {
@@ -32,7 +32,7 @@
       "task_summary": "首次開戶並完成裝置綁定；在App活存口袋使用N倍券",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1190",
-      "source_fetched_at": "2026-12-26T17:18:05.516207Z",
+      "source_fetched_at": "2026-12-26T17:35:59Z",
       "source_quote": "活動名稱：將來給你16.8% … 本次加息利率15.93%、加息天數8天、加息限額新臺幣38,888元",
       "confidence": 0.95,
       "status": "active"
@@ -71,7 +71,7 @@
       "task_summary": "首次開立王道存款帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign",
-      "source_fetched_at": "2026-12-26T17:18:03.914118Z",
+      "source_fetched_at": "2026-12-26T17:35:50Z",
       "source_quote": "1 -100,000的部分\n12%",
       "confidence": 0.95,
       "status": "active"
@@ -118,7 +118,7 @@
       "task_summary": "用元大e櫃檯線上開戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html",
-      "source_fetched_at": "2026-12-26T17:18:06.536099Z",
+      "source_fetched_at": "2026-12-26T17:36:06Z",
       "source_quote": "0～50,000\n（10,000以上開始計息）\n不適用\n固定12%",
       "confidence": 0.95,
       "status": "active"
@@ -161,7 +161,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.rakuten-bank.com.tw/product/pay",
-      "source_fetched_at": "2026-12-26T17:18:05.355225Z",
+      "source_fetched_at": "2026-12-26T17:35:58Z",
       "source_quote": "2026年12月享活儲餘額新臺幣一元至一萬元內以活儲年利率10%計算",
       "confidence": 0.95,
       "status": "active"
@@ -196,7 +196,7 @@
       "task_summary": "首次開立New New Bank數位帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://newnewbank.com.tw/deposits2026.htm",
-      "source_fetched_at": "2026-12-26T17:18:06.048670Z",
+      "source_fetched_at": "2026-12-26T17:36:03Z",
       "source_quote": "限額15萬(含)內享年利率「高利活儲10%」",
       "confidence": 0.95,
       "status": "active"
@@ -239,7 +239,7 @@
       "task_summary": "線上開立數位存款帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.rakuten-bank.com.tw/product/pay",
-      "source_fetched_at": "2026-12-26T17:18:05.355225Z",
+      "source_fetched_at": "2026-12-26T17:35:58Z",
       "source_quote": "活儲餘額新臺幣一元至一萬元內以活儲年利率10%計算",
       "confidence": 0.95,
       "status": "active"
@@ -274,7 +274,7 @@
       "task_summary": "首次開立New New Bank數位帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://newnewbank.com.tw/deposits.htm",
-      "source_fetched_at": "2026-12-26T17:18:06.093214Z",
+      "source_fetched_at": "2026-12-26T17:36:03Z",
       "source_quote": "限額15萬(含)內享年利率「高利活儲10%」",
       "confidence": 0.95,
       "status": "active"
@@ -309,7 +309,7 @@
       "task_summary": "以下 6 選 1，最快次營業日生效；他行單筆轉入2萬元；設為凱基證券交割帳戶；當月換匯滿5,000元；信用卡費自動扣款1筆；保費授權扣款1筆；首次填寫投資屬性問卷",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.kgibank.com.tw/webpages/digital-deposit-nd3-campaign/index.html",
-      "source_fetched_at": "2026-12-26T17:18:06.344369Z",
+      "source_fetched_at": "2026-12-26T17:36:05Z",
       "source_quote": "【新戶限定】5 萬元(含)：8.8%",
       "confidence": 0.95,
       "status": "active"
@@ -348,7 +348,7 @@
       "task_summary": "首次開立王道存款帳戶；同時完成親子帳戶設定",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign",
-      "source_fetched_at": "2026-12-26T17:18:03.914118Z",
+      "source_fetched_at": "2026-12-26T17:35:50Z",
       "source_quote": "1 -50,000的部分\n8.8%",
       "confidence": 0.95,
       "status": "active"
@@ -387,7 +387,7 @@
       "task_summary": "線上開立富邦數位帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.fubon.com/banking/event/deposit/FubonDSAPromotion/index.html",
-      "source_fetched_at": "2026-12-26T17:18:05.901768Z",
+      "source_fetched_at": "2026-12-26T17:36:02Z",
       "source_quote": "150,001元~200,000元(含)之部分適用台幣活儲8%優惠利率",
       "confidence": 0.95,
       "status": "active"
@@ -430,7 +430,7 @@
       "task_summary": "臨櫃或郵寄申請",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign",
-      "source_fetched_at": "2026-12-26T17:18:03.914118Z",
+      "source_fetched_at": "2026-12-26T17:35:50Z",
       "source_quote": "80,001-100,000的部分5.0%",
       "confidence": 0.95,
       "status": "active"
@@ -469,7 +469,7 @@
       "task_summary": "當月台幣平均餘額達40萬元；再完成以下 5 選 3；薪資轉入；美金平均餘額達2,000元；單筆換匯達36,000元；自動扣繳本行貸款；設為基金扣款帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359",
-      "source_fetched_at": "2026-12-26T17:18:08.190725Z",
+      "source_fetched_at": "2026-12-26T17:36:26Z",
       "source_quote": "優惠利率\n2%\n4% … 優惠額度\n10萬",
       "confidence": 0.95,
       "status": "active"
@@ -504,7 +504,7 @@
       "task_summary": "開立Richart優利子帳戶；把錢轉入優利子帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40",
-      "source_fetched_at": "2026-12-26T17:18:03.433052Z",
+      "source_fetched_at": "2026-12-26T17:35:47Z",
       "source_quote": "享有Richart優利子帳戶新臺幣30萬元(含)以內固定年利率3.5%",
       "confidence": 0.95,
       "status": "active"
@@ -578,7 +578,7 @@
       "task_summary": "被推薦人月均存款合計滿10萬元；合計越高額度越大，滿1億元享500萬額度",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.bankee.com.tw/deposit.html",
-      "source_fetched_at": "2026-12-26T17:18:03.966920Z",
+      "source_fetched_at": "2026-12-26T17:35:50Z",
       "source_quote": "優惠最高3.435% … 10,000元\n(含) … 100,000(含)\n～\n300,000",
       "confidence": 0.95,
       "status": "active"
@@ -617,7 +617,7 @@
       "task_summary": "推薦至少1位新戶完成開戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.bankee.com.tw/event/26Pa/index.html",
-      "source_fetched_at": "2026-12-26T17:18:03.985248Z",
+      "source_fetched_at": "2026-12-26T17:35:51Z",
       "source_quote": "皆享 NT$50,000 額度內（含）3.435% 優存利率 6 個月",
       "confidence": 0.95,
       "status": "active"
@@ -656,7 +656,7 @@
       "task_summary": "用好友的推薦碼開戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.bankee.com.tw/event/26Pa/index.html",
-      "source_fetched_at": "2026-12-26T17:18:03.985248Z",
+      "source_fetched_at": "2026-12-26T17:35:51Z",
       "source_quote": "皆享 NT$50,000 額度內（含）3.435% 優存利率 6 個月",
       "confidence": 0.95,
       "status": "active"
@@ -695,7 +695,7 @@
       "task_summary": "臨櫃或郵寄申請",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign",
-      "source_fetched_at": "2026-12-26T17:18:03.914118Z",
+      "source_fetched_at": "2026-12-26T17:35:50Z",
       "source_quote": "50,001-100,000的部分3.0%",
       "confidence": 0.95,
       "status": "active"
@@ -730,7 +730,7 @@
       "task_summary": "以下 3 選 1，每月完成，次月享優惠；約定3筆證券定期定額並成功扣款；當月成功推薦2位新戶開戶；金融卡當月消費滿1萬元",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://newnewbank.com.tw/deposits2026.htm",
-      "source_fetched_at": "2026-12-26T17:18:06.048670Z",
+      "source_fetched_at": "2026-12-26T17:36:03Z",
       "source_quote": "享限額內年利率「高利活儲3%」，逾40萬元部分依牌告利率計息",
       "confidence": 0.95,
       "status": "active"
@@ -765,7 +765,7 @@
       "task_summary": "線上開立祿寶i存",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.bop.com.tw/Announcement/AnnouncementDetail?aid=1466&scy=Infor&spe=Personal",
-      "source_fetched_at": "2026-12-26T17:18:08.447432Z",
+      "source_fetched_at": "2026-12-26T17:36:27Z",
       "source_quote": "活存利率3%(新戶限定 … 額度上限為新臺幣10萬元(含)",
       "confidence": 0.95,
       "status": "active"
@@ -839,7 +839,7 @@
       "task_summary": "綁定為臺幣證券交割戶；前月平均餘額達30萬元",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new",
-      "source_fetched_at": "2026-12-26T17:18:09.741734Z",
+      "source_fetched_at": "2026-12-26T17:36:43Z",
       "source_quote": "臺幣 SnY 帳戶新臺幣10萬元(含)以內之存款 … 戶最高優惠年利率2.7%",
       "confidence": 0.95,
       "status": "active"
@@ -878,7 +878,7 @@
       "task_summary": "線上開立e財寶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359",
-      "source_fetched_at": "2026-12-26T17:18:08.190725Z",
+      "source_fetched_at": "2026-12-26T17:36:26Z",
       "source_quote": "享有優惠限額10萬元以內，年利率按活期儲蓄存款（含企業薪資轉帳）掛牌加碼至固定2.5%計息",
       "confidence": 0.95,
       "status": "active"
@@ -952,7 +952,7 @@
       "task_summary": "綁定為臺幣證券交割戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new",
-      "source_fetched_at": "2026-12-26T17:18:09.741734Z",
+      "source_fetched_at": "2026-12-26T17:36:43Z",
       "source_quote": "臺幣 SnY 帳戶新臺幣10萬元(含)以內之存款 … 現行優惠利率2.3%",
       "confidence": 0.95,
       "status": "active"
@@ -1057,7 +1057,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://event.bot.com.tw/digital-deposit/campaign/6",
-      "source_fetched_at": "2026-12-26T17:18:08.450198Z",
+      "source_fetched_at": "2026-12-26T17:36:38Z",
       "source_quote": "存款新臺幣 10 萬元（含）以內，按新臺幣定期儲蓄存款一年期一般機動利率加 0.36% 計息 … 中央銀行公布的牌告利率：臺灣銀行定期儲蓄存款一年期一般機動利率 1.840%",
       "confidence": 0.95,
       "status": "active"
@@ -1096,7 +1096,7 @@
       "task_summary": "前月平均餘額達30萬元",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new",
-      "source_fetched_at": "2026-12-26T17:18:09.741734Z",
+      "source_fetched_at": "2026-12-26T17:36:43Z",
       "source_quote": "臺幣 SnY 帳戶新臺幣10萬元(含)以內之存款 … 最高優惠年利率2.2%",
       "confidence": 0.95,
       "status": "active"
@@ -1135,7 +1135,7 @@
       "task_summary": "從他行單筆轉入5萬元以上",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.o-bank.com/zh-tw/retail/event/event-compaign",
-      "source_fetched_at": "2026-12-26T17:18:03.914118Z",
+      "source_fetched_at": "2026-12-26T17:35:50Z",
       "source_quote": "1 -500,000的部分\n2.1%",
       "confidence": 0.95,
       "status": "active"
@@ -1178,7 +1178,7 @@
       "task_summary": "以下 5 選 1，次月6日起享優惠；當月刷卡5筆，每筆滿100元；完成投資屬性測驗且投資帳戶月均達10萬元；當月台幣美元互換3筆，合計滿1,000美元；月底美元活存主帳戶餘額達5,000美元；成為薪轉戶且當月薪資入帳",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1274",
-      "source_fetched_at": "2026-12-26T17:18:05.700094Z",
+      "source_fetched_at": "2026-12-26T17:36:00Z",
       "source_quote": "50,001 ~\n2,000,000元\n專案優惠\n固定利率2.1%",
       "confidence": 0.95,
       "status": "active"
@@ -1213,7 +1213,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.landbank.com.tw/Bulletin/Detail/4827b4f2-618c-436c-968d-ac9200a45092?code=H300",
-      "source_fetched_at": "2026-12-26T17:18:09.237943Z",
+      "source_fetched_at": "2026-12-26T17:36:40Z",
       "source_quote": "活期儲蓄存款每日餘額新臺幣\n10萬元\n(含)以內，按新臺幣定期儲蓄存款一年期一般機動利率\n+0.215% … 中央銀行公布的牌告利率：臺灣土地銀行定期儲蓄存款一年期一般機動利率 1.840%",
       "confidence": 0.95,
       "status": "active"
@@ -1252,7 +1252,7 @@
       "task_summary": "當月台幣平均餘額達20萬元；再完成以下 5 選 3；薪資轉入；美金平均餘額達1,000元；單筆換匯達10,000元；自動扣繳本行貸款；設為基金扣款帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359",
-      "source_fetched_at": "2026-12-26T17:18:08.190725Z",
+      "source_fetched_at": "2026-12-26T17:36:26Z",
       "source_quote": "優惠利率\n2% … 優惠額度\n10萬",
       "confidence": 0.95,
       "status": "active"
@@ -1287,7 +1287,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.ileolife.com/",
-      "source_fetched_at": "2026-12-26T17:18:04.520347Z",
+      "source_fetched_at": "2026-12-26T17:35:54Z",
       "source_quote": "12萬元(含)內享2%高利活存",
       "confidence": 0.95,
       "status": "active"
@@ -1357,7 +1357,7 @@
       "task_summary": "線上開立Lolly Bank數位帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.lollybank.com.tw/newsDetail.html?id=820e48b0-f204-41c3-966c-2f6d18695c03",
-      "source_fetched_at": "2026-12-26T17:18:09.744617Z",
+      "source_fetched_at": "2026-12-26T17:37:09Z",
       "source_quote": "享有新臺幣10萬元(含)以內，按1.88%固定年利率計息",
       "confidence": 0.95,
       "status": "active"
@@ -1392,7 +1392,7 @@
       "task_summary": "以下 4 選 1（另須把錢存入優利子帳戶）；每月任7個營業日主帳戶餘額達10萬元；外幣活存達2,000美元或25萬日圓；預約台股定期定額並扣款成功；設定主帳戶為備用金授權扣款帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://richart.tw/TSDIB_RichartWeb/discount/discount-details?discount=40",
-      "source_fetched_at": "2026-12-26T17:18:03.433052Z",
+      "source_fetched_at": "2026-12-26T17:35:47Z",
       "source_quote": "可於新臺幣100萬元(含)以內享有固定年利率1.8%",
       "confidence": 0.95,
       "status": "active"
@@ -1431,7 +1431,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.hncb.com.tw/wps/portal/HNCB/msg/co-management/pb-best-offer/c1/t1/116sny-new",
-      "source_fetched_at": "2026-12-26T17:18:09.741734Z",
+      "source_fetched_at": "2026-12-26T17:36:43Z",
       "source_quote": "臺幣 SnY 帳戶新臺幣10萬元(含)以內之存款 … 現行優惠利率1.8%",
       "confidence": 0.95,
       "status": "active"
@@ -1466,7 +1466,7 @@
       "task_summary": "以下 4 選 1，須在11月完成；連結帳戶付款成功5次；設為基富通授權扣款帳戶；設為國票證券分戶帳授權扣款帳戶；設為康和證券分戶帳授權扣款帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.rakuten-bank.com.tw/product/pay",
-      "source_fetched_at": "2026-12-26T17:18:05.355225Z",
+      "source_fetched_at": "2026-12-26T17:35:58Z",
       "source_quote": "2026年12月享以活儲年利率1.6%計算之專案優惠利率，每日計息，金額無上限",
       "confidence": 0.95,
       "status": "active"
@@ -1509,7 +1509,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1273",
-      "source_fetched_at": "2026-12-26T17:18:05.611476Z",
+      "source_fetched_at": "2026-12-26T17:35:59Z",
       "source_quote": "50,001～2,000,000元\n專案優惠\n固定利率1.6%",
       "confidence": 0.95,
       "status": "active"
@@ -1544,7 +1544,7 @@
       "task_summary": "以下 4 選 1，次月享優惠；當月連結帳戶付款成功5次；設為基富通授權扣款帳戶；設為國票證券分戶帳授權扣款帳戶；設為康和證券分戶帳授權扣款帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.rakuten-bank.com.tw/product/pay",
-      "source_fetched_at": "2026-12-26T17:18:05.355225Z",
+      "source_fetched_at": "2026-12-26T17:35:58Z",
       "source_quote": "次月享活儲年利率1.6%之優惠利率，每日計息，金額無上限",
       "confidence": 0.95,
       "status": "active"
@@ -1579,7 +1579,7 @@
       "task_summary": "以下 4 選 1，次月升級大戶；當月平均財富達30萬元；台幣換外幣單筆達5,000元；設為永豐信貸授權扣款帳戶；期間內新會員：綁永豐金證券並成交1筆台股",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://dawho.tw/hot/2026h2offer/",
-      "source_fetched_at": "2026-12-26T17:18:03.537939Z",
+      "source_fetched_at": "2026-12-26T17:35:48Z",
       "source_quote": "新臺幣 30 萬元(含)以下：\n1.5%",
       "confidence": 0.95,
       "status": "active"
@@ -1614,7 +1614,7 @@
       "task_summary": "開戶並成為DAWHO網銀會員",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://dawho.tw/hot/2026h2offer/",
-      "source_fetched_at": "2026-12-26T17:18:03.537939Z",
+      "source_fetched_at": "2026-12-26T17:35:48Z",
       "source_quote": "新臺幣 30 萬元(含)以下：\n1.5%",
       "confidence": 0.95,
       "status": "active"
@@ -1649,7 +1649,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.tcb-bank.com.tw/personal-banking/deposit-exchange/twd-services/digital-demand-deposit/promotion-01",
-      "source_fetched_at": "2026-12-26T17:18:07.438002Z",
+      "source_fetched_at": "2026-12-26T17:36:22Z",
       "source_quote": "專案利率：年利率1.5% … 專案適用金額：新臺幣12萬元整",
       "confidence": 0.95,
       "status": "active"
@@ -1684,7 +1684,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://newnewbank.com.tw/deposits2026.htm",
-      "source_fetched_at": "2026-12-26T17:18:06.048670Z",
+      "source_fetched_at": "2026-12-26T17:36:03Z",
       "source_quote": "享「高利活儲1.5%」，逾40萬元部分依牌告利率計息",
       "confidence": 0.95,
       "status": "active"
@@ -1719,7 +1719,7 @@
       "task_summary": "達到大戶或大戶Plus等級",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://dawho.tw/about/saving/",
-      "source_fetched_at": "2026-12-26T17:18:03.578735Z",
+      "source_fetched_at": "2026-12-26T17:35:48Z",
       "source_quote": "新臺幣30萬元(含)以下\n1.5%",
       "confidence": 0.95,
       "status": "active"
@@ -1754,7 +1754,7 @@
       "task_summary": "開立口袋帳戶；把錢存入口袋帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.linebank.com.tw/deposit/pocket-account",
-      "source_fetched_at": "2026-12-26T17:18:04.812202Z",
+      "source_fetched_at": "2026-12-26T17:35:55Z",
       "source_quote": "口袋帳戶之存款餘額(最高新臺幣3,000萬元整)於專案期間內皆享有活期儲蓄存款年利率加碼至1.5%",
       "confidence": 0.95,
       "status": "active"
@@ -1789,7 +1789,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://newnewbank.com.tw/deposits.htm",
-      "source_fetched_at": "2026-12-26T17:18:06.093214Z",
+      "source_fetched_at": "2026-12-26T17:36:03Z",
       "source_quote": "符合舊戶定義即享「高利活儲1.5%」，逾100萬元部分依牌告利率計息",
       "confidence": 0.95,
       "status": "active"
@@ -1824,7 +1824,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.bankee.com.tw/deposit.html",
-      "source_fetched_at": "2026-12-26T17:18:03.966920Z",
+      "source_fetched_at": "2026-12-26T17:35:50Z",
       "source_quote": "開戶即享\n1.435％\n利率\n無額度上限，無任務門檻",
       "confidence": 0.95,
       "status": "active"
@@ -1859,7 +1859,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.megabank.com.tw/about/announcement/info/public/public-detail?sno=544d3fb1043c44b894e4eefb329fcfbe",
-      "source_fetched_at": "2026-12-26T17:18:09.494063Z",
+      "source_fetched_at": "2026-12-26T17:36:41Z",
       "source_quote": "本行新台幣數位存款帳戶十萬元限額內之優惠活儲年利率，按「新台幣活儲機動利率」加0.395％ … 中央銀行公布的牌告利率：兆豐國際商業銀行活期儲蓄存款一般機動利率 0.930%",
       "confidence": 0.95,
       "status": "active"
@@ -1902,7 +1902,7 @@
       "task_summary": "線上開立元大數位帳戶",
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.yuantabank.com.tw/bankwebIMG/event/Bank_Act2026/savingrewards/index.html",
-      "source_fetched_at": "2026-12-26T17:18:06.536099Z",
+      "source_fetched_at": "2026-12-26T17:36:06Z",
       "source_quote": "1,000,000～\n+0.40%\n1.125%",
       "confidence": 0.95,
       "status": "active"
@@ -1941,7 +1941,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.bankchb.com/frontend/bonusDetail.jsp?id=3359",
-      "source_fetched_at": "2026-12-26T17:18:08.190725Z",
+      "source_fetched_at": "2026-12-26T17:36:26Z",
       "source_quote": "優惠限額10萬元(含)以內，年利率按活期儲蓄存款（含企業薪資轉帳）機動利率加0.05%計息 … 中央銀行公布的牌告利率：彰化商業銀行活期儲蓄存款一般機動利率 0.980%",
       "confidence": 0.95,
       "status": "active"
@@ -1976,7 +1976,7 @@
       "task_summary": null,
       "notes": "由 AI agent 讀取，引用原文已由程式核對",
       "source_url": "https://www.lollybank.com.tw/newsDetail.html?id=820e48b0-f204-41c3-966c-2f6d18695c03",
-      "source_fetched_at": "2026-12-26T17:18:09.744617Z",
+      "source_fetched_at": "2026-12-26T17:37:09Z",
       "source_quote": "享有新臺幣10萬元(含)以內，按1%固定年利率計息",
       "confidence": 0.95,
       "status": "active"
