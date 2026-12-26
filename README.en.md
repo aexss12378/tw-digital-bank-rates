@@ -12,7 +12,7 @@ Use the AI agent you already have (an assistant that can read and write files an
 - **On a phone**: three tabs at the bottom keep the rankings, the split, and your accounts apart.
 - **Rates you can actually get**: the passbook remembers where you count as a new customer, and switches to existing-customer rates when that offer ends.
 
-No API key is needed. It uses your own agent and its plan. Your accounts and amounts stay in your own browser and are never uploaded. Clearing browsing data, switching browsers or moving the folder can lose them, so keep a backup with 下載備份 (download backup) at the bottom of the page and bring it back with 還原 (restore).
+No API key is needed. It uses your own agent and its plan. Your accounts and amounts stay in your own browser and are never uploaded. Clearing browsing data, switching browsers or moving the folder can lose them, so turn on 開啟自動備份 (automatic backup, Chrome and Edge) under your accounts: pick a file once and every change is written to it. In other browsers use 下載備份 (download backup) at the bottom of the page. 還原 (restore) brings a backup back.
 
 The web page itself is in Traditional Chinese only.
 

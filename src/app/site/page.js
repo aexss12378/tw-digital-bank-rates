@@ -88,7 +88,9 @@ function save() {
   // 沒有修改就不動時間，才比得出哪一份比較新。
   if (leaving || text === savedText) return;
   if (changedElsewhere()) return reload();
-  if (write(JSON.parse(text))) savedText = text;
+  if (!write(JSON.parse(text))) return;
+  savedText = text;
+  backUp(true);
 }
 // 剛從檔案搬過來的，馬上存進瀏覽器。
 if (kept.at > savedAt) write(JSON.parse(savedText));
@@ -98,6 +100,74 @@ function replaceAll(record) {
   if (!write(record)) return;
   try { for (const key of ["jars", "past", "plan"]) localStorage.removeItem(key); } catch {}
   reload();
+}
+// 自動備份：使用者選一次檔案，之後每次修改都寫進去。瀏覽器不支援時不顯示，仍可自己下載。
+// backup 是 {handle, at, when}：選的檔案、備份到哪一次修改、什麼時候寫的。瀏覽器只准把檔案存在 IndexedDB。
+let backup = null, refused = false, writing = Promise.resolve();
+const hasRecord = () => Boolean(Object.keys(mine).length || past.length || plan.total || plan.banks.length);
+function backupStore(mode, act) {
+  return new Promise((done, failed) => {
+    const opening = indexedDB.open(RECORD, 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore("backup");
+    opening.onerror = () => failed(opening.error);
+    opening.onsuccess = () => {
+      const change = opening.result.transaction("backup", mode);
+      const asked = act(change.objectStore("backup"));
+      change.oncomplete = () => { opening.result.close(); done(asked.result); };
+      change.onabort = () => { opening.result.close(); failed(change.error); };
+    };
+  });
+}
+const rememberBackup = () => backupStore("readwrite", store => store.put(backup, "file"));
+function showBackup(problem = "") {
+  const button = $("auto-backup"), done = backup?.at === savedAt;
+  button.hidden = !("showSaveFilePicker" in window);
+  button.disabled = done && !problem;
+  button.textContent = problem || (!backup ? "開啟自動備份" : done ? `已自動備份 ${backup.when}` : "備份暫停了，點一下繼續");
+}
+// ask：可不可以跳出瀏覽器的詢問。拒絕過就不再問，要使用者自己點按鈕。
+function backUp(ask) {
+  // 要在使用者剛點下去時馬上問，所以不排在前一次寫入後面。空的紀錄不寫，免得蓋掉好的備份。
+  if (!backup || !hasRecord()) return writing;
+  const { handle } = backup, mode = { mode: "readwrite" };
+  const allowed = handle.queryPermission(mode).then(now => now === "granted" || !ask || refused ? now : handle.requestPermission(mode));
+  allowed.catch(() => {});
+  writing = writing.then(async () => {
+    if (await allowed !== "granted") { refused = ask || refused; return showBackup(); }
+    if (backup?.handle !== handle || backup.at === savedAt || changedElsewhere()) return;
+    const at = savedAt, text = recordText();
+    const file = await handle.createWritable();
+    await file.write(text);
+    await file.close();
+    backup = { handle, at, when: new Date().toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) };
+    await rememberBackup();
+    showBackup();
+  }).catch(error => {
+    if (error?.name === "NotFoundError") { backup = null; showBackup("找不到備份檔，重新選一個"); }
+    else showBackup(error?.name === "SecurityError" ? "" : "備份沒有成功，點一下再試");
+  });
+  return writing;
+}
+async function turnOnBackup() {
+  refused = false;
+  if (backup) return backUp(true);
+  try {
+    const handle = await showSaveFilePicker({ suggestedName: "數位帳戶紀錄.json", types: [{ description: "備份檔", accept: { "application/json": [".json"] } }] });
+    backup = { handle, at: null };
+  } catch { return; /* 使用者按了取消。 */ }
+  backUp(true);
+}
+async function loadBackup() {
+  try { backup = await backupStore("readonly", store => store.get("file")) ?? null; } catch {}
+  showBackup();
+  // 上次關掉網頁前沒寫完的，補寫一次；這時不跳出詢問。
+  if (backup && backup.at !== savedAt) backUp(false);
+}
+// 清除資料時，也忘記備份檔的位置；檔案本身留著。
+async function clearAll() {
+  backup = null;
+  try { await backupStore("readwrite", store => store.delete("file")); } catch {}
+  replaceAll({ accounts: {}, past: [], plan: null });
 }
 function setPast(id, isPast) {
   past = past.filter(item => item !== id);
@@ -1315,13 +1385,15 @@ function sureFirst(button, question, act) {
   let sure = false;
   const reset = () => { sure = false; button.textContent = text; };
   button.addEventListener("click", () => {
-    if (sure || !(Object.keys(mine).length || past.length || plan.total || plan.banks.length)) { reset(); return void act(); }
+    if (sure || !hasRecord()) { reset(); return void act(); }
     sure = true;
     button.textContent = question;
   });
   button.addEventListener("blur", reset);
 }
-sureFirst($("clear"), "確定清除？無法復原", () => replaceAll({ accounts: {}, past: [], plan: null }));
+sureFirst($("clear"), "確定清除？無法復原", clearAll);
+$("auto-backup").addEventListener("click", turnOnBackup);
+loadBackup();
 $("backup").addEventListener("click", () => {
   const link = el("a");
   link.href = URL.createObjectURL(new Blob([recordText()], { type: "application/json" }));

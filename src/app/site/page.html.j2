@@ -443,6 +443,8 @@
       flex: none; display: inline-grid; place-items: center; min-height: 44px; padding: 0 18px;
       border-radius: 22px; background: var(--money); color: #fff; font-weight: 600; text-decoration: none;
     }
+    .keep { display: block; min-height: 44px; margin: 4px auto 0; padding: 0 12px; border: 0; background: none; color: var(--money); font-size: .9rem; }
+    .keep:disabled { color: var(--muted); }
     .show-all { display: block; min-height: 48px; margin: 8px auto 0; padding: 0 22px; border: 0; background: none; color: var(--money); font-weight: 600; }
 
     footer { margin-block: 32px 56px; font-size: .9rem; }
@@ -615,6 +617,7 @@
     <div class="cover"><h2>我的存摺</h2><p>每月利息</p></div>
     <ul id="jar-list"></ul>
     <button class="show-all" id="more-jars" type="button" hidden></button>
+    <button class="keep num" id="auto-backup" type="button" hidden></button>
   </section>
   <section class="agenda num" id="agenda" aria-label="優惠日曆" hidden>
     <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -685,7 +688,7 @@
       <p>CP 值是存建議金額時，平均每一元能領多少利息；一樣高時，不用做任務的排前面。</p>
       <p>泳圈裡是我們建議存的金額，不是銀行說的：存到利率還有 {{ coin_rates.gold }}% 的地方就停；都不到的，存到利率最高的那段。銀行規定要放更多錢才給優惠時，就用銀行規定的金額。</p>
       <p>沒有建議金額的帳戶（沒有上限，或上限大到很難存滿），先以 30 萬元計算。</p>
-      <p>你的紀錄只存在這個瀏覽器，不會上傳。清除瀏覽資料就會消失，記得下載備份。</p>
+      <p>你的紀錄只存在這個瀏覽器，不會上傳。清除瀏覽資料就會消失，可以用備份檔還原。備份檔要自己刪。</p>
       <button type="button" class="clear" id="backup">下載備份</button>
       <button type="button" class="clear" id="restore">還原</button>
       <input type="file" id="backup-file" accept=".json,application/json" aria-label="選擇備份檔" hidden>
