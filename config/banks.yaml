@@ -128,6 +128,9 @@ banks:
     sources:
       - url: "https://apply.scsb.com.tw/content/cloudbank/index.html"
         must_contain: "台幣活存優惠利率"
+      - url: "https://www.scsb.com.tw/content/dig/dig27_a.html"
+        must_contain: "臺幣活存優惠利率"
+    notes: "兩頁是同一個優惠；第二頁寫 2027/1/1 到 6/30，2027/1/1 起刪掉第一頁。銀行不接受 GitHub 的電腦連線"
 
   - bank_id: tbb
     display_name: 臺灣企銀

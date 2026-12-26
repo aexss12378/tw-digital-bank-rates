@@ -31,6 +31,11 @@ dev = [
   "ruff>=0.9.9",
 ]
 
+# 讓程式自己開 Chrome 讀網頁；沒裝也能用，改由 agent 開瀏覽器。
+browser = [
+  "playwright>=1.49.0",
+]
+
 [tool.pytest.ini_options]
 addopts = "-q"
 pythonpath = ["src"]

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from app.commands._common import load_settings_and_enabled_banks
 from app.config import SUPPORTED_SOURCE_TYPES, SourceConfig
+from app.fetchers.browser_fetcher import BrowserUnavailable, read_page_text
 from app.fetchers.http_fetcher import FetchResult, HttpFetcher, text_to_html
 from app.models import utcnow
 from app.paths import (
@@ -43,9 +44,24 @@ def read_browser_text(path: Path, url: str) -> FetchResult:
     return FetchResult(url=url, status_code=200, text=text_to_html(text))
 
 
+def open_in_browser(path: Path, source: SourceConfig) -> FetchResult:
+    """一天內存過就用存下來的；不然自己開 Chrome 讀，開不了才請 agent 幫忙。"""
+    try:
+        return read_browser_text(path, source.url)
+    except NeedsBrowser as needed:
+        try:
+            text = read_page_text(source.url, source.must_contain)
+        except BrowserUnavailable:
+            raise needed from None
+        except Exception as exc:  # noqa: BLE001
+            raise NeedsBrowser(f"程式用瀏覽器打不開：{str(exc).splitlines()[0]}") from exc
+        path.write_text(text, encoding="utf-8")
+        return read_browser_text(path, source.url)
+
+
 def fetch_source(fetcher: HttpFetcher, source: SourceConfig, browser_path: Path) -> FetchResult:
     if source.type == "browser":
-        result = read_browser_text(browser_path, source.url)
+        result = open_in_browser(browser_path, source)
     elif source.parser_id == "rakuten_accessibility_twd_rateboard":
         result = fetcher.fetch_rakuten_accessibility_twd_rateboard()
     elif source.type == "json":

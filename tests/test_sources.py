@@ -9,6 +9,8 @@ import pytest
 from app.commands import fetch
 from app.commands.agent_flow import cmd_prepare
 from app.commands.extract import cmd_extract
+from app.config import SourceConfig
+from app.fetchers.browser_fetcher import BrowserUnavailable
 from app.fetchers.http_fetcher import HttpFetcher, find_posted_rate, text_to_html
 from app.readers.page_text import page_text
 
@@ -69,6 +71,10 @@ def test_browser_source_asks_for_the_page_then_uses_the_saved_text(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    def no_browser(*_: object) -> str:
+        raise BrowserUnavailable
+
+    monkeypatch.setattr(fetch, "read_page_text", no_browser)
     init = HttpFetcher.__init__
 
     def with_rates(self: HttpFetcher, timeout_seconds: float = 20.0) -> None:
@@ -103,3 +109,41 @@ def test_browser_source_asks_for_the_page_then_uses_the_saved_text(
     saved.write_text("登入頁" * 60, encoding="utf-8")
     assert cmd_prepare(args) == 0
     assert "抓不到" in capsys.readouterr().out
+
+
+def test_browser_page_is_opened_only_when_the_saved_text_is_missing_or_old(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saved = tmp_path / "demo__0.txt"
+    source = SourceConfig(type="browser", url="https://bank.example/offer", must_contain="優惠")
+    opened: list[str] = []
+
+    def read(url: str, _expected: str | None) -> str:
+        opened.append(url)
+        return "優惠活存 2%"
+
+    monkeypatch.setattr(fetch, "read_page_text", read)
+    for _ in range(2):
+        assert "優惠活存 2%" in fetch.open_in_browser(saved, source).text
+    assert len(opened) == 1
+    old = time.time() - fetch.BROWSER_TEXT_MAX_AGE_SECONDS - 60
+    os.utime(saved, (old, old))
+    fetch.open_in_browser(saved, source)
+    assert len(opened) == 2
+
+
+def test_browser_failure_keeps_the_saved_text_and_says_why(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saved = tmp_path / "demo__0.txt"
+    saved.write_text("上次的內容", encoding="utf-8")
+    os.utime(saved, (0, 0))
+
+    def refused(*_: object) -> str:
+        raise RuntimeError("net::ERR_CONNECTION_RESET\n細節")
+
+    monkeypatch.setattr(fetch, "read_page_text", refused)
+    source = SourceConfig(type="browser", url="https://bank.example/offer")
+    with pytest.raises(fetch.NeedsBrowser, match="ERR_CONNECTION_RESET$"):
+        fetch.open_in_browser(saved, source)
+    assert saved.read_text(encoding="utf-8") == "上次的內容"
