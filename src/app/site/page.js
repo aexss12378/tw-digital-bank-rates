@@ -398,17 +398,16 @@ const facts = list => list.flatMap((fact, i) => {
   return [i ? "・" : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
 });
 
-function fillCard(card, { bank, old, gift, soon }) {
+function fillCard(card, { bank, old, easy, gift, soon }) {
   const owned = Boolean(mine[bank.id]);
   card.classList.toggle("in", owned);
   card.classList.toggle("soon", Boolean(soon));
   card.querySelector(".coin input").checked = owned;
   card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
-  card.querySelector(".sheet .about").replaceChildren(...facts(old ? oldFacts(old, !gift, soon, TODAY)
+  card.querySelector(".sheet .about").replaceChildren(...facts(old ? oldFacts(old, !gift, soon, TODAY, easy)
     : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠", !gift && soon && startText(soon)].filter(Boolean)));
   const rate = card.querySelector(".sheet .rate");
-  // 灰色看的是存建議金額時平均多少：最高利率只給一小段錢的，才不會看起來很好。
-  rate.classList.toggle("weak", !old || averageRate(old) < LINES.gold);
+  rate.classList.toggle("weak", isWeak(old, LINES.gold));
   rate.replaceChildren(...(old ? rateText(old) : []));
 
   const ticket = card.querySelector(".ticket");

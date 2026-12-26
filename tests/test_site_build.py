@@ -200,8 +200,8 @@ def test_ranking_goes_by_the_rate_that_existing_customers_get() -> None:
         bank("bigger_gift_only", gift(12, { days: 30 })),
         bank("both", flat(1.5, null), gift(16)),
         bank("weaker_gift", flat(2, null), gift(1)),
-        // 最高 8%，但前 15 萬元只有 1%，平均 2.75%。
-        bank("average", offer({ tiers: [{ rate: 1, up_to: 150000 }, { rate: 8, up_to: 200000 }] })),
+        // 前 15 萬元只有 1%，照卡片上寫的最高 8% 排。
+        bank("tiered", offer({ tiers: [{ rate: 1, up_to: 150000 }, { rate: 8, up_to: 200000 }] })),
         bank("only_existing", flat(3, null, { audience: "existing" })),
         bank("future", flat(9, null, { start: "2027-01-01" })),
         bank("ended", flat(9, null, { end: "2026-12-24" })),
@@ -212,12 +212,12 @@ def test_ranking_goes_by_the_rate_that_existing_customers_get() -> None:
         [bank.id, old && topRate(old), gift && topRate(gift), soon].join());
       return [show("new"), show("existing")];
     })()""")
-    top = ["only_existing,3,,", "average,8,,", "weaker_gift,2,,"]
+    top = ["tiered,8,,", "only_existing,3,,", "weaker_gift,2,,"]
     last = ["ended,,,", "too_late,,,", "restricted,,,"]
     future = "future,9,,2027-01-01"
     assert new == [
         *[*top, "both,1.5,16,"],
-        *["bigger_gift_only,,12,", "gift_only,,16,", future, *last],
+        *["gift_only,,16,", "bigger_gift_only,,12,", future, *last],
     ]
     # 舊戶看不到券。
     assert existing == [
@@ -244,9 +244,11 @@ def test_card_shows_the_rate_left_after_the_new_customer_offer_ends() -> None:
         rates("new", gift, { ...now, end: "2027-01-10" }),
         // 只能靠推薦好友的不算；推薦只是選項之一的算。
         rates("existing", friends, flat(1.4, null)), rates("existing", choice, flat(1.4, null)),
+        // 舊戶的利率比較高但要做任務，新戶優惠還是要看得到。
+        rates("new", flat(2.5, null, { audience: "new" }), flat(4, null, { tasks: ["刷卡"] })),
       ];
     })()""")
-    assert result == [[1.5, 10], [3, None], [3, 10], [1.4, None], [3, None]]
+    assert result == [[1.5, 10], [3, None], [3, 10], [1.4, None], [3, None], [4, 2.5]]
 
 
 def test_countdown_starts_from_the_day_the_customer_started() -> None:
@@ -328,12 +330,32 @@ def test_card_shows_who_can_use_the_offer_and_dates_that_are_near() -> None:
         .map(o => giftFacts(o, null, today).join("・")),
     ]""")
     assert old == [
-        *["新舊戶・20 萬", "舊戶・到 1/8", "舊戶", "新舊戶・1/1 開始・任務"],
+        *["新舊戶・20 萬", "舊戶・到 1/8", "舊戶", "新舊戶・1/1 開始・要做任務"],
         "舊戶",
     ]
     assert gifts == [
         *["新戶・到 4/1", "新戶・8 天・12/31 前加入", "新戶・2 個月"],
         *["新戶・6 個月", "新戶"],
+    ]
+
+
+def test_card_says_what_is_left_without_doing_tasks() -> None:
+    texts = _run_logic("""[
+      [flat(2.9, null, { tasks: ["刷卡"] }), flat(1.9), flat(1.2)],
+      [flat(2.9, null, { tasks: ["刷卡"] }), flat(2.4, null, { tasks: ["換匯"] })],
+      [flat(2.9), flat(1.9)],
+      // 不做任務的只到今天，新戶優惠結束後就沒有了，不能寫。
+      [flat(9, null, { audience: "new", days: 30 }), flat(2.9, null, { tasks: ["刷卡"] }),
+        flat(1.9, null, { end: today })],
+    ].map(offers => {
+      const { old, easy, soon } = rowOf({ id: "x", offers }, "new", today);
+      return oldFacts(old, true, soon, today, easy).join("・");
+    })""")
+    assert texts == [
+        "新舊戶・要做任務・不做任務 1.9%",
+        "新舊戶・要做任務",
+        "新舊戶",
+        "新舊戶・要做任務",
     ]
 
 
@@ -543,7 +565,7 @@ def test_suggested_amount_is_never_below_what_the_bank_requires() -> None:
         "parts": [[100000, 4], [400000, 1]],
         "unknown": None,
         "yearly": [7000, 1000, 0],
-        "order": ["easy", "strict"],
+        "order": ["strict", "easy"],
     }
 
 

@@ -123,30 +123,31 @@ function bestShort(bank, view, today) {
 }
 
 /* 排名：一家一張。old 是舊戶也有的優惠（白卡片），gift 是新戶才有的（黃券）。 */
-const averageRate = o => realRate(o, usualAmount(o));
-const byAverage = (a, b) => averageRate(b) - averageRate(a) || needsTask(a) - needsTask(b) || usualAmount(b) - usualAmount(a);
+// 只看卡片上寫的利率，讀者看到的數字就是排名的依據。
+const byRate = (a, b) => topRate(b) - topRate(a) || needsTask(a) - needsTask(b) || usualAmount(b) - usualAmount(a);
 // 要一直找新的人開戶才有的利率，不能算是舊戶就有。推薦只是其中一個選項的不在此限。
 const onlyByFriends = o => (o.tasks ?? []).some(task => /推薦/.test(task)) && !choiceOf(o.tasks);
-// 新戶優惠總共能領多少，換算成每一元。沒有期限的算一年。
-const giftWorth = (o, today) => averageRate(o) * Math.min(YEAR, lengthOf(o, today));
 
 function bestGift(bank, view, today) {
   if (view !== "new") return null;
   return bank.offers.filter(o => o.audience === "new" && isJoinable(o, today))
-    .sort((a, b) => giftWorth(b, today) - giftWorth(a, today) || byAverage(a, b))[0] ?? null;
+    .sort(byRate)[0] ?? null;
 }
 // 舊戶利率要看新戶優惠結束的隔天還有沒有；銀行還沒公布到那時候，就看現在的。
-function bestOld(bank, gift, today) {
-  const on = day => bank.offers.filter(o => o.audience !== "new" && isJoinable(o, day) && !onlyByFriends(o)).sort(byAverage)[0];
+// 由好到差全部列出來：第一個是最好的，另外還要找不做任務最好的。
+function oldOffers(bank, gift, today) {
+  const on = day => bank.offers.filter(o => o.audience !== "new" && isJoinable(o, day) && !onlyByFriends(o)).sort(byRate);
   const last = gift && lastDay(gift, today);
-  return last && on(isoOf(dayNumber(last) + 1)) || on(today) || null;
+  const later = last ? on(isoOf(dayNumber(last) + 1)) : [];
+  return later.length ? later : on(today);
 }
-// 現在什麼都沒有時，看最快開始的那一天，soon 就是那天。
+// 現在什麼都沒有時，看最快開始的那一天，soon 就是那天。old 要做任務時，easy 是不做任務最好的。
 function rowOf(bank, view, today) {
   const on = day => {
-    const gift = bestGift(bank, view, day), old = bestOld(bank, gift, day);
-    // 沒有比舊戶高的新戶優惠，不必特別拿出來。
-    return { bank, old, gift: gift && old && averageRate(gift) <= averageRate(old) ? null : gift };
+    const gift = bestGift(bank, view, day), olds = oldOffers(bank, gift, day), old = olds[0] ?? null;
+    const easy = old && needsTask(old) && olds.find(o => !needsTask(o)) || null;
+    // 舊戶不做任務就有一樣好的利率時，新戶優惠不必特別拿出來。
+    return { bank, old, easy, gift: gift && old && !needsTask(old) && topRate(gift) <= topRate(old) ? null : gift };
   };
   const now = on(today);
   if (now.old || now.gift) return { ...now, soon: null };
@@ -157,11 +158,11 @@ function rowOf(bank, view, today) {
 function rank(banks, viewOf, today) {
   const group = row => row.soon ? 2 : row.old ? 0 : row.gift ? 1 : 3;
   return banks.map(bank => rowOf(bank, viewOf(bank), today)).sort((a, b) => group(a) - group(b)
-    || (a.old && b.old ? byAverage(a.old, b.old) : 0)
-    || (a.gift && b.gift ? giftWorth(b.gift, today) - giftWorth(a.gift, today) : 0));
+    || (a.old && b.old ? byRate(a.old, b.old) : 0)
+    || (a.gift && b.gift ? byRate(a.gift, b.gift) : 0));
 }
 // 決定要不要先收起來時，看兩個裡面比較好的那個。
-const betterOf = ({ old, gift }) => gift && (!old || averageRate(gift) > averageRate(old)) ? gift : old;
+const betterOf = ({ old, gift }) => gift && (!old || topRate(gift) > topRate(old)) ? gift : old;
 
 // 按硬幣就放卡片上寫的方案：有黃券用黃券，沒有才用白卡片的。
 function putIn(bank, view, today) {
@@ -429,11 +430,12 @@ const shortDate = (iso, today) => {
 // 卡片上只寫會影響要不要選的事，其他的點開才看。快到期或快截止的才寫日期。
 const HURRY = 14;
 const isNear = (iso, today) => Boolean(iso) && daysUntil(iso, today) <= HURRY;
-const warnings = o => [needsTask(o) && "任務", o.review ? "待人工確認" : (o.unclear || o.audience === "unclear") && "待確認"];
-const oldFacts = (o, alone, soon, today) => [
+const warnings = o => [needsTask(o) && "要做任務", o.review ? "待人工確認" : (o.unclear || o.audience === "unclear") && "待確認"];
+const oldFacts = (o, alone, soon, today, easy = null) => [
   alone && o.audience !== "existing" ? "新舊戶" : "舊戶",
   soon ? `${shortDate(soon, today)} 開始` : stopAt(o) && roughWan(usualAmount(o)),
   ...warnings(o),
+  easy && `不做任務${easy.tiers.length > 1 ? "最高" : ""} ${topRate(easy)}%`,
   !soon && !isFuture(o, today) && (joinBy(o) ? isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前` : isNear(o.end, today) && `到 ${shortDate(o.end, today)}`),
 ].filter(Boolean);
 // 新戶優惠能領多久：滿兩個月用月，不然用天；官網寫到哪天結束就寫哪天。
