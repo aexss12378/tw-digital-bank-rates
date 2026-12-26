@@ -25,7 +25,6 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const yuan = amount => `${number.format(Math.round(amount))} 元`;
 const slash = iso => iso.replaceAll("-", "/");
-const percent = rate => rate.toFixed(3).replace(/0$/, "");
 const headline = o => `${o.tiers.length > 1 ? "最高 " : ""}${percent(topRate(o))}%`;
 const AUDIENCE = { new: "新戶", existing: "舊戶", all: "新舊戶皆可", unclear: "適用對象待確認" };
 
@@ -392,7 +391,7 @@ function offerDetail(o, folded, nextRound, kind = "") {
     isFuture(o, TODAY) ? el("span", "task", startText(o.start)) : null), ...body);
 }
 
-const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", String(topRate(o)), el("small", "", "%")];
+const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(o)), el("small", "", "%")];
 // 手機窄，「12/31 前加入」只留「12/31 前」。
 const facts = list => list.flatMap((fact, i) => {
   const join = fact.endsWith("加入");

@@ -872,3 +872,10 @@ def test_shapes_shared_by_other_pictures_are_not_inside_the_pig_that_phones_hide
     assert template.count("<clipPath") == clips.count("<clipPath")
     for name in ("belly", "round", "above-slot"):
         assert f'<clipPath id="{name}">' in clips
+
+
+def test_a_rate_is_written_the_same_way_everywhere() -> None:
+    rates = _run_logic("[16.8, 12, 2.1, 2.055, 0.875, 10].map(percent)")
+    assert rates == ["16.8", "12", "2.1", "2.055", "0.875", "10"]
+    offer = _offer("a", "new", 2.055, promo_end_date="2027-04-01")
+    assert " 2.055% " in _calendar(offer, "土銀", datetime(2026, 12, 25, tzinfo=UTC))

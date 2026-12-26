@@ -54,7 +54,7 @@ def _calendar(offer: NormalizedOffer, bank_name: str, generated_at: datetime) ->
 
     end = offer.promo_end_date
     assert end is not None
-    title = f"{bank_name} {offer.account_name} {offer.headline_rate:.2f}% 活存優惠到期"
+    title = f"{bank_name} {offer.account_name} {round(offer.headline_rate, 3):g}% 活存優惠到期"
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",

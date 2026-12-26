@@ -73,6 +73,8 @@ const isOpen = (o, today) => !isEnded(o, today) && !isFuture(o, today);
 // 來得及加入，而且一般人都能用，才排名次。
 const isJoinable = (o, today) => isOpen(o, today) && !o.restricted && !(o.join_by && daysUntil(o.join_by, today) < 0);
 
+// 全頁用同一種寫法：最多三位小數，結尾的 0 不寫。
+const percent = rate => String(Number(rate.toFixed(3)));
 const topRate = o => Math.max(...o.tiers.map(t => t.rate));
 const capOf = o => o.tiers.at(-1).up_to;
 // 投硬幣和試算都用建議存的金額；沒有建議時（沒有上限，或上限大到存不滿）用 30 萬元舉例。
