@@ -41,9 +41,21 @@ uv run rates open      # 打開網頁
 
 `data/`、`docs/` 的內容都是在各自電腦上產生的，不放進 git，更新工具時才不會衝突。
 
-### 更新線上示範版（只有專案維護者需要）
+### 線上版（只有專案維護者需要）
 
-先照上面的步驟更新利率，確認 `finish` 沒有警告，再執行 `scripts/publish_demo.sh`。它會產生標明資料日期的網頁，蓋掉 GitHub 的 `gh-pages` 分支。
+`.github/workflows/update.yml` 每週一更新線上版，在 GitHub 的 Actions 頁面按 Run workflow 可以馬上更新。改了程式並推上 `main`，也會用現有的利率重做網頁。
+
+| 步驟 | 程式 |
+|---|---|
+| 拿回上次的利率和讀取結果（`data` 分支） | `scripts/load_data.sh` |
+| 抓網頁，請 Claude 讀內容有變的 | `rates prepare`、`scripts/read_pages.sh` |
+| 核對；抓不到或沒通過的銀行整家沿用上次的資料 | `rates finish --keep-last` |
+| 存回 `data` 分支，把網頁放上 `gh-pages` 分支 | `scripts/save_data.sh`、`scripts/publish_site.sh` |
+
+- Claude 的通行碼放在 GitHub secret `CLAUDE_CODE_OAUTH_TOKEN`，用 `claude setup-token` 產生，一年要換一次。不要寫進檔案或對話。
+- 讀網頁的工作沒有寫入專案的權限，Claude 也不能執行指令或上網。不要放寬。
+- 核對沒過，或某一家超過 30 天抓不到時，其他銀行照樣更新，但這次執行會標成失敗，GitHub 會寄信。
+- 上海商銀不接受 GitHub 的電腦連線。要更新它，就在自己的電腦照上面的步驟更新利率，`finish` 沒有警告後執行 `scripts/save_data.sh`。
 
 ### 新增銀行
 

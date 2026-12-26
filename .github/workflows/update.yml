@@ -1,0 +1,93 @@
+name: Update rates
+
+# 每週一早上 9:23（台灣時間）更新；也可以在 Actions 頁面按 Run workflow。
+# 改了程式只重做網頁，不重讀利率。
+on:
+  schedule:
+    - cron: "23 1 * * 1"
+  workflow_dispatch:
+    inputs:
+      read:
+        description: 重新讀銀行官網
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ["src/**", "config/**", "scripts/**", "pyproject.toml", "uv.lock", ".github/workflows/update.yml"]
+
+concurrency:
+  group: update-rates
+
+permissions:
+  contents: read
+
+jobs:
+  # 讀外面網頁的這一段沒有寫入專案的權限。
+  read:
+    if: github.event_name == 'schedule' || inputs.read
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: scripts/load_data.sh
+      - name: Fetch bank pages
+        run: |
+          uv run --group browser rates prepare | tee prepare.txt
+          sed -n '/個網頁要讀/,$p' prepare.txt > data/pages/todo.md
+      - name: Read changed pages
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          [ -s data/pages/todo.md ] || exit 0
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || { echo "::error::還沒設定 CLAUDE_CODE_OAUTH_TOKEN，有變的網頁這次沒有讀"; exit 0; }
+          curl -fsSL https://claude.ai/install.sh | bash
+          export PATH="$HOME/.local/bin:$PATH"
+          scripts/read_pages.sh
+      # 用 tar 保留抓網頁的時間，網頁上的日期才會對。
+      - run: tar -cf read.tar data/raw data/readings
+      - uses: actions/upload-artifact@v4
+        with:
+          name: read
+          path: read.tar
+          retention-days: 7
+
+  publish:
+    needs: read
+    if: always() && needs.read.result != 'failure' && needs.read.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run pytest
+      - run: scripts/load_data.sh
+      - if: needs.read.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: read
+      # 核對沒過的銀行沿用上次的資料，其他照樣更新；最後才讓這次執行失敗，GitHub 會寄信通知。
+      - id: check
+        if: needs.read.result == 'success'
+        run: |
+          tar -xf read.tar
+          uv run rates finish --keep-last | tee finish.txt || echo "problems=true" >> "$GITHUB_OUTPUT"
+          grep -E "^\[(warning|沿用)\]" finish.txt >> "$GITHUB_STEP_SUMMARY" || true
+          scripts/save_data.sh
+      - run: scripts/publish_site.sh
+      # 用內建權限推上去的分支不會自己觸發 Pages，要另外通知。
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - if: steps.check.outputs.problems == 'true'
+        run: |
+          echo "::error::有銀行沒有更新，線上保留它們上次的資料，詳細內容在這次執行的摘要"
+          exit 1

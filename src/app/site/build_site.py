@@ -182,7 +182,7 @@ def build_site(
     docs_dir: Path,
     bank_names: dict[str, str] | None = None,
     coin_rates: CoinRates | None = None,
-    demo: bool = False,
+    online: bool = False,
 ) -> Path:
     latest_path = data_dir / "latest.json"
     changes_path = data_dir / "changes.json"
@@ -219,9 +219,13 @@ def build_site(
     page_data = _page_data(dashboard.offers, names, icons)
     rated = {bank["id"] for bank in page_data}
     missing = dict.fromkeys(o.bank_id for o in dashboard.offers if o.bank_id not in rated)
-    # 寫抓網頁的日子，不是整理資料的日子；各家不同天時寫最早的，不讓舊資料看起來比較新。
+    # 寫抓網頁的日子，不是整理資料的日子。沿用舊資料的那幾家，日期寫在自己的卡片上。
     fetched = [offer.source_fetched_at for offer in dashboard.offers]
-    updated_at = min(fetched, default=dashboard.generated_at).astimezone(TAIPEI)
+    updated_at = max(fetched, default=dashboard.generated_at).astimezone(TAIPEI)
+    for bank in page_data:
+        checked = min(offer["checked"] for offer in bank["offers"])
+        is_old = updated_at.date() - date.fromisoformat(checked) > timedelta(days=1)
+        bank["kept"] = checked if is_old else None
     index_path = docs_dir / "index.html"
     index_path.write_text(
         env.get_template("page.html.j2").render(
@@ -229,7 +233,7 @@ def build_site(
             missing_names=[names.get(bank_id, bank_id) for bank_id in missing],
             coin_rates={k: f"{v:g}" for k, v in (coin_rates or CoinRates())},
             updated_at=updated_at.strftime("%Y/%m/%d"),
-            demo=demo,
+            online=online,
         ),
         encoding="utf-8",
     )

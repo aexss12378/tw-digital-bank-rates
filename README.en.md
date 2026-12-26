@@ -4,7 +4,7 @@
 
 Use the AI agent you already have (an assistant that can read and write files and run commands, such as Claude Code, Codex, OpenCode or Gemini CLI) to collect savings offers from Taiwan's digital banks and see which one pays the most. Everything runs on your own computer.
 
-**[Try it online](https://aexss12378.github.io/tw-digital-bank-rates/)**: nothing to install, works on a phone. This demo shows the rates from the date at the top of the page and does not update itself.
+**[Try it online](https://aexss12378.github.io/tw-digital-bank-rates/)**: nothing to install, works on a phone. Rates update every Monday. If a bank's site cannot be read, its card keeps the last rates and shows their date.
 
 - **Ranking**: one card per bank, ordered by the rate existing customers get. The offer for new customers is a yellow coupon tucked under the card that says how long it lasts, so a high rate that lasts only a few days never tops the list.
 - **Piggy bank**: drop in the accounts you have to see roughly how much you earn each month and which offers end soon.

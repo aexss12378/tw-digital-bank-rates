@@ -4,7 +4,7 @@ import argparse
 import json
 import shutil
 from dataclasses import asdict, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -174,6 +174,32 @@ def _extract_bank(
     return list(offers.values()), warnings
 
 
+# 抓不到的銀行沿用上次的資料；舊到超過這個時間就提醒要處理。
+KEEP_WITHOUT_ASKING = timedelta(days=30)
+
+
+def _load_last(path: Path) -> dict[str, list[NormalizedOffer]]:
+    if not path.exists():
+        return {}
+    last: dict[str, list[NormalizedOffer]] = {}
+    for offer in DashboardPayload.model_validate_json(path.read_text(encoding="utf-8")).offers:
+        last.setdefault(offer.bank_id, []).append(offer)
+    return last
+
+
+def _keep_last(
+    *, bank: BankConfig, last: list[NormalizedOffer], warnings: list[str], unreachable: bool
+) -> tuple[list[NormalizedOffer], list[str]]:
+    """這家有網頁抓不到或沒通過核對時，整家沿用上次的資料，新舊不混在一起。"""
+    if not last:
+        return [], warnings or [f"{bank.bank_id}: 抓不到，也沒有上次的資料"]
+    checked = min(offer.source_fetched_at for offer in last)
+    print(f"[沿用] {bank.display_name}：用 {checked:%Y-%m-%d} 的資料")
+    if unreachable and utcnow() - checked <= KEEP_WITHOUT_ASKING:
+        return last, []
+    return last, warnings or [f"{bank.bank_id}: 已經超過 30 天抓不到"]
+
+
 def cmd_extract(args: argparse.Namespace) -> int:
     settings, banks = load_settings_and_enabled_banks(args)
     raw_dir = Path(args.raw_dir)
@@ -181,16 +207,30 @@ def cmd_extract(args: argparse.Namespace) -> int:
     export_dir.mkdir(parents=True, exist_ok=True)
     readings_dir = Path(getattr(args, "readings_dir", DEFAULT_READINGS_DIR))
 
+    latest_path = export_dir / "latest.json"
+    keep_last = getattr(args, "keep_last", False)
+    last = _load_last(latest_path) if keep_last else {}
+
     offers: list[NormalizedOffer] = []
     warnings: list[str] = []
     for bank in banks:
         bank_offers, bank_warnings = _extract_bank(
             bank=bank, raw_dir=raw_dir, readings_dir=readings_dir
         )
+        unreachable = any(
+            source_error_path(raw_dir, bank.bank_id, idx).exists()
+            for idx in range(len(bank.sources))
+        )
+        if keep_last and (bank_warnings or unreachable):
+            bank_offers, bank_warnings = _keep_last(
+                bank=bank,
+                last=last.get(bank.bank_id, []),
+                warnings=bank_warnings,
+                unreachable=unreachable,
+            )
         offers.extend(bank_offers)
         warnings.extend(bank_warnings)
 
-    latest_path = export_dir / "latest.json"
     if latest_path.exists():
         shutil.copy2(latest_path, export_dir / "latest.previous.json")
 

@@ -404,8 +404,10 @@ function fillCard(card, { bank, old, easy, gift, soon }) {
   card.classList.toggle("soon", Boolean(soon));
   card.querySelector(".coin input").checked = owned;
   card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
-  card.querySelector(".sheet .about").replaceChildren(...facts(old ? oldFacts(old, !gift, soon, TODAY, easy)
-    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠", !gift && soon && startText(soon)].filter(Boolean)));
+  card.querySelector(".sheet .about").replaceChildren(...facts([...(old ? oldFacts(old, !gift, soon, TODAY, easy)
+    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠", !gift && soon && startText(soon)]),
+    // 這次抓不到官網，用的是那一天的資料。
+    bank.kept && `${shortDate(bank.kept, TODAY)} 的資料`].filter(Boolean)));
   const rate = card.querySelector(".sheet .rate");
   rate.classList.toggle("weak", isWeak(old, LINES.gold));
   rate.replaceChildren(...(old ? rateText(old) : []));

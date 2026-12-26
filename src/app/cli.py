@@ -86,7 +86,11 @@ def build_parser() -> argparse.ArgumentParser:
     for name, help_text in COMMANDS.items():
         command = subparsers.add_parser(name, help=help_text)
         if name == "build-site":
-            command.add_argument("--demo", action="store_true", help="標明這是示範版和資料日期")
+            command.add_argument("--online", action="store_true", help="放上網站的版本")
+        if name in {"finish", "extract"}:
+            command.add_argument(
+                "--keep-last", action="store_true", help="抓不到或核對沒過的銀行，沿用上次的資料"
+            )
 
     return parser
 

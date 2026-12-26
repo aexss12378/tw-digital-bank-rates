@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  {% if demo %}
+  {% if online %}
   <meta name="robots" content="noindex">
   {% endif %}
   <title>台灣數位帳戶活存利率排名</title>
@@ -34,8 +34,6 @@
     .warn { color: var(--warn); }
     .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-    .demo { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; padding: 8px 14px; background: var(--ink); color: #fff; font-size: .9rem; }
-    .demo a { color: var(--sun); }
     .hero { padding-block: 28px 48px; background: var(--sun); }
     .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: center; gap: 0 32px; }
     h1 { font-size: clamp(2rem, 4.4vw, 2.8rem); line-height: 1.2; }
@@ -543,9 +541,6 @@
   </style>
 </head>
 <body data-tab="rank" data-gold="{{ coin_rates.gold }}" data-silver="{{ coin_rates.silver }}">
-{% if demo %}
-<p class="demo num"><span>示範版，利率是 {{ updated_at }} 的資料</span> <a href="https://github.com/aexss12378/tw-digital-bank-rates#readme">用自己的 AI 更新</a></p>
-{% endif %}
 <header class="hero">
   <div class="wrap">
     <div class="hero-text">
@@ -680,6 +675,8 @@
       <input type="file" id="backup-file" accept=".json,application/json" aria-label="選擇備份檔" hidden>
       <button type="button" class="clear" id="clear">清除我的資料</button>
       {% if missing_names %}<p>{{ missing_names|join("、") }}暫時沒有利率資料。</p>{% endif %}
+      {% if online %}<p>利率每週自動更新。<a href="https://github.com/aexss12378/tw-digital-bank-rates#readme">也可以用自己的 AI 更新</a></p>{% endif %}
+      <p>卡片上寫「的資料」的，是這次抓不到官網，先用那一天的資料。</p>
       <p>本站與各銀行無關，商標屬於各銀行。</p>
     </details>
   </footer>
@@ -700,7 +697,7 @@
 
 <p class="unsaved" id="unsaved" role="alert" hidden></p>
 <script type="application/json" id="data">{{ page_data|tojson }}</script>
-{% if not demo %}
+{% if not online %}
 {# 舊版把紀錄存在檔案裡，rates open 會放一份 move.js 搬進瀏覽器。平常沒有這個檔案。 #}
 <script src="move.js"></script>
 {% endif %}
