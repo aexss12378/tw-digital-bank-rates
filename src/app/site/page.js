@@ -439,14 +439,15 @@ function renderRanking() {
     const section = $(zone);
     const list = section.querySelector("ol");
     section.hidden = !rows.length;
-    const shown = rows.map((row, i) => {
+    // 沒有要顯示的卡片不建立，按「顯示全部」才做。
+    const shown = rows.flatMap((row, i) => {
+      // 自己的帳戶留在畫面上，才能和前幾名比較；有很多家時上面的清單已經列了，不再重複。
+      if (!expanded[zone] && i >= TOP && !(few && mine[row.bank.id])) return [];
       const key = `${zone}:${row.bank.id}`;
       if (!cards.has(key)) cards.set(key, makeCard(zone, row.bank));
       const card = cards.get(key);
       fillCard(card, zone, row, i + 1);
-      // 自己的帳戶留在畫面上，才能和前幾名比較；有很多家時上面的清單已經列了，不再重複。
-      card.hidden = !expanded[zone] && i >= TOP && !(few && mine[row.bank.id]);
-      return card;
+      return [card];
     });
     list.replaceChildren(...shown);
     if (zone === "short") $("zones").hidden = !rows.length;
