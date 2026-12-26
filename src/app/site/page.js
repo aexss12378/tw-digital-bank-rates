@@ -445,11 +445,16 @@ function renderRanking() {
     const section = $(zone);
     const list = section.querySelector("ol");
     section.hidden = !rows.length;
-    // 沒有要顯示的卡片不建立，按「顯示全部」才做。
-    const top = topRows(rows.map(row => ({ id: row.bank.id, shown: row.offer ?? soonest(row.bank) })), TOP).map(row => row.id);
+    // 沒有要顯示的卡片不建立，按下面的按鈕才做。
+    const all = rows.map(row => ({ id: row.bank.id, shown: row.offer ?? soonest(row.bank) }));
+    const top = topRows(all, TOP).map(row => row.id);
+    const rest = [];
     const shown = rows.flatMap((row, i) => {
       // 自己的帳戶留在畫面上，才能和前幾名比較；有很多家時上面的清單已經列了，不再重複。
-      if (!expanded[zone] && !top.includes(row.bank.id) && !(few && mine[row.bank.id])) return [];
+      if (!expanded[zone] && !top.includes(row.bank.id) && !(few && mine[row.bank.id])) {
+        rest.push(all[i]);
+        return [];
+      }
       const key = `${zone}:${row.bank.id}`;
       if (!cards.has(key)) cards.set(key, makeCard(zone, row.bank));
       const card = cards.get(key);
@@ -458,9 +463,9 @@ function renderRanking() {
     });
     list.replaceChildren(...shown);
     if (zone === "short") $("zones").hidden = !rows.length;
-    const all = section.querySelector(".show-all");
-    all.hidden = shown.length === rows.length;
-    all.textContent = `顯示全部 ${rows.length} 家`;
+    const more = section.querySelector(".show-all");
+    more.hidden = !rest.length;
+    more.textContent = restText(rest);
   }
 }
 

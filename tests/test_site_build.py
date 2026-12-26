@@ -853,3 +853,11 @@ def test_offers_below_the_line_are_left_out_until_asked_for() -> None:
         ids([row("a", 1), row("b", null)], 10), ids([], 10)];
     })()""")
     assert result == [["a", "c", "e"], ["a", "c"], ["a", "b"], []]
+
+
+def test_button_says_what_is_folded_away() -> None:
+    result = _run_logic("""(() => {
+      const row = rate => ({ shown: rate === null ? null : { tiers: [{ rate, up_to: null }] } });
+      return [[1.5], [1.5, 1.88], [1.5, 3], [1.5, null]].map(x => restText(x.map(row), 2));
+    })()""")
+    assert result == ["不到 2% 的 1 家", "不到 2% 的 2 家", "還有 2 家", "還有 2 家"]

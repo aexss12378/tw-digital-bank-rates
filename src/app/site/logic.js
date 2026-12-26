@@ -417,6 +417,10 @@ function topRows(rows, most, line = goodRate) {
   return (good.length ? good : rows).slice(0, most);
 }
 
+// 收起來的那些怎麼稱呼：全都不到基準利率時說清楚，不然只寫還有幾家。
+const restText = (rest, line = goodRate) =>
+  rest.every(row => row.shown && isWeak(row.shown, line)) ? `不到 ${line}% 的 ${rest.length} 家` : `還有 ${rest.length} 家`;
+
 // 建議存到多少：停在最後一段達到 line 的地方；整個方案都不到，就停在利率最高的那段。
 // 沒有上限、越多越高，或上限大到一般人存不滿時，不建議金額，回傳 null。
 const TOO_BIG = 5e6;
