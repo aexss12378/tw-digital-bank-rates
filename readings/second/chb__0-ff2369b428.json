@@ -1,0 +1,178 @@
+{
+  "offers": [
+    {
+      "label": "新戶2.5%",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 2.5,
+          "up_to_twd": 100000,
+          "quotes": [
+            "享有優惠限額10萬元以內，年利率按活期儲蓄存款（含企業薪資轉帳）掛牌加碼至固定2.5%計息"
+          ]
+        },
+        {
+          "rate_percent": 0.98,
+          "up_to_twd": null,
+          "quotes": [
+            "超逾10萬元部分以活期儲蓄存款牌告利率計息",
+            "中央銀行公布的牌告利率：彰化商業銀行活期儲蓄存款一般機動利率 0.980%"
+          ]
+        }
+      ],
+      "start_date": "2026-02-01",
+      "end_date": "2027-03-31",
+      "join_by": "2026-12-31",
+      "date_quotes": [
+        "新戶優惠計息期間：自民國115/2/1至116/3/31止",
+        "優惠期間：自115年1月1日起至115年12月31日止"
+      ],
+      "benefit_days": 90,
+      "benefit_period": "開戶次月1日起3個月",
+      "benefit_quote": "自開戶完成日之次月1日起算，共計3個月",
+      "restricted": false,
+      "eligibility": "2026/1/1後首次開立e財寶",
+      "eligibility_quote": "自115年1月1日(含)後首次成功開立e財寶數位存款帳戶",
+      "tasks": [
+        "線上開立e財寶"
+      ],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "benefit_starts": "next_month_1st",
+      "benefit_ends": "months"
+    },
+    {
+      "label": "既有戶基本",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 1.03,
+          "up_to_twd": 100000,
+          "quotes": [
+            "優惠限額10萬元(含)以內，年利率按活期儲蓄存款（含企業薪資轉帳）機動利率加0.05%計息",
+            "中央銀行公布的牌告利率：彰化商業銀行活期儲蓄存款一般機動利率 0.980%"
+          ]
+        },
+        {
+          "rate_percent": 0.98,
+          "up_to_twd": null,
+          "quotes": [
+            "超逾10萬元部分以活期儲蓄存款牌告利率計息",
+            "中央銀行公布的牌告利率：彰化商業銀行活期儲蓄存款一般機動利率 0.980%"
+          ]
+        }
+      ],
+      "start_date": "2026-01-01",
+      "end_date": "2026-12-31",
+      "join_by": null,
+      "date_quotes": [
+        "優惠期間：自115年1月1日起至115年12月31日止"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "2026/1/1前開立e財寶，或新戶期滿",
+      "eligibility_quote": "115年1月1日前曾成功開立e財寶數位存款帳戶",
+      "tasks": [],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null
+    },
+    {
+      "label": "既有戶任務2%",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 2,
+          "up_to_twd": 100000,
+          "quotes": [
+            "優惠利率\n2%",
+            "優惠額度\n10萬"
+          ]
+        },
+        {
+          "rate_percent": 0.98,
+          "up_to_twd": null,
+          "quotes": [
+            "超逾10萬元部分以活期儲蓄存款牌告利率計息",
+            "中央銀行公布的牌告利率：彰化商業銀行活期儲蓄存款一般機動利率 0.980%"
+          ]
+        }
+      ],
+      "start_date": "2026-01-01",
+      "end_date": "2026-12-31",
+      "join_by": null,
+      "date_quotes": [
+        "優惠期間：自115年1月1日起至115年12月31日止"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "2026/1/1前開立e財寶，或新戶期滿",
+      "eligibility_quote": "115年1月1日前曾成功開立e財寶數位存款帳戶",
+      "tasks": [
+        "當月台幣平均餘額達20萬元",
+        "再完成以下 5 選 3",
+        "薪資轉入",
+        "美金平均餘額達1,000元",
+        "單筆換匯達10,000元",
+        "自動扣繳本行貸款",
+        "設為基金扣款帳戶"
+      ],
+      "min_balance_twd": 200000,
+      "min_balance_quote": "台幣活期平均餘額\n20萬",
+      "benefit_starts": null,
+      "benefit_ends": null
+    },
+    {
+      "label": "既有戶任務4%",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 4,
+          "up_to_twd": 100000,
+          "quotes": [
+            "優惠利率\n2%\n4%",
+            "優惠額度\n10萬"
+          ]
+        },
+        {
+          "rate_percent": 0.98,
+          "up_to_twd": null,
+          "quotes": [
+            "超逾10萬元部分以活期儲蓄存款牌告利率計息",
+            "中央銀行公布的牌告利率：彰化商業銀行活期儲蓄存款一般機動利率 0.980%"
+          ]
+        }
+      ],
+      "start_date": "2026-01-01",
+      "end_date": "2026-12-31",
+      "join_by": null,
+      "date_quotes": [
+        "優惠期間：自115年1月1日起至115年12月31日止"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "2026/1/1前開立e財寶，或新戶期滿",
+      "eligibility_quote": "115年1月1日前曾成功開立e財寶數位存款帳戶",
+      "tasks": [
+        "當月台幣平均餘額達40萬元",
+        "再完成以下 5 選 3",
+        "薪資轉入",
+        "美金平均餘額達2,000元",
+        "單筆換匯達36,000元",
+        "自動扣繳本行貸款",
+        "設為基金扣款帳戶"
+      ],
+      "min_balance_twd": 400000,
+      "min_balance_quote": "台幣活期平均餘額\n20萬\n40萬",
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

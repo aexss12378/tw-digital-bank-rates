@@ -1,0 +1,78 @@
+{
+  "offers": [
+    {
+      "label": "好友推薦：被推薦新戶",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 3.435,
+          "up_to_twd": 50000,
+          "quotes": [
+            "皆享 NT$50,000 額度內（含）3.435% 優存利率 6 個月"
+          ]
+        },
+        {
+          "rate_percent": 1.435,
+          "up_to_twd": null,
+          "quotes": [
+            "基本利率 1.435%"
+          ]
+        }
+      ],
+      "start_date": null,
+      "end_date": "2027-12-31",
+      "date_quotes": [
+        "活動期間：即日起 - 2027/12/31"
+      ],
+      "benefit_days": 180,
+      "benefit_period": "開戶次月21日起6個月",
+      "benefit_quote": "於次月 21 日起皆享 NT$50,000 額度內（含）3.435% 優存利率 6 個月",
+      "eligibility": "未曾持有Bankee信用卡或存款帳戶者",
+      "eligibility_quote": "未曾持有過Bankee信用卡或Bankee數位存款帳戶",
+      "tasks": [
+        "用好友的推薦碼開戶"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": "next_month_21st",
+      "benefit_ends": "months"
+    },
+    {
+      "label": "好友推薦：推薦人",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 3.435,
+          "up_to_twd": 50000,
+          "quotes": [
+            "皆享 NT$50,000 額度內（含）3.435% 優存利率 6 個月"
+          ]
+        },
+        {
+          "rate_percent": 1.435,
+          "up_to_twd": null,
+          "quotes": [
+            "基本利率 1.435%"
+          ]
+        }
+      ],
+      "start_date": null,
+      "end_date": "2027-12-31",
+      "date_quotes": [
+        "活動期間：即日起 - 2027/12/31"
+      ],
+      "benefit_days": 180,
+      "benefit_period": "推薦成功次月21日起6個月，再推薦可延長",
+      "benefit_quote": "於次月 21 日起皆享 NT$50,000 額度內（含）3.435% 優存利率 6 個月",
+      "eligibility": "已有Bankee數位存款帳戶的會員",
+      "eligibility_quote": "擁有 Bankee 數位存款帳戶之會員",
+      "tasks": [
+        "推薦至少1位新戶完成開戶"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": "next_month_21st",
+      "benefit_ends": "months"
+    }
+  ]
+}

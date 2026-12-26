@@ -1,0 +1,36 @@
+{
+  "offers": [
+    {
+      "label": "台幣活存優利",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 2.21,
+          "up_to_twd": 200000,
+          "quotes": [
+            "臺幣活存優惠利率2.21%(限額NT20萬，條件加碼至NTD30萬)"
+          ]
+        }
+      ],
+      "start_date": "2027-01-01",
+      "end_date": "2027-06-30",
+      "join_by": null,
+      "date_quotes": [
+        "活動期間：116年01月01日至116年06月30日"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null,
+      "restricted": false,
+      "eligibility": "上海商銀數位存款帳戶",
+      "eligibility_quote": "適用對象：本行之數位存款帳戶",
+      "tasks": [],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "unclear": null,
+      "unclear_quotes": []
+    }
+  ]
+}

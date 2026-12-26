@@ -1,0 +1,33 @@
+{
+  "offers": [
+    {
+      "label": "高利活存",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 2.2,
+          "up_to_twd": 100000,
+          "quotes": [
+            "存款新臺幣 10 萬元（含）以內，按新臺幣定期儲蓄存款一年期一般機動利率加 0.36% 計息",
+            "中央銀行公布的牌告利率：臺灣銀行定期儲蓄存款一年期一般機動利率 1.840%"
+          ]
+        }
+      ],
+      "start_date": "2026-01-01",
+      "end_date": "2026-12-31",
+      "join_by": null,
+      "date_quotes": [
+        "優惠期間\n115.1.1 - 115.12.31"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "臺灣銀行新臺幣數位存款帳戶",
+      "eligibility_quote": "本行新臺幣數位存款帳戶的客戶",
+      "tasks": [],
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

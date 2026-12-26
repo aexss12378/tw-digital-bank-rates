@@ -1,0 +1,40 @@
+{
+  "offers": [
+    {
+      "label": "新戶活儲8.8%",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 8.8,
+          "up_to_twd": 50000,
+          "quotes": [
+            "【新戶限定】5 萬元(含)：8.8%"
+          ]
+        }
+      ],
+      "start_date": "2026-07-01",
+      "end_date": "2026-12-30",
+      "join_by": null,
+      "date_quotes": [
+        "115 年 7 月 1 日至 115 年 12 月 30 日"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "2026/7/1~12/30首次開戶，6個月內未銷戶",
+      "eligibility_quote": "無凱基銀行存款帳戶並於 115 年 7 月 1 日至 115 年 12 月 30 日成功開立凱基臺外幣數位帳戶者。申辦數位帳戶開戶日前 6 個月內如有結清銷戶本行存款帳戶者，無法參加本活動。",
+      "tasks": [
+        "以下 6 選 1，最快次營業日生效",
+        "他行單筆轉入2萬元",
+        "設為凱基證券交割帳戶",
+        "當月換匯滿5,000元",
+        "信用卡費自動扣款1筆",
+        "保費授權扣款1筆",
+        "首次填寫投資屬性問卷"
+      ],
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

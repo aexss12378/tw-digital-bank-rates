@@ -1,0 +1,33 @@
+{
+  "offers": [
+    {
+      "label": "優惠活儲專案",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.5,
+          "up_to_twd": 120000,
+          "quotes": [
+            "專案利率：年利率1.5%",
+            "專案適用金額：新臺幣12萬元整"
+          ]
+        }
+      ],
+      "start_date": "2026-01-01",
+      "end_date": "2026-12-31",
+      "join_by": null,
+      "date_quotes": [
+        "2026-01-01\n~\n2026-12-31"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "合庫數位存款帳戶",
+      "eligibility_quote": "本行數位存款帳戶",
+      "tasks": [],
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

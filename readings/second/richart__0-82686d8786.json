@@ -1,0 +1,52 @@
+{
+  "offers": [
+    {
+      "label": "Richart新朋友優惠",
+      "audience": "new",
+      "tiers": [
+        {"rate_percent": 3.5, "up_to_twd": 300000, "quotes": ["享有Richart優利子帳戶新臺幣30萬元(含)以內固定年利率3.5%"]}
+      ],
+      "start_date": "2026-07-02",
+      "end_date": "2027-04-01",
+      "join_by": null,
+      "date_quotes": ["二、專案期間：2026年7月2日至2027年4月1日"],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null,
+      "restricted": false,
+      "eligibility": "2026年6月1日(含)後首次開立主帳戶的本國自然人",
+      "eligibility_quote": "2026年6月1日(含)後首次成功開立Richart新臺幣活期儲蓄存款帳戶(主帳戶)",
+      "tasks": ["開立Richart優利子帳戶"],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "unclear": null,
+      "unclear_quotes": []
+    },
+    {
+      "label": "Richart好朋友優惠",
+      "audience": "existing",
+      "tiers": [
+        {"rate_percent": 1.8, "up_to_twd": 1000000, "quotes": ["可於新臺幣100萬元(含)以內享有固定年利率1.8%"]}
+      ],
+      "start_date": "2026-07-02",
+      "end_date": "2027-04-01",
+      "join_by": null,
+      "date_quotes": ["二、專案期間：2026年7月2日至2027年4月1日"],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null,
+      "restricted": false,
+      "eligibility": "2026年5月31日(含)前開立過主帳戶的本國自然人",
+      "eligibility_quote": "2026年5月31日(含)前曾成功開立Richart新臺幣活期儲蓄存款帳戶(主帳戶)",
+      "tasks": ["開立Richart優利子帳戶", "以下 4 選 1", "每月任 7 個營業日，主帳戶餘額達 10 萬元", "美元存款達 USD 2,000 或日圓達 250,000", "預約台股定期定額，證券戶扣款成功", "主帳戶設為備用金授權扣款帳戶"],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "unclear": null,
+      "unclear_quotes": []
+    }
+  ]
+}

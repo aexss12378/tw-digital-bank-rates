@@ -1,0 +1,71 @@
+{
+  "offers": [
+    {
+      "label": "基本活存",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.435,
+          "up_to_twd": null,
+          "quotes": [
+            "開戶即享\n1.435％\n利率\n無額度上限，無任務門檻"
+          ]
+        }
+      ],
+      "start_date": null,
+      "end_date": null,
+      "date_quotes": [],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": null,
+      "eligibility_quote": null,
+      "tasks": [],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    },
+    {
+      "label": "社群圈優惠（最低一級）",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 3.435,
+          "up_to_twd": 10000,
+          "quotes": [
+            "優惠最高3.435%",
+            "10,000元\n(含)",
+            "100,000(含)\n～\n300,000"
+          ]
+        },
+        {
+          "rate_percent": 1.435,
+          "up_to_twd": null,
+          "quotes": [
+            "Bankee 基本年利率(1.435%)",
+            "超出部分仍享有 Bankee 基本年利率"
+          ]
+        }
+      ],
+      "start_date": null,
+      "end_date": "2027-12-31",
+      "date_quotes": [
+        "Bankee優惠利率(3.435％)適用期間：即日起至 2027 年 12 月 31 日"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": "有推薦好友的Bankee會員",
+      "eligibility_quote": "成為本行 Bankee 會員者始可為推薦人",
+      "tasks": [
+        "被推薦人月均存款合計滿10萬元",
+        "合計越高額度越大，滿1億元享500萬額度"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

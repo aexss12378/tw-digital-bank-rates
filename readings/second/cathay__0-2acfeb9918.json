@@ -1,0 +1,67 @@
+{
+  "offers": [
+    {
+      "label": "臺幣新戶綁證券交割",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 3.155,
+          "up_to_twd": 100000,
+          "quotes": [
+            "專案期間指定子帳戶享新臺幣10萬元內3%活存利率（NT$5,000起息）；配合本行新臺幣活期儲蓄存款牌告利率調升，2026/12/22至2026/12/31之利息以年利率3.155%計"
+          ]
+        }
+      ],
+      "start_date": "2026-07-01",
+      "end_date": "2026-12-31",
+      "join_by": null,
+      "date_quotes": [
+        "專案期間：台灣時間2026年7月1日～2026年12月31日"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "專案期間首次開立國泰臺幣帳戶",
+      "eligibility_quote": "專案期間首次成功開立本行臺幣活期存款帳戶",
+      "tasks": [
+        "線上開立臺幣帳戶",
+        "首次綁定為台股交割帳戶",
+        "開立子帳戶並把錢存進去"
+      ],
+      "benefit_starts": null,
+      "benefit_ends": null
+    },
+    {
+      "label": "臺幣舊戶綁證券交割",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 1.655,
+          "up_to_twd": 300000,
+          "quotes": [
+            "專案期間指定子帳戶享新臺幣30萬元內1.5%活存利率（NT$5,000起息）；配合本行新臺幣活期儲蓄存款牌告利率調升，2026/12/22至2026/12/31之利息以年利率1.655%計"
+          ]
+        }
+      ],
+      "start_date": "2026-07-01",
+      "end_date": "2026-12-31",
+      "join_by": null,
+      "date_quotes": [
+        "專案期間：台灣時間2026年7月1日～2026年12月31日"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "已有國泰臺幣帳戶、首次綁證券交割",
+      "eligibility_quote": "專案開始前已持有本行臺幣活期存款帳戶，並於專案期間首次將本行臺幣活期存款帳戶約定為台股交割帳戶",
+      "tasks": [
+        "首次綁定為台股交割帳戶",
+        "開立子帳戶並把錢存進去"
+      ],
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "offers": [
+    {
+      "label": "新會員大戶等級（2026下半年）",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 1.5,
+          "up_to_twd": 300000,
+          "quotes": [
+            "新臺幣 30 萬元(含)以下：\n1.5%"
+          ]
+        }
+      ],
+      "start_date": "2026-07-01",
+      "end_date": "2026-12-31",
+      "date_quotes": [
+        "客戶於優惠期間(2026/07/01-2026/12/31)成為DAWHO網銀會員"
+      ],
+      "benefit_days": 30,
+      "benefit_period": "成為會員到次月底",
+      "benefit_quote": "成為DAWHO網銀會員，至次月底前皆享有「大戶」等級",
+      "eligibility": "優惠期間內成為DAWHO網銀會員",
+      "eligibility_quote": "客戶於優惠期間(2026/07/01-2026/12/31)成為DAWHO網銀會員",
+      "tasks": [
+        "開戶並成為DAWHO網銀會員"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": "joined",
+      "benefit_ends": "next_month_end"
+    },
+    {
+      "label": "大戶等級（2026下半年）",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.5,
+          "up_to_twd": 300000,
+          "quotes": [
+            "新臺幣 30 萬元(含)以下：\n1.5%"
+          ]
+        }
+      ],
+      "start_date": "2026-07-01",
+      "end_date": "2026-12-31",
+      "date_quotes": [
+        "客戶於優惠期間(2026/07/01-2026/12/31)成為DAWHO網銀會員"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": null,
+      "eligibility_quote": null,
+      "tasks": [
+        "以下 4 選 1，次月升級大戶",
+        "當月平均財富達30萬元",
+        "台幣換外幣單筆達5,000元",
+        "設為永豐信貸授權扣款帳戶",
+        "期間內新會員：綁永豐金證券並成交1筆台股"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

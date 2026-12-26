@@ -1,0 +1,34 @@
+{
+  "offers": [
+    {
+      "label": "大戶等級（2027上半年）",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.5,
+          "up_to_twd": 300000,
+          "quotes": [
+            "新臺幣30萬元(含)以下\n1.5%"
+          ]
+        }
+      ],
+      "start_date": "2027-01-01",
+      "end_date": "2027-06-30",
+      "date_quotes": [
+        "優惠期間：2027/01/01-2027/06/30"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": "大戶或大戶Plus等級的客戶",
+      "eligibility_quote": "將依照等級提供不同優惠利率",
+      "tasks": [
+        "達到大戶或大戶Plus等級"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

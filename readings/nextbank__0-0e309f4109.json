@@ -1,0 +1,36 @@
+{
+  "offers": [
+    {
+      "label": "新戶N倍券",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 16.8,
+          "up_to_twd": 38888,
+          "quotes": [
+            "活動名稱：將來給你16.8%",
+            "本次加息利率15.93%、加息天數8天、加息限額新臺幣38,888元"
+          ]
+        }
+      ],
+      "start_date": "2026-07-01",
+      "end_date": "2026-12-31",
+      "date_quotes": [
+        "活動期間：2026年07月01日至2026年12月31日"
+      ],
+      "benefit_days": 8,
+      "benefit_period": "使用N倍券起8天",
+      "benefit_quote": "加息天數8天",
+      "eligibility": "從未開立將來銀行台幣活儲帳戶的本國成年人",
+      "eligibility_quote": "本國成年人且從未申辦將來銀行(下稱本行)新臺幣活期儲蓄存款帳戶成功者",
+      "tasks": [
+        "首次開戶並完成裝置綁定",
+        "在App活存口袋使用N倍券"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": "joined",
+      "benefit_ends": "days"
+    }
+  ]
+}

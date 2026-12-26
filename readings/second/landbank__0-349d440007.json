@@ -1,0 +1,28 @@
+{
+  "offers": [
+    {
+      "label": "新臺幣數位存款優惠",
+      "audience": "all",
+      "tiers": [
+        {"rate_percent": 2.055, "up_to_twd": 100000, "quotes": ["10萬元 (含)以內，按新臺幣定期儲蓄存款一年期一般機動利率 +0.215%優惠利率計息", "臺灣土地銀行定期儲蓄存款一年期一般機動利率 1.840%"]}
+      ],
+      "start_date": null,
+      "end_date": null,
+      "join_by": null,
+      "date_quotes": [],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null,
+      "restricted": false,
+      "eligibility": "新臺幣數位存款帳戶（科目代號 215）客戶",
+      "eligibility_quote": "適用對象：新臺幣數位存款(限科目代號：215)客戶。",
+      "tasks": ["開立新臺幣數位存款帳戶（科目代號 215）"],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "unclear": null,
+      "unclear_quotes": []
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "offers": [
+    {
+      "label": "口袋帳戶",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.5,
+          "up_to_twd": 30000000,
+          "quotes": [
+            "口袋帳戶之存款餘額(最高新臺幣3,000萬元整)於專案期間內皆享有活期儲蓄存款年利率加碼至1.5%"
+          ]
+        }
+      ],
+      "start_date": "2025-03-24",
+      "end_date": "2027-06-30",
+      "date_quotes": [
+        "民國114年03月24日至民國116年06月30日"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": null,
+      "eligibility_quote": null,
+      "tasks": [
+        "開立口袋帳戶",
+        "把錢存入口袋帳戶"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

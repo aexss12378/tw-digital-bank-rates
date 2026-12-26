@@ -1,0 +1,33 @@
+{
+  "offers": [
+    {
+      "label": "優惠活儲",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.325,
+          "up_to_twd": 100000,
+          "quotes": [
+            "本行新台幣數位存款帳戶十萬元限額內之優惠活儲年利率，按「新台幣活儲機動利率」加0.395％",
+            "中央銀行公布的牌告利率：兆豐國際商業銀行活期儲蓄存款一般機動利率 0.930%"
+          ]
+        }
+      ],
+      "start_date": "2026-01-01",
+      "end_date": null,
+      "join_by": null,
+      "date_quotes": [
+        "自115年1月1日起"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": null,
+      "eligibility_quote": null,
+      "tasks": [],
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "offers": [
+    {
+      "label": "新戶最高12%",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 12,
+          "up_to_twd": 50000,
+          "quotes": [
+            "0～50,000\n（10,000以上開始計息）\n不適用\n固定12%"
+          ]
+        },
+        {
+          "rate_percent": 0.825,
+          "up_to_twd": 499999,
+          "quotes": [
+            "50,001～499,999\n+0.10%\n0.825%"
+          ]
+        },
+        {
+          "rate_percent": 0.885,
+          "up_to_twd": 999999,
+          "quotes": [
+            "500,000～999,999\n+0.16%\n0.885%"
+          ]
+        },
+        {
+          "rate_percent": 1.125,
+          "up_to_twd": null,
+          "quotes": [
+            "1,000,000～\n+0.40%\n1.125%"
+          ]
+        }
+      ],
+      "start_date": "2026-10-01",
+      "end_date": "2027-03-31",
+      "join_by": null,
+      "date_quotes": [
+        "活動期間自西元（下同）2026年10月01日起至2027年3月31日止"
+      ],
+      "benefit_days": 30,
+      "benefit_period": "開戶完成起1個月",
+      "benefit_quote": "優惠期間：自開戶完成之日起1個月內",
+      "restricted": false,
+      "eligibility": "未曾持有元大臺幣存款帳戶，限5萬戶",
+      "eligibility_quote": "完成數位存款帳戶開戶前未曾持有元大銀行臺幣存款帳戶者",
+      "tasks": [
+        "用元大e櫃檯線上開戶"
+      ],
+      "benefit_starts": "joined",
+      "benefit_ends": "months"
+    },
+    {
+      "label": "既有客戶新開數位帳戶",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 0.825,
+          "up_to_twd": 499999,
+          "quotes": [
+            "0～499,999\n（10,000以上開始計息）\n+0.10%\n0.825%"
+          ]
+        },
+        {
+          "rate_percent": 0.885,
+          "up_to_twd": 999999,
+          "quotes": [
+            "500,000～999,999\n+0.16%\n0.885%"
+          ]
+        },
+        {
+          "rate_percent": 1.125,
+          "up_to_twd": null,
+          "quotes": [
+            "1,000,000～\n+0.40%\n1.125%"
+          ]
+        }
+      ],
+      "start_date": "2026-10-01",
+      "end_date": "2027-03-31",
+      "join_by": null,
+      "date_quotes": [
+        "活動期間自西元（下同）2026年10月01日起至2027年3月31日止"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "已有元大臺幣帳戶、首次開數位帳戶",
+      "eligibility_quote": "完成一般臺幣數位存款帳戶開戶前已持有元大銀行臺幣帳戶者",
+      "tasks": [
+        "線上開立元大數位帳戶"
+      ],
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

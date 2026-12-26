@@ -1,0 +1,145 @@
+{
+  "offers": [
+    {
+      "label": "新戶3.5%",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 3.5,
+          "up_to_twd": 150000,
+          "quotes": [
+            "首次開立Hokii臺幣數位帳戶，享3.5%優惠年利率",
+            "優惠存款額度上限為新臺幣15萬元"
+          ]
+        }
+      ],
+      "start_date": "2027-01-01",
+      "end_date": "2028-01-20",
+      "join_by": null,
+      "date_quotes": [
+        "優惠期間：116.1.1~117.1.20"
+      ],
+      "benefit_days": 60,
+      "benefit_period": "開戶當月或次月21日起2個月",
+      "benefit_quote": "若當月18日（含）前開戶：當月21日起生效 … 當月19日（含）後開戶：次月21日起生效 … 3.5%優惠利率適用期間為2個月",
+      "restricted": false,
+      "eligibility": "2027/1/1起首次開立Hokii",
+      "eligibility_quote": "116年1月1日(含)後，首次開立Hokii臺幣數位帳戶的客戶",
+      "tasks": [
+        "線上開立Hokii數位帳戶"
+      ],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "benefit_starts": "cutoff_18th",
+      "benefit_ends": "months"
+    },
+    {
+      "label": "既有戶基本",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 1.9,
+          "up_to_twd": 150000,
+          "quotes": [
+            "既有戶優惠：享1.9%優惠年利率",
+            "優惠存款額度上限為新臺幣15萬元"
+          ]
+        }
+      ],
+      "start_date": "2027-01-01",
+      "end_date": "2028-01-20",
+      "join_by": null,
+      "date_quotes": [
+        "優惠期間：116.1.1~117.1.20"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "2026/12/31前已開立Hokii",
+      "eligibility_quote": "115年12月31日（含）前已開立Hokii臺幣數位帳戶的客戶",
+      "tasks": [],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null
+    },
+    {
+      "label": "既有戶完成2項任務",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 2.4,
+          "up_to_twd": 150000,
+          "quotes": [
+            "既有戶優惠：享1.9%優惠年利率",
+            "完成任選2項任務：優惠年利率加碼0.5%",
+            "優惠存款額度上限為新臺幣15萬元"
+          ]
+        }
+      ],
+      "start_date": "2027-01-01",
+      "end_date": "2028-01-20",
+      "join_by": null,
+      "date_quotes": [
+        "優惠期間：116.1.1~117.1.20"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "2026/12/31前已開立Hokii",
+      "eligibility_quote": "115年12月31日（含）前已開立Hokii臺幣數位帳戶的客戶",
+      "tasks": [
+        "每月完成以下 5 選 2",
+        "Hokii餘額18日達25萬元",
+        "台灣Pay掃碼滿800元",
+        "換匯滿8,000元",
+        "本行信用卡消費滿6,000元",
+        "公司薪資轉入"
+      ],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null
+    },
+    {
+      "label": "既有戶完成3項任務",
+      "audience": "existing",
+      "tiers": [
+        {
+          "rate_percent": 2.9,
+          "up_to_twd": 150000,
+          "quotes": [
+            "既有戶最高2.9%：基本優惠年利率1.9%，加碼最高1%",
+            "優惠存款額度上限為新臺幣15萬元"
+          ]
+        }
+      ],
+      "start_date": "2027-01-01",
+      "end_date": "2028-01-20",
+      "join_by": null,
+      "date_quotes": [
+        "優惠期間：116.1.1~117.1.20"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "2026/12/31前已開立Hokii",
+      "eligibility_quote": "115年12月31日（含）前已開立Hokii臺幣數位帳戶的客戶",
+      "tasks": [
+        "每月完成以下 5 選 3",
+        "Hokii餘額18日達25萬元",
+        "台灣Pay掃碼滿800元",
+        "換匯滿8,000元",
+        "本行信用卡消費滿6,000元",
+        "公司薪資轉入"
+      ],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{"offers": [
+  {
+    "label": "Lolly新朋友 臺幣高利活儲",
+    "audience": "new",
+    "tiers": [
+      {"rate_percent": 1.88, "up_to_twd": 100000, "quotes": ["享有新臺幣10萬元(含)以內，按1.88%固定年利率計息"]}
+    ],
+    "start_date": "2026-12-21",
+    "end_date": "2027-06-20",
+    "join_by": null,
+    "date_quotes": ["活動日期：2026/12/21-2027/06/20", "115年12月21日至116年6月20日止。"],
+    "benefit_days": null,
+    "benefit_period": null,
+    "benefit_quote": null,
+    "benefit_starts": null,
+    "benefit_ends": null,
+    "restricted": false,
+    "eligibility": "首次開戶且未曾持有台中銀行帳戶（限量5,000名）",
+    "eligibility_quote": "Lolly新朋友：115年12月1日至116年6月20日首次成功開立「Lolly Bank數位帳戶」且115年11月30日前未曾持有任何台中銀行帳戶之全新用戶。",
+    "tasks": [],
+    "min_balance_twd": null,
+    "min_balance_quote": null,
+    "unclear": null,
+    "unclear_quotes": []
+  },
+  {
+    "label": "Lolly好麻吉 臺幣高利活儲",
+    "audience": "existing",
+    "tiers": [
+      {"rate_percent": 1, "up_to_twd": 100000, "quotes": ["享有新臺幣10萬元(含)以內，按1%固定年利率計息"]}
+    ],
+    "start_date": "2026-12-21",
+    "end_date": "2027-06-20",
+    "join_by": null,
+    "date_quotes": ["活動日期：2026/12/21-2027/06/20", "115年12月21日至116年6月20日止。"],
+    "benefit_days": null,
+    "benefit_period": null,
+    "benefit_quote": null,
+    "benefit_starts": null,
+    "benefit_ends": null,
+    "restricted": false,
+    "eligibility": "115/11/30前已開Lolly數位帳戶，或用實體帳戶驗證開戶",
+    "eligibility_quote": "Lolly好麻吉：115年11月30日前成功開立「Lolly Bank數位帳戶」之用戶及活動期間透過本行有效實體存款帳戶驗證成功開立「Lolly Bank數位帳戶」。",
+    "tasks": [],
+    "min_balance_twd": null,
+    "min_balance_quote": null,
+    "unclear": null,
+    "unclear_quotes": []
+  }
+]}

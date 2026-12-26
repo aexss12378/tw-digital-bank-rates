@@ -1,0 +1,36 @@
+{
+  "offers": [
+    {
+      "label": "新戶3%",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 3,
+          "up_to_twd": 100000,
+          "quotes": [
+            "活存利率3%(新戶限定",
+            "額度上限為新臺幣10萬元(含)"
+          ]
+        }
+      ],
+      "start_date": null,
+      "end_date": "2027-03-31",
+      "join_by": "2026-12-31",
+      "date_quotes": [
+        "專案優惠期間：即日起至116/03/31",
+        "本專案需於115/12/31(含)前『完成開戶』者"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "新戶，2026/12/31前完成開戶",
+      "eligibility_quote": "本專案需於115/12/31(含)前『完成開戶』者",
+      "tasks": [
+        "線上開立祿寶i存"
+      ],
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

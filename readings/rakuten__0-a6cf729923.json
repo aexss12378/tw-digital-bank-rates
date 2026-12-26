@@ -1,0 +1,162 @@
+{
+  "offers": [
+    {
+      "label": "新戶優惠",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 10,
+          "up_to_twd": 10000,
+          "quotes": [
+            "活儲餘額新臺幣一元至一萬元內以活儲年利率10%計算"
+          ]
+        },
+        {
+          "rate_percent": 2.8,
+          "up_to_twd": 50000,
+          "quotes": [
+            "活儲餘額新臺幣一萬零一元至五萬元內以活儲年利率2.8%計算"
+          ]
+        },
+        {
+          "rate_percent": 1.6,
+          "up_to_twd": null,
+          "quotes": [
+            "活儲餘額新台幣超過五萬元部分以活儲年利率1.6%計算"
+          ]
+        }
+      ],
+      "start_date": "2026-12-01",
+      "end_date": "2027-04-30",
+      "date_quotes": [
+        "活動期間：2026/12/01~2027/03/31",
+        "新客戶：開戶次日~2027/04/30"
+      ],
+      "benefit_days": 30,
+      "benefit_period": "開戶次日到次月底",
+      "benefit_quote": "開戶次日至次月底",
+      "eligibility": "2026/12/01~2027/03/31首次開戶",
+      "eligibility_quote": "活動期間：2026/12/01~2027/03/31",
+      "tasks": [
+        "線上開立數位存款帳戶"
+      ],
+      "join_by": "2027-03-31",
+      "restricted": false,
+      "benefit_starts": "next_day",
+      "benefit_ends": "next_month_end"
+    },
+    {
+      "label": "任務活儲（2027年1至4月）",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.6,
+          "up_to_twd": null,
+          "quotes": [
+            "次月享活儲年利率1.6%之優惠利率，每日計息，金額無上限"
+          ]
+        }
+      ],
+      "start_date": "2027-01-01",
+      "end_date": "2027-04-30",
+      "date_quotes": [
+        "全客戶：2027/01/01~2027/04/30",
+        "活動期間：2026/12/01~2027/03/31"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": null,
+      "eligibility_quote": null,
+      "tasks": [
+        "以下 4 選 1，次月享優惠",
+        "當月連結帳戶付款成功5次",
+        "設為基富通授權扣款帳戶",
+        "設為國票證券分戶帳授權扣款帳戶",
+        "設為康和證券分戶帳授權扣款帳戶"
+      ],
+      "join_by": "2027-03-31",
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    },
+    {
+      "label": "11月開戶新戶（2026年12月）",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 10,
+          "up_to_twd": 10000,
+          "quotes": [
+            "2026年12月享活儲餘額新臺幣一元至一萬元內以活儲年利率10%計算"
+          ]
+        },
+        {
+          "rate_percent": 2.8,
+          "up_to_twd": 50000,
+          "quotes": [
+            "活儲餘額新臺幣一萬零一元至五萬元內以活儲年利率2.8%計算"
+          ]
+        },
+        {
+          "rate_percent": 1.6,
+          "up_to_twd": null,
+          "quotes": [
+            "活儲餘額新台幣超過五萬元部分以活儲年利率1.6%計算"
+          ]
+        }
+      ],
+      "start_date": "2026-12-01",
+      "end_date": "2026-12-31",
+      "date_quotes": [
+        "2026/12/01-12/20之優惠利息，將於2026/12/21入帳；2026/12/21–12/31之優惠利息",
+        "2026/11/1~2026/11/30"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": "2026/11/1~2026/11/30內開戶的新客戶",
+      "eligibility_quote": "2026/11/1~2026/11/30期間內成功開戶之自然人新客戶",
+      "tasks": [],
+      "join_by": "2026-11-30",
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    },
+    {
+      "label": "任務活儲（2026年12月）",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.6,
+          "up_to_twd": null,
+          "quotes": [
+            "2026年12月享以活儲年利率1.6%計算之專案優惠利率，每日計息，金額無上限"
+          ]
+        }
+      ],
+      "start_date": "2026-12-01",
+      "end_date": "2026-12-31",
+      "date_quotes": [
+        "2026/12/01-12/20之優惠利息，將於2026/12/21入帳；2026/12/21–12/31之優惠利息",
+        "2026/11/1~2026/11/30"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": "2026/11/1~2026/11/30已達成任務者",
+      "eligibility_quote": "全客戶於2026/11/1~2026/11/30期間滿足以下任一條件",
+      "tasks": [
+        "以下 4 選 1，須在11月完成",
+        "連結帳戶付款成功5次",
+        "設為基富通授權扣款帳戶",
+        "設為國票證券分戶帳授權扣款帳戶",
+        "設為康和證券分戶帳授權扣款帳戶"
+      ],
+      "join_by": "2026-11-30",
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

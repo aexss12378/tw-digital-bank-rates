@@ -1,0 +1,32 @@
+{
+  "offers": [
+    {
+      "label": "高利活存",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 2,
+          "up_to_twd": 120000,
+          "quotes": [
+            "12萬元(含)內享2%高利活存"
+          ]
+        }
+      ],
+      "start_date": null,
+      "end_date": "2026-12-31",
+      "date_quotes": [
+        "優惠期間：即日起~2026/12/31\n優惠對象：本行iLEO數位帳戶客戶"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": null,
+      "eligibility_quote": null,
+      "tasks": [],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

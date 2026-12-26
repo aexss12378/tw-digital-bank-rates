@@ -1,0 +1,31 @@
+{
+  "offers": [
+    {
+      "label": "數位存款優惠",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 2.055,
+          "up_to_twd": 100000,
+          "quotes": [
+            "活期儲蓄存款每日餘額新臺幣\n10萬元\n(含)以內，按新臺幣定期儲蓄存款一年期一般機動利率\n+0.215%",
+            "中央銀行公布的牌告利率：臺灣土地銀行定期儲蓄存款一年期一般機動利率 1.840%"
+          ]
+        }
+      ],
+      "start_date": null,
+      "end_date": null,
+      "join_by": null,
+      "date_quotes": [],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "restricted": false,
+      "eligibility": "土銀新臺幣數位存款帳戶",
+      "eligibility_quote": "適用對象：新臺幣數位存款(限科目代號：215)客戶",
+      "tasks": [],
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

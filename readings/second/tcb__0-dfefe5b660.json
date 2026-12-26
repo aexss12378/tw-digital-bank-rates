@@ -1,0 +1,26 @@
+{"offers": [
+  {
+    "label": "新臺幣數位存款帳戶優惠活儲專案",
+    "audience": "all",
+    "tiers": [
+      {"rate_percent": 1.5, "up_to_twd": 120000, "quotes": ["專案利率：年利率1.5%。", "專案適用金額：新臺幣12萬元整。"]}
+    ],
+    "start_date": "2026-01-01",
+    "end_date": "2026-12-31",
+    "join_by": null,
+    "date_quotes": ["優惠期間 2026-01-01 ~ 2026-12-31"],
+    "benefit_days": null,
+    "benefit_period": null,
+    "benefit_quote": null,
+    "benefit_starts": null,
+    "benefit_ends": null,
+    "restricted": false,
+    "eligibility": null,
+    "eligibility_quote": null,
+    "tasks": [],
+    "min_balance_twd": null,
+    "min_balance_quote": null,
+    "unclear": null,
+    "unclear_quotes": []
+  }
+]}

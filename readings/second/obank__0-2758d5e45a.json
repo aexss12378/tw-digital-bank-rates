@@ -1,0 +1,199 @@
+{
+  "offers": [
+    {
+      "label": "新戶優利活儲",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 12,
+          "up_to_twd": 100000,
+          "quotes": [
+            "1 -100,000的部分\n12%"
+          ]
+        },
+        {
+          "rate_percent": 2.1,
+          "up_to_twd": 200000,
+          "quotes": [
+            "100,001-200,000的部分\n2.1%"
+          ]
+        }
+      ],
+      "start_date": "2026-07-01",
+      "end_date": "2026-12-30",
+      "date_quotes": [
+        "2026/07/01-2026/12/30"
+      ],
+      "benefit_days": 30,
+      "benefit_period": "開戶次一營業日起1個月",
+      "benefit_quote": "成功開立存款帳戶之次一營業日，可依以下優惠利率表享1個月",
+      "eligibility": "未曾持有王道任一存款帳戶者",
+      "eligibility_quote": "新戶係指未曾持有本行任一存款帳戶者",
+      "tasks": [
+        "首次開立王道存款帳戶"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": "next_workday",
+      "benefit_ends": "months"
+    },
+    {
+      "label": "親子帳戶新戶優利活儲",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 8.8,
+          "up_to_twd": 50000,
+          "quotes": [
+            "1 -50,000的部分\n8.8%"
+          ]
+        },
+        {
+          "rate_percent": 2.1,
+          "up_to_twd": 200000,
+          "quotes": [
+            "50,001-200,000的部分\n2.1%"
+          ]
+        }
+      ],
+      "start_date": "2026-06-01",
+      "end_date": "2026-12-31",
+      "date_quotes": [
+        "2026/06/01至2026/12/31"
+      ],
+      "benefit_days": 365,
+      "benefit_period": "12個月",
+      "benefit_quote": "子帳戶持有人可依下表優惠利率表享12個月",
+      "eligibility": "未滿18歲、首次開戶的未成年人",
+      "eligibility_quote": "未滿18歲之未成年人",
+      "tasks": [
+        "首次開立王道存款帳戶",
+        "同時完成親子帳戶設定"
+      ],
+      "join_by": null,
+      "restricted": true,
+      "benefit_starts": "joined",
+      "benefit_ends": "months"
+    },
+    {
+      "label": "6個月階梯活儲",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 2.1,
+          "up_to_twd": 500000,
+          "quotes": [
+            "1 -500,000的部分\n2.1%"
+          ]
+        },
+        {
+          "rate_percent": 1.5,
+          "up_to_twd": 1000000,
+          "quotes": [
+            "500,001-1,000,000的部分\n1.5%"
+          ]
+        }
+      ],
+      "start_date": "2026-08-10",
+      "end_date": "2026-12-30",
+      "date_quotes": [
+        "2026/08/10-2026/12/30"
+      ],
+      "benefit_days": 180,
+      "benefit_period": "轉入次一營業日起6個月",
+      "benefit_quote": "該帳戶自次一營業日起算六個月適用本專案優惠利率",
+      "eligibility": "活動期間首次自他行轉入者，限用一次",
+      "eligibility_quote": "凡活動期間內首次自他行轉(匯)入單筆新台幣5萬元(含)以上至新台幣活儲帳戶者，即符合本專案資格",
+      "tasks": [
+        "從他行單筆轉入5萬元以上"
+      ],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": "next_workday",
+      "benefit_ends": "months",
+      "unclear": "新戶 12% 結束後能不能接著領，官網沒寫",
+      "unclear_quotes": [
+        "不得與本行其他新台幣階梯/優利活儲專案並用"
+      ]
+    },
+    {
+      "label": "同心圓扶助存款",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.5,
+          "up_to_twd": 50000,
+          "quotes": [
+            "1-50,000的部分1.5%"
+          ]
+        },
+        {
+          "rate_percent": 3.0,
+          "up_to_twd": 100000,
+          "quotes": [
+            "50,001-100,000的部分3.0%"
+          ]
+        }
+      ],
+      "start_date": null,
+      "end_date": null,
+      "date_quotes": [],
+      "benefit_days": 365,
+      "benefit_period": "12個月",
+      "benefit_quote": "台幣階梯活儲優惠利率期間十二個月",
+      "eligibility": "新住民或原住民，且所得符合資格",
+      "eligibility_quote": "具新住民或原住民身分且所得符合資格的本行自然人客戶",
+      "tasks": [
+        "臨櫃或郵寄申請"
+      ],
+      "join_by": null,
+      "restricted": true,
+      "benefit_starts": "joined",
+      "benefit_ends": "months"
+    },
+    {
+      "label": "O FOR YOU 扶助存款",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 1.5,
+          "up_to_twd": 20000,
+          "quotes": [
+            "1-20,000的部分1.5%"
+          ]
+        },
+        {
+          "rate_percent": 3.0,
+          "up_to_twd": 80000,
+          "quotes": [
+            "20,001-80,000的部分3.0%"
+          ]
+        },
+        {
+          "rate_percent": 5.0,
+          "up_to_twd": 100000,
+          "quotes": [
+            "80,001-100,000的部分5.0%"
+          ]
+        }
+      ],
+      "start_date": "2025-08-01",
+      "end_date": "2027-08-31",
+      "date_quotes": [
+        "2025/08/01~2027/08/31"
+      ],
+      "benefit_days": 365,
+      "benefit_period": "12個月",
+      "benefit_quote": "台幣階梯活儲優惠利率期間十二個月",
+      "eligibility": "中低收入戶、特殊境遇家庭、身障者或扶養身障親屬者",
+      "eligibility_quote": "低收入戶、中低收入戶、特殊境遇家庭、扶養持有政府核發之身心障礙手冊或身心障礙證明之親屬或身障者的本行自然人客戶",
+      "tasks": [
+        "臨櫃或郵寄申請"
+      ],
+      "join_by": null,
+      "restricted": true,
+      "benefit_starts": "joined",
+      "benefit_ends": "months"
+    }
+  ]
+}

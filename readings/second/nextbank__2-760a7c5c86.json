@@ -1,0 +1,55 @@
+{
+  "offers": [
+    {
+      "label": "存款專案B",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 0.875,
+          "up_to_twd": 50000,
+          "quotes": [
+            "0~50,000元\n專案優惠\n固定利率0.875%"
+          ]
+        },
+        {
+          "rate_percent": 2.1,
+          "up_to_twd": 2000000,
+          "quotes": [
+            "50,001 ~\n2,000,000元\n專案優惠\n固定利率2.1%"
+          ]
+        },
+        {
+          "rate_percent": 1.6,
+          "up_to_twd": null,
+          "quotes": [
+            "2,000,001元以上\n專案優惠\n固定利率1.6%"
+          ]
+        }
+      ],
+      "start_date": "2026-12-15",
+      "end_date": "2027-05-05",
+      "date_quotes": [
+        "本專案自2026年12月15日起推出限時加碼優惠",
+        "專案利率加碼期間：2026年11月6日至\n2027年5月5日",
+        "專案參加期間：2026年10月1日至\n2027年3月31日"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": null,
+      "eligibility_quote": null,
+      "tasks": [
+        "以下 5 選 1，次月6日起享優惠",
+        "當月刷卡5筆，每筆滿100元",
+        "完成投資屬性測驗且投資帳戶月均達10萬元",
+        "當月台幣美元互換3筆，合計滿1,000美元",
+        "月底美元活存主帳戶餘額達5,000美元",
+        "成為薪轉戶且當月薪資入帳"
+      ],
+      "join_by": "2027-03-31",
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}
