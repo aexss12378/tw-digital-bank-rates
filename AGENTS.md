@@ -16,6 +16,7 @@ uv run rates open      # 打開網頁
 
 ## 修改程式時
 
+- 不要直接改 `main`。從最新的 `main` 開分支，一個分支只做一件事，commit 後推上去開 PR。GitHub 的檢查通過、使用者同意後才合併；合併後會更新線上網頁。
 - 一律用 `uv run`，不要用 `python`、`python3`、`pip`、`pip3`。
 - 改完執行 `uv run ruff format src tests`，再執行 `scripts/check.sh`（需要 Node.js 和 Google Chrome）。它檢查寫法、型別和所有測試，也會用 Chrome 打開網頁，把每個按鈕按過。GitHub 跑同一支，沒過就不會更新線上的網頁。
 - 檢查沒過就修程式，不要放寬檢查。修錯誤時，先加一個會因為這個錯誤而沒過的測試；畫面和操作的測試放在 `tests/test_page_in_browser.py`。
