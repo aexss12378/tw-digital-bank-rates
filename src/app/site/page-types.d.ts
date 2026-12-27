@@ -4,7 +4,7 @@ type View = "new" | "existing";
 type Metal = "gold" | "silver" | "copper";
 /** 存在瀏覽器裡的一個帳戶。舊版存的可能少幾欄。 */
 interface Saved { view: View; offer?: string | null; amount: number | null; start?: string | null; until?: string | null }
-interface Plan { total: number | null; banks: string[]; fresh: string[]; skip: string[] }
+interface Plan { total: number | null; banks: string[]; fresh: string[]; open: string[]; skip: string[] }
 type Accounts = Record<string, Saved>;
 interface Kept { at: number; accounts: Accounts | null; past: string[] | null; plan: Partial<Plan> | null }
 

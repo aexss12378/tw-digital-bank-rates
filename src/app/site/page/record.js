@@ -17,9 +17,9 @@ let mine = kept.accounts || {};
 // past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
 /** @type {string[]} */
 let past = kept.past || [];
-// plan：分錢用的。total 是總共多少錢，skip 是不想開的，banks 是自己說已經有的，其中 fresh 還是新戶。
+// plan：分錢用的。total 是總共多少錢，banks 是自己說已經有的，其中 fresh 還是新戶；open 是決定要開的，skip 是有但這次不放的。
 /** @type {Plan} */
-const plan = { total: null, banks: [], fresh: [], skip: [], ...kept.plan };
+const plan = { total: null, banks: [], fresh: [], open: [], skip: [], ...kept.plan };
 const recordText = () => JSON.stringify({ accounts: mine, past, plan });
 let savedText = recordText(), savedAt = fromBrowser(RECORD)?.at ?? 0, leaving = false;
 function warn(text) {
@@ -139,8 +139,8 @@ function setPast(id, isPast) {
 const viewOf = bank => standing(bank.id, mine[bank.id], past, TODAY);
 // 銀行下架後移除之前存下的帳戶。
 for (const id of Object.keys(mine)) if (!byId.has(id)) delete mine[id];
-for (const key of ["banks", "fresh"]) plan[key] = plan[key].filter(id => byId.has(id));
-// 拿掉的只算這一次：重新打開或換金額就全部重新算，不然自己會忘記拿掉過。
+for (const key of ["banks", "fresh", "open"]) plan[key] = plan[key].filter(id => byId.has(id));
+// 這次不放的，重新打開就全部放回來，不然自己會忘記拿掉過。
 plan.skip = [];
 
 /** @type {(bank: PageBank) => PageOffer | undefined} */
