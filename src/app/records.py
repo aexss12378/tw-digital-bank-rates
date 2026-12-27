@@ -9,6 +9,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 MOVE_FILE = "move.js"
 
@@ -17,7 +18,7 @@ def _home_dir() -> Path:
     return Path(os.environ.get("RATES_HOME") or Path.home() / ".tw-digital-bank-rates")
 
 
-def _old_record() -> dict | None:
+def _old_record() -> dict[str, Any] | None:
     for name in ("my-accounts.json", "my-accounts.backup.json"):
         path = _home_dir() / name
         try:

@@ -14,15 +14,15 @@ def _ensure_placeholder_exports(data_dir: Path, ranking_mode: str) -> None:
     latest_path = data_dir / "latest.json"
     changes_path = data_dir / "changes.json"
     if not latest_path.exists():
-        payload = DashboardPayload(
+        latest = DashboardPayload(
             generated_at=utcnow(),
             ranking_mode=ranking_mode,
             warnings=["尚未產生資料，請先填寫 config/banks.yaml 並執行 fetch/extract。"],
         )
-        latest_path.write_text(payload.model_dump_json(indent=2), encoding="utf-8")
+        latest_path.write_text(latest.model_dump_json(indent=2), encoding="utf-8")
     if not changes_path.exists():
-        payload = ChangesPayload(generated_at=utcnow(), events=[])
-        changes_path.write_text(payload.model_dump_json(indent=2), encoding="utf-8")
+        changes = ChangesPayload(generated_at=utcnow(), events=[])
+        changes_path.write_text(changes.model_dump_json(indent=2), encoding="utf-8")
 
 
 def cmd_build_site(args: argparse.Namespace) -> int:

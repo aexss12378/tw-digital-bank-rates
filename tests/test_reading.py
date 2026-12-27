@@ -1,6 +1,7 @@
 import argparse
 import json
-from datetime import date
+import os
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -166,6 +167,18 @@ def test_offers_from_two_sources_do_not_overwrite_each_other(tmp_path: Path) -> 
     assert warnings == []
     assert len({offer.offer_id for offer in offers}) == 2
     assert [offer.source_url for offer in offers] == ["https://a", "https://c"]
+
+
+def test_offers_carry_the_time_the_page_was_downloaded(tmp_path: Path) -> None:
+    page = tmp_path / "bank__0.html"
+    page.write_text(PAGE, encoding="utf-8")
+    _write_reading(tmp_path, 0, PAGE, [make_offer()])
+    downloaded = datetime(2026, 12, 1, tzinfo=UTC)
+    os.utime(page, (downloaded.timestamp(), downloaded.timestamp()))
+    source = SourceConfig(url="https://a")
+    bank = BankConfig(bank_id="bank", display_name="銀行", account_name="帳戶", sources=[source])
+    [offer], _ = _extract_bank(bank=bank, raw_dir=tmp_path, readings_dir=tmp_path)
+    assert offer.source_fetched_at == downloaded
 
 
 def test_missing_or_malformed_reading_is_reported(tmp_path: Path) -> None:

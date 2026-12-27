@@ -2,8 +2,11 @@ import argparse
 import json
 from pathlib import Path
 
+import pytest
+
 from app.commands.extract import cmd_extract
-from app.commands.fetch import classify_error_message, is_blocked_text
+from app.commands.fetch import classify_error_message, cmd_fetch, is_blocked_text
+from app.fetchers.http_fetcher import DEFAULT_USER_AGENT, FetchResult, HttpFetcher
 
 
 def test_blocked_helpers_detect_common_cases() -> None:
@@ -72,3 +75,46 @@ banks:
     assert offer["offer_label"] == "網站被擋待人工確認"
     assert "人工查看" in offer["task_summary"]
     assert any("manual review required" in warning for warning in latest["warnings"])
+
+
+@pytest.mark.parametrize(
+    ("page", "result"),
+    [
+        ("數位帳戶優惠活存 <script>if (error === 'forbidden') retry()</script>", None),
+        ("Access Denied", "blocked"),
+        ("找不到網頁", "error"),
+    ],
+)
+def test_only_pages_without_the_expected_words_are_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, page: str, result: str | None
+) -> None:
+    banks = tmp_path / "banks.yaml"
+    banks.write_text(
+        """
+banks:
+  - bank_id: demo
+    display_name: 測試銀行
+    account_name: 測試帳戶
+    sources: [{url: "https://bank.example/", must_contain: 優惠活存}]
+""",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(HttpFetcher, "fetch_text", lambda _, url: FetchResult(url, 200, page))
+    args = argparse.Namespace(
+        settings=str(tmp_path / "settings.yaml"),
+        banks=str(banks),
+        raw_dir=str(tmp_path / "raw"),
+        browser_dir=str(tmp_path / "browser"),
+        timeout=1.0,
+    )
+    (tmp_path / "settings.yaml").write_text("{}", encoding="utf-8")
+    assert cmd_fetch(args) == 0
+    error = tmp_path / "raw" / "demo__0.error.json"
+    found = json.loads(error.read_text(encoding="utf-8")) if error.exists() else {}
+    assert found.get("classification") == result
+
+
+def test_pages_are_read_without_pretending_to_be_a_browser() -> None:
+    assert "automated" in DEFAULT_USER_AGENT
+    for name in ("Mozilla", "Chrome", "Safari", "AppleWebKit"):
+        assert name not in DEFAULT_USER_AGENT

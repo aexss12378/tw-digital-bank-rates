@@ -78,6 +78,19 @@ def test_build_site_writes_index_and_json(tmp_path: Path) -> None:
     assert '<meta name="robots" content="noindex">' in online
 
 
+def test_every_bank_icon_reaches_the_page(tmp_path: Path) -> None:
+    icons = {path.stem: path.name for path in (SITE_DIR / "icons").iterdir()}
+    payload = DashboardPayload(
+        generated_at=datetime(2026, 12, 26, tzinfo=UTC),
+        offers=[_offer(bank, "all", 2.0) for bank in icons],
+    )
+    (tmp_path / "latest.json").write_text(payload.model_dump_json(), encoding="utf-8")
+    html = build_site(tmp_path, tmp_path / "docs").read_text(encoding="utf-8")
+    data = json.loads(html.split('id="data">')[1].split("</script>")[0])
+    assert {bank["id"]: bank["icon"] for bank in data} == icons
+    assert all((tmp_path / "docs" / "icons" / name).exists() for name in icons.values())
+
+
 def test_update_date_is_when_pages_were_fetched_not_rebuilt(tmp_path: Path) -> None:
     offers = [
         _offer(bank, "all", 2.0, source_fetched_at=datetime(2026, 12, day, 1, tzinfo=UTC))
@@ -156,6 +169,15 @@ def test_back_to_back_periods_with_the_same_terms_become_one_offer() -> None:
     assert len(periods(1.4, "2027-01-01")) == 2
     assert len(periods(1.5, "2027-01-01", join_by="2026-11-30")) == 2
     assert len(periods(1.5, "2027-01-02")) == 2
+    # 只有一期有的條件，合併後會被漏掉。
+    for only in ({"min_balance": 400000}, {"unclear": "官網前後不同"}, {"restricted": True}):
+        assert len(periods(1.5, "2027-01-01", **only)) == 2
+
+
+def page_source() -> str:
+    """樣板和所有網頁程式的原始碼，以後新增的檔案也算在內。"""
+    files = [SITE_DIR / "page.html.j2", *sorted(SITE_DIR.rglob("*.js"))]
+    return "\n".join(path.read_text(encoding="utf-8") for path in files)
 
 
 def _run_logic(expression: str) -> object:
@@ -435,9 +457,7 @@ def test_card_marks_offers_that_need_more_than_opening_the_account() -> None:
 
 
 def test_page_has_no_left_accent_bar() -> None:
-    site = Path(__file__).parents[1] / "src/app/site"
-    source = "".join((site / name).read_text() for name in ("page.html.j2", "page.js"))
-    assert not re.search(r"border-left|border-inline-start|border-l-|borderLeft", source)
+    assert not re.search(r"border-left|border-inline-start|border-l-|borderLeft", page_source())
 
 
 def test_page_has_no_purple_blue_gradient_or_glowing_button() -> None:
@@ -481,10 +501,11 @@ def test_next_round_is_merged_only_when_nothing_but_dates_differs() -> None:
         later | {"tasks": ["推薦 1 位新戶"]},
         later | {"start": "2026-12-01"},
         later | {"days": 30},
+        later | {"starts": "next_day"},
     ]
     assert _run_logic(
         f"{json.dumps(candidates)}.map(o => isNextRound(o, {json.dumps(now)}, '2026-12-25'))"
-    ) == [True, False, False, False, False, False, False]
+    ) == [True, False, False, False, False, False, False, False]
 
 
 def test_card_hides_only_conditions_that_repeat_something_else() -> None:
@@ -821,7 +842,7 @@ def test_calculator_adds_up_money_and_ignores_keys_that_make_no_sense() -> None:
 
 def test_every_button_on_the_page_does_something() -> None:
     page = (SITE_DIR / "page.html.j2").read_text(encoding="utf-8")
-    code = (SITE_DIR / "page.js").read_text(encoding="utf-8")
+    code = page_source()
     handled = {
         'data-go="': "[data-go]",
         'data-key="': '$("keys").addEventListener("click"',
@@ -866,10 +887,9 @@ def test_best_answer_opens_the_fewest_accounts_that_earn_almost_the_most() -> No
 
 def test_no_animation_keeps_running_while_nobody_is_doing_anything() -> None:
     # 一直重複的動畫會讓打開的網頁持續占用 CPU。
-    for name in ("page.html.j2", "page.js"):
-        code = (SITE_DIR / name).read_text(encoding="utf-8")
-        assert "infinite" not in code
-        assert "setInterval" not in code
+    code = page_source()
+    assert "infinite" not in code
+    assert "setInterval" not in code
 
 
 def test_offers_below_the_line_are_left_out_until_asked_for() -> None:

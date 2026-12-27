@@ -141,10 +141,11 @@ def cmd_fetch(args: argparse.Namespace) -> int:
                     browser_path = browser_text_path(browser_dir, bank.bank_id, idx)
                     result = fetch_source(fetcher, source, browser_path)
                     # 有預期的字就是正常網頁；一般網頁的程式碼裡也可能出現 forbidden 之類的字。
-                    expected = bool(source.must_contain) and source.must_contain in result.text
+                    word = source.must_contain
+                    expected = bool(word and word in result.text)
                     blocked_page = not expected and is_blocked_text(result.text)
-                    if source.must_contain and not expected and not blocked_page:
-                        raise ValueError(f"網頁沒有「{source.must_contain}」，網址可能已經換了內容")
+                    if word and not expected and not blocked_page:
+                        raise ValueError(f"網頁沒有「{word}」，網址可能已經換了內容")
                 except NeedsBrowser as exc:
                     write_source_error(
                         raw_dir=raw_dir,

@@ -4,11 +4,11 @@ import argparse
 from pathlib import Path
 
 from app.diffing import diff_offers
-from app.models import ChangesPayload, DashboardPayload, utcnow
+from app.models import ChangesPayload, DashboardPayload, NormalizedOffer, utcnow
 from app.notifiers.github_notifier import build_change_summary
 
 
-def _read_dashboard_offers(path: Path) -> list:
+def _read_dashboard_offers(path: Path) -> list[NormalizedOffer]:
     if not path.exists():
         return []
     payload = DashboardPayload.model_validate_json(path.read_text(encoding="utf-8"))

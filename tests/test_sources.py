@@ -96,7 +96,9 @@ def test_browser_source_asks_for_the_page_then_uses_the_saved_text(
     saved.write_text(PAGE, encoding="utf-8")
     assert cmd_prepare(args) == 0
     text = (tmp_path / "pages" / "demo__0.txt").read_text(encoding="utf-8")
-    assert "<10萬元以內>" in text and "臺灣土地銀行定期儲蓄存款一年期一般機動利率 1.840%" in text
+    # 牌告利率這一行不能有查詢日期之類每天會變的字，不然沒變的網頁也要每天重讀。
+    posted = "中央銀行公布的牌告利率：臺灣土地銀行定期儲蓄存款一年期一般機動利率 1.840%"
+    assert "<10萬元以內>" in text and posted in text.splitlines()
 
     # 超過一天：要求重新打開。
     old = time.time() - fetch.BROWSER_TEXT_MAX_AGE_SECONDS - 60

@@ -1,0 +1,52 @@
+// 整頁共用的常數、今天的日期、銀行資料和建立元素的小工具。
+
+/** @type {<K extends keyof PageElements>(id: K) => PageElements[K]} */
+const $ = id => /** @type {any} */ (document.getElementById(id));
+const TOP = 20;
+const WARN_DAYS = 30;
+const JAR_TOP = 5;
+const MOST_COINS = 8;
+const MOST_EARNERS = 4;
+// 硬幣的底色、邊、還沒存到的部分。mix 是好幾家合成的一枚。
+const METALS = {
+  gold: ["#f9bd1c", "#cf8a00", "#fff0c0"], silver: ["#b3bec9", "#7f8b98", "#eef1f4"],
+  copper: ["#d58b60", "#a2572d", "#f8dfd0"], mix: ["#d9c79a", "#a58f55", "#f3ead0"],
+};
+const LINES = { gold: Number(document.body.dataset.gold), silver: Number(document.body.dataset.silver) };
+goodRate = LINES.gold;
+// 放得下硬幣的範圍，以及豬背投幣孔的中心（都是小豬圖裡的座標）。
+const BELLY = { x: 130, y: 126, rx: 84, ry: 68 };
+const SLOT = { x: 130, y: 40 };
+// 硬幣拋到投幣孔、再落進肚子的時間，合起來要等於 CSS 的 --land。
+const TOSS = 550, FALL = 320;
+
+const now = new Date();
+const TODAY = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+/** @type {PageBank[]} */
+const banks = JSON.parse($("data").textContent);
+const byId = new Map(banks.map(b => [b.id, b]));
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/** @type {(amount: number) => string} */
+const yuan = amount => `${number.format(Math.round(amount))} 元`;
+/** @type {(iso: string) => string} */
+const slash = iso => iso.replaceAll("-", "/");
+/** @type {(o: PageOffer) => string} */
+const headline = o => `${o.tiers.length > 1 ? "最高 " : ""}${percent(topRate(o))}%`;
+const AUDIENCE = { new: "新戶", existing: "舊戶", all: "新舊戶皆可", unclear: "適用對象待確認" };
+
+/** @type {<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, ...children: (Node | string | null)[]) => HTMLElementTagNameMap[K]} */
+function el(tag, className = "", ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children.filter(child => child !== null));
+  return node;
+}
+const SVG = "http://www.w3.org/2000/svg";
+/** @type {(tag: string, attributes: Record<string, string | number>, ...children: (Node | string)[]) => SVGElement} */
+function svg(tag, attributes, ...children) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
+  node.append(...children);
+  return node;
+}

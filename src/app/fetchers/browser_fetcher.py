@@ -28,6 +28,6 @@ def read_page_text(url: str, expected: str | None = None, timeout_seconds: float
                 page.wait_for_function(
                     "word => document.body.innerText.includes(word)", arg=expected, timeout=timeout
                 )
-            return page.evaluate("document.body.innerText")
+            return str(page.evaluate("document.body.innerText"))
         finally:
             browser.close()
