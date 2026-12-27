@@ -67,7 +67,6 @@ if (banks.length) {
     // 太長時看得到最後打的字。
     screen.scrollLeft = screen.scrollWidth;
     const total = Math.round(sumWan(text) * 1e4) || null;
-    if (total !== plan.total) plan.skip = [];
     plan.total = total;
     save();
     renderSplit();
@@ -123,6 +122,9 @@ if (banks.length) {
     }
   });
   $("split-apply").addEventListener("click", applySplit);
+  $("split-pick").addEventListener("click", () => { picking = !picking; renderSplit(); });
+  $("split-more-all").addEventListener("click", () => { allExtras = true; renderSplit(); });
+  $("split-group").addEventListener("click", () => choose($("split-more-title"), "加入了", () => { plan.open = [...$("split-group").ids]; }));
   document.addEventListener("click", event => {
     const to = event.target.closest("[data-go]");
     if (to) setTab(to.dataset.go);

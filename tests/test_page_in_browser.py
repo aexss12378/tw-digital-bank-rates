@@ -207,9 +207,10 @@ MINE = _record(
 # 框框裡的東西不能超出框框，一行的字不能折行或被切掉。
 LAYOUT = """() => {
   const boxes = [".more", ".terms", ".month", ".agenda", ".jars", ".sheet", ".ticket", ".bubble",
-    ".undo", ".calc", ".split-result", ".tabs", ".hero", ".earners", ".earners button"].join();
+    ".undo", ".calc", ".split-result", ".extra", ".tabs", ".hero", ".earners",
+    ".earners button"].join();
   const oneLine = ["#agenda-soon", "#undo-text", "#undo-total", ".about span", ".rate", ".earn",
-    ".metals", ".put", ".get"].join();
+    ".metals", ".put", ".get", ".gain", ".extra small span", "#split-homes"].join();
   const wrong = new Set(), root = document.documentElement;
   const seen = node => node.checkVisibility({ opacityProperty: true });
   const name = node => `${node.localName}#${node.id}.${node.classList}「${node.textContent}」`;
@@ -704,14 +705,17 @@ def test_page_works_when_the_browser_cannot_save(show: Open) -> None:
     assert page.locator(".jar").count() == 1
 
 
-def test_split_counts_only_accounts_that_still_have_to_be_opened(show: Open) -> None:
+def test_money_goes_to_owned_accounts_until_another_is_added(show: Open) -> None:
     page = show(1200, MINE)
     page.click("#calc-open")
     _calculate(page, "9", "0", "=")
-    used = set(page.locator(".envelope .whose").all_inner_texts())
     owned = set(page.locator(".jar h3").all_inner_texts())
-    assert used & owned and used - owned
-    assert page.locator("#split-homes").inner_text() == f"開 {len(used - owned)} 家"
+    used = page.locator(".envelope .whose")
+    assert used.count() and set(used.all_inner_texts()) <= owned
+    assert page.locator("#split-homes").inner_text() == "不用開戶"
+    page.locator(".extra").first.click()
+    assert len(set(used.all_inner_texts()) - owned) == 1
+    assert page.locator("#split-homes").inner_text() == "要開 1 家"
 
 
 def _calculate(page: Any, *keys: str) -> None:
@@ -739,8 +743,8 @@ def test_calculator_says_when_the_interest_does_not_last(show: Open) -> None:
     # 網頁有自己的按鍵，不能再跳出手機的鍵盤蓋住。
     assert page.locator("#split-total").get_attribute("inputmode") == "none"
     _calculate(page, "5", "=")
+    page.locator(".extra", has_text="元大").click()
     assert page.locator("#split-when").inner_text() == "第一個月約領"
-    page.locator(".envelope .seal").first.click()
     said = page.locator("#said").text_content()
     assert page.locator("#split-when").inner_text() in said
 
@@ -762,45 +766,118 @@ def test_calendar_bubble_stays_on_the_page(show: Open) -> None:
         assert bubble.count() == 0
 
 
-def _split(page: Any, *keys: str) -> tuple[Any, Any]:
-    """在手機的「分錢」輸入金額，回傳（信封, 下面的小圖示）。"""
+def _split(page: Any, *keys: str) -> Any:
+    """在手機的「分錢」輸入金額，回傳信封。"""
     page.click("#tabs [data-go=split]")
     page.click("#split-total")
     _calculate(page, *keys, "=")
-    return page.locator(".envelope"), page.locator("#spares .spare")
+    return page.locator(".envelope")
 
 
-def test_removed_banks_come_back_with_a_new_amount_or_after_reopening(show: Open) -> None:
+def _own(page: Any, *names: str) -> None:
+    page.click("#split-pick")
+    for name in names:
+        page.locator(".spare", has_text=name).click()
+    page.click("#split-pick")
+
+
+def _earned(page: Any) -> int:
+    text = page.locator("#split-earn").text_content()
+    return 0 if text == "—" else int(text.replace(",", ""))
+
+
+def test_tapping_adds_a_bank_and_pays_what_it_said(show: Open) -> None:
     page = show(390)
-    envelopes, spares = _split(page, "5")
-    yuanta = envelopes.filter(has_text="元大")
-    yuanta.locator(".seal").click()
-    assert yuanta.count() == 0 and spares.filter(has_text="元大").count() == 1
-    assert "拿掉的" in page.locator("#split-hint").inner_text()
-    _split(page, "1", "0")
-    assert yuanta.count() == 1 and spares.count() == 0
-    yuanta.locator(".seal").click()
-    assert yuanta.count() == 0
+    envelopes = _split(page, "8", "0")
+    # 沒有人說要開之前，不會先幫他開。
+    assert envelopes.count() == 0
+    for count in (1, 2, 3):
+        before = _earned(page)
+        extra = page.locator(".extra[aria-pressed=false]").first
+        gain = int(extra.locator(".gain").inner_text().replace(",", ""))
+        extra.click()
+        assert envelopes.count() == count
+        assert abs(_earned(page) - before - gain) <= 1
+    # 信封只是結果，按了不會不見；要拿掉，就再按一次剛才加入的那一列。
+    envelopes.first.locator(".seal").click()
+    assert envelopes.count() == 3
+    page.locator(".extra[aria-pressed=true]").first.click()
+    assert envelopes.count() == 2
+
+
+def test_what_was_tapped_stays_under_the_finger(show: Open) -> None:
+    page = show(390)
+    _split(page, "8", "0")
+    page.locator(".extra").last.scroll_into_view_if_needed()
+    for _ in range(2):
+        extra = page.locator(".extra").nth(1)
+        name = extra.locator("b").inner_text()
+        extra.scroll_into_view_if_needed()
+        before = extra.bounding_box()["y"]
+        extra.click()
+        tapped = page.locator(".extra", has_text=name)
+        assert abs(tapped.bounding_box()["y"] - before) <= 2
+
+
+def test_accounts_picked_as_owned_are_remembered(show: Open) -> None:
+    page = show(390)
+    envelopes = _split(page, "5")
+    _own(page, "DAWHO")
+    assert envelopes.count() == 1 and page.locator("#split-homes").inner_text() == "不用開戶"
     page.reload()
-    assert yuanta.count() == 1
+    have = page.locator(".have", has_text="DAWHO")
+    assert envelopes.count() == 1 and have.get_attribute("aria-pressed") == "true"
+    # 按錯了，再按一次就回到還沒選的那一堆。
+    have.click()
+    assert have.count() == 0 and envelopes.count() == 0
 
 
-def test_bank_can_be_put_back_only_when_it_would_get_money(show: Open) -> None:
+def test_account_in_the_pig_can_sit_out_this_time(show: Open) -> None:
+    page = show(390, MINE)
+    envelopes = _split(page, "5")
+    have = page.locator(".have", has_text="元大")
+    assert envelopes.filter(has_text="元大").count() == 1
+    have.click()
+    # 換金額也記得，因為看得到它沒有打勾。
+    _split(page, "1", "0")
+    assert have.get_attribute("aria-pressed") == "false"
+    assert envelopes.filter(has_text="元大").count() == 0
+    page.reload()
+    assert have.get_attribute("aria-pressed") == "true"
+
+
+def test_owned_accounts_left_empty_are_still_owned_afterwards(show: Open) -> None:
+    page = show(390, MINE)
+    _split(page, "5")
+    before = set(page.locator("#split-haves .have").all_inner_texts())
+    page.click("#split-apply")
+    assert page.locator(".jar").count() < len(before)
+    page.click("#tabs [data-go=split]")
+    assert set(page.locator("#split-haves .have").all_inner_texts()) == before
+
+
+def test_bank_that_is_owned_is_not_offered_as_a_new_one(show: Open) -> None:
     page = show(390)
-    envelopes, spares = _split(page, "4", "0")
-    envelopes.filter(has_text="DAWHO").locator(".seal").click()
-    assert spares.filter(has_text="DAWHO").count() == 1
-    # 改成舊戶後，那家就放得下全部的錢，DAWHO 加回來也分不到。
-    envelopes.filter(has_text="New New Bank").locator(".who-am-i").click()
-    assert spares.count() == 0
+    _split(page, "4", "0")
+    extra = page.locator(".extra", has_text="DAWHO")
+    page.click("#split-more-all")
+    assert extra.count() == 1
+    extra.click()
+    # 決定要開以後，才發現自己早就有了。
+    _own(page, "DAWHO")
+    assert extra.count() == 0
+    assert page.locator("#split-homes").inner_text() == "不用開戶"
 
 
-def test_bank_with_nothing_for_existing_customers_is_not_called_removed(show: Open) -> None:
+def test_owned_account_without_money_can_be_counted_as_new(show: Open) -> None:
     page = show(390)
-    envelopes, spares = _split(page, "5")
-    envelopes.filter(has_text="元大").locator(".who-am-i").click()
-    assert spares.filter(has_text="元大").count() == 1
-    assert page.locator("#split-hint").inner_text() == "舊戶分不到錢，按一下改回新戶"
+    envelopes = _split(page, "5")
+    # 當舊戶時，New New Bank 的利率比較高，元大就分不到。
+    _own(page, "元大", "New New Bank")
+    yuanta = envelopes.filter(has_text="元大")
+    assert "沒分到" in yuanta.inner_text()
+    yuanta.locator(".who-am-i").click()
+    assert "5萬" in yuanta.inner_text() and "新戶" in yuanta.inner_text()
 
 
 def test_no_blank_band_under_the_pig_before_the_first_coin(show: Open) -> None:

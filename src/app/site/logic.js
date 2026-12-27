@@ -263,7 +263,7 @@ function readBackup(text) {
   if (!isMap(saved) || !isMap(saved.accounts) || !isIds(saved.past)) return null;
   if (!Object.values(saved.accounts).every(account => isMap(account) && isAmount(account.amount))) return null;
   const plan = saved.plan ?? null;
-  if (plan !== null && !(isMap(plan) && isAmount(plan.total) && ["banks", "fresh", "skip"].every(key => isIds(plan[key] ?? [])))) return null;
+  if (plan !== null && !(isMap(plan) && isAmount(plan.total) && ["banks", "fresh", "open", "skip"].every(key => isIds(plan[key] ?? [])))) return null;
   return { accounts: saved.accounts, past: saved.past, plan };
 }
 

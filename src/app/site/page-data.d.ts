@@ -65,6 +65,10 @@ interface PageElements {
   "calc": HTMLElement;
   "split-total": HTMLInputElement;
   "keys": HTMLElement;
+  "split-haves": HTMLElement;
+  "split-pick": HTMLButtonElement;
+  "spares": HTMLElement;
+  "split-line": HTMLElement;
   "split-when": HTMLElement;
   "split-homes": HTMLElement;
   "split-earn": HTMLElement;
@@ -72,7 +76,11 @@ interface PageElements {
   "split-apply": HTMLButtonElement;
   "envelopes": HTMLElement;
   "split-hint": HTMLElement;
-  "spares": HTMLElement;
+  "split-more": HTMLElement;
+  "split-more-title": HTMLElement;
+  "split-extras": HTMLElement;
+  "split-more-all": HTMLButtonElement;
+  "split-group": HTMLButtonElement;
   "ranking": HTMLElement;
   "ranking-title": HTMLElement;
   "more-banks": HTMLButtonElement;
