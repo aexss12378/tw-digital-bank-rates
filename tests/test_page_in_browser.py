@@ -676,6 +676,12 @@ def test_existing_customers_do_not_see_new_customer_offers(show: Open) -> None:
     assert "舊戶" in text and "新戶" not in text
 
 
+def test_ranking_is_the_middle_tab_and_opens_first(show: Open) -> None:
+    tabs = show(390).locator("#tabs button")
+    assert tabs.all_inner_texts() == ["分錢", "排名", "我的"]
+    assert tabs.nth(1).get_attribute("aria-current") == "page"
+
+
 def test_phone_tabs_come_back_to_the_same_place(show: Open) -> None:
     page = show(390)
     page.evaluate("scrollTo(0, 900)")
