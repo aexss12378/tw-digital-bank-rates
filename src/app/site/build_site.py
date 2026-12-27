@@ -244,6 +244,7 @@ def build_site(
     docs_icons_dir = docs_dir / "icons"
     docs_data_dir.mkdir(parents=True, exist_ok=True)
     docs_icons_dir.mkdir(exist_ok=True)
+    copy2(SITE_DIR / "tab-icon.svg", docs_dir / "tab-icon.svg")
 
     icons: dict[str, str] = {}
     for path in ICONS_DIR.iterdir():
