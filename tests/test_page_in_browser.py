@@ -363,6 +363,15 @@ def test_page_without_any_offer_still_works(show: Open, tmp_path: Path) -> None:
     assert page.get_by_text("目前沒有可以排名的優惠").is_visible()
 
 
+def test_tab_shows_the_pig(show: Open) -> None:
+    # 找不到檔案或圖畫壞了，decode() 都會失敗。
+    show().evaluate("""async () => {
+      const icon = new Image();
+      icon.src = document.querySelector("link[rel=icon]").href;
+      await icon.decode();
+    }""")
+
+
 def test_only_what_is_shown_gets_built(show: Open) -> None:
     page = show(1200)
     # 28 家裡只列前 20 家；卡片裡的內容打開才建立。
