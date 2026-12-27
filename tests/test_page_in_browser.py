@@ -207,7 +207,7 @@ MINE = _record(
 # 框框裡的東西不能超出框框，一行的字不能折行或被切掉。
 LAYOUT = """() => {
   const boxes = [".more", ".terms", ".month", ".agenda", ".jars", ".sheet", ".ticket", ".bubble",
-    ".undo", ".calc", ".split-result", ".tabs", ".hero"].join();
+    ".undo", ".calc", ".split-result", ".tabs", ".hero", ".earners", ".earners button"].join();
   const oneLine = ["#agenda-soon", "#undo-text", "#undo-total", ".about span", ".rate", ".earn",
     ".metals", ".put", ".get"].join();
   const wrong = new Set(), root = document.documentElement;
@@ -326,14 +326,20 @@ PRESS = """() => {
   found.get(kind).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   return kind;
 }"""
-MANY = MINE | {
-    "accounts": MINE["accounts"]
-    | {f"bank{i}": {"view": "existing", "offer": f"bank{i}:0", "amount": 1e5} for i in range(12)}
-}
+# 每家都存 9,999 萬元，數字最長的時候也要放得下。
+MANY = _record(
+    **{
+        bank: account | {"amount": 99990000}
+        for bank, account in (
+            *MINE["accounts"].items(),
+            *((f"bank{i}", {"view": "existing", "offer": f"bank{i}:0"}) for i in range(12)),
+        )
+    }
+)
 
 
 @pytest.mark.parametrize("record", [None, MINE, MANY], ids=["沒有帳戶", "4 家", "16 家"])
-@pytest.mark.parametrize("width", [320, 1200])
+@pytest.mark.parametrize("width", [320, 360, 1200])
 def test_everything_can_be_pressed(show: Open, width: int, record: dict | None) -> None:
     """新加的按鈕也會自動按到。每按一次都檢查排版；網頁程式出錯也不過（見 show）。"""
     page = show(width, record)
@@ -425,6 +431,19 @@ def test_saved_offer_is_the_one_on_the_card(show: Open, account: str) -> None:
     card.locator(".coin input").click()
     jar = page.locator(".jar", has_text=account)
     assert jar.locator(".pick").inner_text() == shown.replace("最高", "").strip()
+    # 剛投進去的人還是新戶，優惠結束後才變成舊戶。
+    assert _saved(page)["past"] == []
+
+
+def test_rates_below_the_line_are_gray_everywhere(show: Open) -> None:
+    page = show(1200)
+    page.locator("#more-banks").click()
+    cards = page.locator("#ranking .sheet .rate:not(:empty)").evaluate_all(
+        "all => all.map(x => [parseFloat(x.textContent.replace('最高', '')), x.matches('.weak')])"
+    )
+    assert {weak for _, weak in cards} == {True, False}
+    # 2% 是 config 裡的基準線。
+    assert [rate for rate, weak in cards if weak != (rate < 2)] == []
 
 
 def test_changes_are_still_there_after_reopening(show: Open) -> None:
@@ -523,6 +542,10 @@ def test_day_the_account_was_opened_changes_the_days_left(show: Open) -> None:
     assert jar.locator(".start").inner_text() == "剩 14 天"
     page.reload()
     assert jar.locator(".start").inner_text() == "剩 14 天"
+    # 不知道哪天開戶時，只能說可以領幾天，不能說剩幾天。
+    jar.locator(".start").click()
+    jar.locator(".month").get_by_text("清除").click()
+    assert jar.locator(".start").inner_text() == "可領 30 天"
 
 
 def test_reminders_on_the_page_can_be_downloaded(show: Open, site: Path) -> None:

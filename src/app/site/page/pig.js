@@ -158,6 +158,7 @@ function showTotal(target) {
     shownTotal = value;
     $("total").textContent = number.format(value);
     $("undo-total").textContent = `每月 ${number.format(value)} 元`;
+    $("undo-total").classList.toggle("long", value >= 1e5);
     $("total").parentElement.classList.toggle("long", value >= 1e6);
   };
   goalTotal = target;

@@ -25,6 +25,14 @@ def test_rates_are_always_written_with_percent(name: str) -> None:
     assert not wrong, "利率要寫成 percent(利率)，全頁的寫法才會一樣"
 
 
+def test_numbers_written_in_both_css_and_scripts_agree() -> None:
+    scripts = "\n".join(path.read_text(encoding="utf-8") for path in SCRIPTS.values())
+    toss, fall = map(int, re.search(r"TOSS = (\d+), FALL = (\d+)", scripts).groups())
+    assert f"--land: {toss + fall}ms" in TEMPLATE, "硬幣落下的時間，CSS 和程式要一樣"
+    for size in re.findall(r'matchMedia\("(\(\w+-width: \d+px\))"\)', scripts):
+        assert f"@media {size}" in TEMPLATE, f"CSS 沒有 {size}，畫面和程式會各換各的"
+
+
 def test_grid_columns_can_shrink_on_narrow_phones() -> None:
     # 只寫 1fr 的欄位不會縮得比內容窄，手機上就會超出框框。
     css = re.sub(r"minmax\([^()]*\)", "", TEMPLATE[: TEMPLATE.index("</style>")])

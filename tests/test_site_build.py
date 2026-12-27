@@ -501,10 +501,11 @@ def test_next_round_is_merged_only_when_nothing_but_dates_differs() -> None:
         later | {"tasks": ["推薦 1 位新戶"]},
         later | {"start": "2026-12-01"},
         later | {"days": 30},
+        later | {"starts": "next_day"},
     ]
     assert _run_logic(
         f"{json.dumps(candidates)}.map(o => isNextRound(o, {json.dumps(now)}, '2026-12-25'))"
-    ) == [True, False, False, False, False, False, False]
+    ) == [True, False, False, False, False, False, False, False]
 
 
 def test_card_hides_only_conditions_that_repeat_something_else() -> None:

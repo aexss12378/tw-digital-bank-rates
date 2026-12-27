@@ -574,9 +574,9 @@ function mainRule(o) {
   return o.rule;
 }
 
-// 銀行常把同一個優惠分期辦。later 還沒開始，而且利率、上限、對象、可領多久、要做的事都和 now 一樣，才算下一期。
+// 銀行常把同一個優惠分期辦。later 還沒開始，而且利率、上限、對象、可領多久、怎麼起算、要做的事都和 now 一樣，才算下一期。
 /** @type {(o: PageOffer) => string} */
-const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.unclear ?? null, o.need ?? null, o.tasks ?? []]);
+const sameTerms = o => JSON.stringify([o.tiers.map(t => [t.rate, t.up_to]), o.audience, Boolean(o.restricted), o.period ?? o.days ?? null, o.starts ?? null, o.ends ?? null, o.unclear ?? null, o.need ?? null, o.tasks ?? []]);
 /** @type {(later: PageOffer, now: PageOffer, today: string) => boolean} */
 const isNextRound = (later, now, today) => isFuture(later, today) && isOpen(now, today) && sameTerms(later) === sameTerms(now);
 
