@@ -174,6 +174,12 @@ def test_back_to_back_periods_with_the_same_terms_become_one_offer() -> None:
         assert len(periods(1.5, "2027-01-01", **only)) == 2
 
 
+def page_source() -> str:
+    """樣板和所有網頁程式的原始碼，以後新增的檔案也算在內。"""
+    files = [SITE_DIR / "page.html.j2", *sorted(SITE_DIR.rglob("*.js"))]
+    return "\n".join(path.read_text(encoding="utf-8") for path in files)
+
+
 def _run_logic(expression: str) -> object:
     """用 Node.js 執行網頁裡的計算，today 固定在 2026-12-25。"""
     node = shutil.which("node")
@@ -451,9 +457,7 @@ def test_card_marks_offers_that_need_more_than_opening_the_account() -> None:
 
 
 def test_page_has_no_left_accent_bar() -> None:
-    site = Path(__file__).parents[1] / "src/app/site"
-    source = "".join((site / name).read_text() for name in ("page.html.j2", "page.js"))
-    assert not re.search(r"border-left|border-inline-start|border-l-|borderLeft", source)
+    assert not re.search(r"border-left|border-inline-start|border-l-|borderLeft", page_source())
 
 
 def test_page_has_no_purple_blue_gradient_or_glowing_button() -> None:
@@ -837,7 +841,7 @@ def test_calculator_adds_up_money_and_ignores_keys_that_make_no_sense() -> None:
 
 def test_every_button_on_the_page_does_something() -> None:
     page = (SITE_DIR / "page.html.j2").read_text(encoding="utf-8")
-    code = (SITE_DIR / "page.js").read_text(encoding="utf-8")
+    code = page_source()
     handled = {
         'data-go="': "[data-go]",
         'data-key="': '$("keys").addEventListener("click"',
@@ -882,10 +886,9 @@ def test_best_answer_opens_the_fewest_accounts_that_earn_almost_the_most() -> No
 
 def test_no_animation_keeps_running_while_nobody_is_doing_anything() -> None:
     # 一直重複的動畫會讓打開的網頁持續占用 CPU。
-    for name in ("page.html.j2", "page.js"):
-        code = (SITE_DIR / name).read_text(encoding="utf-8")
-        assert "infinite" not in code
-        assert "setInterval" not in code
+    code = page_source()
+    assert "infinite" not in code
+    assert "setInterval" not in code
 
 
 def test_offers_below_the_line_are_left_out_until_asked_for() -> None:

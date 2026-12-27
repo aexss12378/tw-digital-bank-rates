@@ -5,9 +5,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import pytest
+from test_site_build import page_source
 
 from app.records import prepare_move, stop_old_program
-from app.site.build_site import SITE_DIR
 
 MINE = {
     "accounts": {"yuanta": {"view": "new", "amount": 50000}},
@@ -79,5 +79,4 @@ def test_old_saving_program_is_told_to_stop(home: Path) -> None:
 
 
 def test_page_never_asks_people_to_run_a_command() -> None:
-    for name in ("page.html.j2", "page.js"):
-        assert "uv run" not in (SITE_DIR / name).read_text(encoding="utf-8")
+    assert "uv run" not in page_source()

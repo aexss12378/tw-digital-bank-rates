@@ -1,5 +1,5 @@
 {
-  // 檢查網頁程式，不產生檔案。兩個檔案會放進同一個 <script>，所以共用變數。
+  // 檢查網頁程式，不產生檔案。所有檔案會放進同一個 <script>，所以共用變數。
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -12,5 +12,5 @@
     "lib": ["es2024", "dom", "dom.iterable"],
     "types": []
   },
-  "include": ["src/app/site/*.js", "src/app/site/*.d.ts"]
+  "include": ["src/app/site/**/*.js", "src/app/site/*.d.ts"]
 }

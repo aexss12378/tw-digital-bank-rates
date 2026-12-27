@@ -6,14 +6,20 @@ import pytest
 
 from app.site.build_site import SITE_DIR
 
+SCRIPTS = {path.relative_to(SITE_DIR).as_posix(): path for path in SITE_DIR.rglob("*.js")}
 TEMPLATE = (SITE_DIR / "page.html.j2").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("name", ["logic.js", "page.js"])
+def test_every_script_is_on_the_page_once() -> None:
+    included = re.findall(r'{% include "([^"]+\.js)" %}', TEMPLATE)
+    assert sorted(included) == sorted(SCRIPTS), "新的檔案要寫進 page.html.j2"
+    # 第一次畫出整頁時，其他檔案的東西都要準備好了。
+    assert included[-1] == "page/start.js"
+
+
+@pytest.mark.parametrize("name", sorted(SCRIPTS))
 def test_rates_are_always_written_with_percent(name: str) -> None:
-    code = (SITE_DIR / name).read_text(encoding="utf-8")
-    written = re.findall(r"\$\{([^{}]*)\}%", code)
-    assert written
+    written = re.findall(r"\$\{([^{}]*)\}%", SCRIPTS[name].read_text(encoding="utf-8"))
     # 四捨五入成整數的（例如小豬存了幾成）不是利率。
     wrong = [text for text in written if not text.startswith(("percent(", "Math.round("))]
     assert not wrong, "利率要寫成 percent(利率)，全頁的寫法才會一樣"

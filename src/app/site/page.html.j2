@@ -530,7 +530,7 @@
       .jars:has(#jar-list > :only-child) { width: calc(50% - 14px); }
       #jar-list:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
     }
-    /* 日曆放在小豬右邊，見 page.js 的 placeAgenda。 */
+    /* 日曆放在小豬右邊，見 page/start.js 的 placeAgenda。 */
     @media (min-width: 1100px) {
       .hero:has(.agenda:not([hidden])):has(~ main .jars:not([hidden])) { padding-bottom: 84px; }
       .hero .wrap:has(.agenda:not([hidden])) { grid-template-columns: minmax(0, 1fr) 312px 318px; gap: 0 24px; }
@@ -704,7 +704,24 @@
 <script>
 {% include "logic.js" %}
 
-{% include "page.js" %}
+{# 都在同一個 <script> 裡，照順序放：前面的先執行，start.js 最後。 #}
+{% include "page/base.js" %}
+
+{% include "page/record.js" %}
+
+{% include "page/ranking.js" %}
+
+{% include "page/pig.js" %}
+
+{% include "page/jars.js" %}
+
+{% include "page/split.js" %}
+
+{% include "page/agenda.js" %}
+
+{% include "page/changes.js" %}
+
+{% include "page/start.js" %}
 </script>
 </body>
 </html>
