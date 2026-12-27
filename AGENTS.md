@@ -17,7 +17,9 @@ uv run rates open      # 打開網頁
 ## 修改程式時
 
 - 一律用 `uv run`，不要用 `python`、`python3`、`pip`、`pip3`。
-- 改完執行 `uv run pytest`、`uv run ruff check src tests`、`uv run ruff format src tests`。
+- 改完執行 `uv run ruff format src tests`，再執行 `scripts/check.sh`（需要 Node.js 和 Google Chrome）。它檢查寫法、型別和所有測試，也會用 Chrome 打開網頁，把每個按鈕按過。GitHub 跑同一支，沒過就不會更新線上的網頁。
+- 檢查沒過就修程式，不要放寬檢查。修錯誤時，先加一個會因為這個錯誤而沒過的測試；畫面和操作的測試放在 `tests/test_page_in_browser.py`。
+- 給網頁的欄位寫在 `site/build_site.py` 的 `PageOffer`、`PageBank`。`site/page-data.d.ts` 是測試依這些欄位和樣板的 id 產生的，不要手改；改了欄位或 id 後，第一次檢查會更新它並顯示沒過，再跑一次就好。
 - 引用核對（`src/app/readers/reading.py`）是資料可信的關鍵，不要為了讓資料通過而放寬。
 - 到期日和分錢（`site/logic.js`）改動後，`tests/test_correctness.py` 一定要過：日期用銀行官網自己的範例核對，分錢和「所有放法試一遍」的結果比對。新的起算方式要連同官網範例一起加進測試。
 - 網頁的卡片不使用左側粗色裝飾線（`border-left`、`border-l-*`，或用陰影、偽元素畫出的同樣效果）。
@@ -43,7 +45,7 @@ uv run rates open      # 打開網頁
 
 ### 線上版（只有專案維護者需要）
 
-`.github/workflows/update.yml` 每週一更新線上版，在 GitHub 的 Actions 頁面按 Run workflow 可以馬上更新。改了程式並推上 `main`，也會用現有的利率重做網頁。
+`.github/workflows/update.yml` 每週一更新線上版，在 GitHub 的 Actions 頁面按 Run workflow 可以馬上更新。改了程式並推上 `main`，也會用現有的利率重做網頁。每次都先跑 `scripts/check.sh`，沒過就停下來，線上保留原本的網頁。
 
 | 步驟 | 程式 |
 |---|---|
@@ -55,6 +57,7 @@ uv run rates open      # 打開網頁
 - Claude 的通行碼放在 GitHub secret `CLAUDE_CODE_OAUTH_TOKEN`，用 `claude setup-token` 產生，一年要換一次。不要寫進檔案或對話。
 - 讀網頁的工作沒有寫入專案的權限，Claude 也不能執行指令或上網。不要放寬。
 - 核對沒過，或某一家超過 30 天抓不到時，其他銀行照樣更新，但這次執行會標成失敗，GitHub 會寄信。
+- `tests/test_yearly.py` 是時間到了就要補的資料，例如明年的國定假日。它在網頁更新以後才執行，沒過只會寄信，不會擋住利率更新。
 - 上海商銀不接受 GitHub 的電腦連線；臺灣企銀有時會跳出機器人檢查，不要讓程式去通過它。要更新這兩家，就在自己的電腦照上面的步驟更新利率，`finish` 沒有警告後執行 `scripts/save_data.sh`。
 
 ### 新增銀行

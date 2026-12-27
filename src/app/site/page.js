@@ -1,4 +1,5 @@
-const $ = id => document.getElementById(id);
+/** @type {<K extends keyof PageElements>(id: K) => PageElements[K]} */
+const $ = id => /** @type {any} */ (document.getElementById(id));
 const TOP = 20;
 const WARN_DAYS = 30;
 const JAR_TOP = 5;
@@ -19,15 +20,20 @@ const TOSS = 550, FALL = 320;
 
 const now = new Date();
 const TODAY = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+/** @type {PageBank[]} */
 const banks = JSON.parse($("data").textContent);
 const byId = new Map(banks.map(b => [b.id, b]));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
+/** @type {(amount: number) => string} */
 const yuan = amount => `${number.format(Math.round(amount))} 元`;
+/** @type {(iso: string) => string} */
 const slash = iso => iso.replaceAll("-", "/");
+/** @type {(o: PageOffer) => string} */
 const headline = o => `${o.tiers.length > 1 ? "最高 " : ""}${percent(topRate(o))}%`;
 const AUDIENCE = { new: "新戶", existing: "舊戶", all: "新舊戶皆可", unclear: "適用對象待確認" };
 
+/** @type {<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, ...children: (Node | string | null)[]) => HTMLElementTagNameMap[K]} */
 function el(tag, className = "", ...children) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -35,9 +41,10 @@ function el(tag, className = "", ...children) {
   return node;
 }
 const SVG = "http://www.w3.org/2000/svg";
+/** @type {(tag: string, attributes: Record<string, string | number>, ...children: (Node | string)[]) => SVGElement} */
 function svg(tag, attributes, ...children) {
   const node = document.createElementNS(SVG, tag);
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
   node.append(...children);
   return node;
 }
@@ -50,13 +57,17 @@ function fromBrowser(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
 // 沒有的話，看以前分成三份存的（at 當作 0）；MOVED 是舊版存在檔案裡的紀錄（move.js），比較新才用。
+/** @type {Kept} */
 const kept = newerRecord(
   fromBrowser(RECORD) ?? { at: 0, accounts: fromBrowser("jars"), past: fromBrowser("past"), plan: fromBrowser("plan") },
   typeof MOVED === "object" ? MOVED : null);
+/** @type {Accounts} */
 let mine = kept.accounts || {};
 // past：已經是舊戶的銀行。和 mine 分開存，帳戶拿出來也還記得。
+/** @type {string[]} */
 let past = kept.past || [];
 // plan：分錢用的。total 是總共多少錢，skip 是不想開的，banks 是自己說已經有的，其中 fresh 還是新戶。
+/** @type {Plan} */
 const plan = { total: null, banks: [], fresh: [], skip: [], ...kept.plan };
 const recordText = () => JSON.stringify({ accounts: mine, past, plan });
 let savedText = recordText(), savedAt = fromBrowser(RECORD)?.at ?? 0, leaving = false;
@@ -102,6 +113,7 @@ function replaceAll(record) {
 }
 // 自動備份：使用者選一次檔案，之後每次修改都寫進去。瀏覽器不支援時不顯示，仍可自己下載。
 // backup 是 {handle, at, when}：選的檔案、備份到哪一次修改、什麼時候寫的。瀏覽器只准把檔案存在 IndexedDB。
+/** @type {Backup | null} */
 let backup = null, refused = false, writing = Promise.resolve();
 const hasRecord = () => Boolean(Object.keys(mine).length || past.length || plan.total || plan.banks.length);
 function backupStore(mode, act) {
@@ -172,6 +184,7 @@ function setPast(id, isPast) {
   past = past.filter(item => item !== id);
   if (isPast) past.push(id);
 }
+/** @type {(bank: PageBank) => View} */
 const viewOf = bank => standing(bank.id, mine[bank.id], past, TODAY);
 // 銀行下架後移除之前存下的帳戶。
 for (const id of Object.keys(mine)) if (!byId.has(id)) delete mine[id];
@@ -179,7 +192,9 @@ for (const key of ["banks", "fresh"]) plan[key] = plan[key].filter(id => byId.ha
 // 拿掉的只算這一次：重新打開或換金額就全部重新算，不然自己會忘記拿掉過。
 plan.skip = [];
 
+/** @type {(bank: PageBank) => PageOffer | undefined} */
 const savedOffer = bank => bank.offers.find(o => o.id === mine[bank.id].offer);
+/** @type {(bank: PageBank) => void} */
 function noteUntil(bank) {
   const o = savedOffer(bank);
   if (!o) return;
@@ -190,12 +205,14 @@ function noteUntil(bank) {
 // 已經過了新戶期的不重算，銀行再辦一次新戶優惠時才不會又變回新戶。
 for (const id of Object.keys(mine)) isGrown(mine[id], TODAY) ? setPast(id, true) : noteUntil(byId.get(id));
 
+/** @type {(bank: PageBank) => PageOffer | null} */
 function chosen(bank) {
   if (isGrown(mine[bank.id], TODAY)) return afterNew(bank, TODAY);
   return savedOffer(bank)
     ?? bestLong(bank, viewOf(bank), TODAY) ?? bestShort(bank, viewOf(bank), TODAY);
 }
 // 這一家現在的狀況；usable 是 false 代表已經領不到。
+/** @type {(bank: PageBank) => Jar} */
 function jarOf(bank) {
   const saved = mine[bank.id];
   const o = chosen(bank);
@@ -214,6 +231,7 @@ function jarOf(bank) {
   };
 }
 
+/** @type {(bank: PageBank) => HTMLElement} */
 function token(bank) {
   const node = el("span", "token");
   if (bank.icon) {
@@ -226,12 +244,15 @@ function token(bank) {
   return node;
 }
 // 顏色放在整頁共用的變數，清單和卡片上的同一家才會一起換色。
+/** @type {(node: HTMLElement, bank: PageBank) => void} */
 const paint = (node, bank) => node.style.setProperty("--color", `var(--c-${bank.id})`);
 
+/** @type {(offers: PageOffer[]) => string | undefined} */
 const nextStart = offers => offers.filter(o => isFuture(o, TODAY)).map(o => o.start).sort()[0];
 const startText = iso => `${shortDate(iso, TODAY)} 開始`;
 
 /* 排名 */
+/** @type {Map<string, HTMLLIElement>} */
 const cards = new Map();
 let expanded = false;
 
@@ -243,14 +264,17 @@ function insertCoin() {
       svg("g", { class: "drop" }, svg("use", { href: "#gold", x: 10, y: 4, width: 28, height: 28 }))));
 }
 
+/** @type {(bank: PageBank) => HTMLLIElement} */
 function makeCard(bank) {
   const id = `more-${bank.id}`;
+  /** @type {HTMLElement} */
   let mark = el("span", "mark", bank.account[0]);
   mark.setAttribute("aria-hidden", "true");
   if (bank.icon) {
-    mark = el("img", "mark");
-    mark.src = `icons/${bank.icon}`;
-    mark.alt = "";
+    const image = el("img", "mark");
+    image.src = `icons/${bank.icon}`;
+    image.alt = "";
+    mark = image;
   }
   const open = el("button", "open", !bank.own_name || bank.account.includes(bank.name) ? null : el("span", "bank-name", `${bank.name} `), bank.account);
   open.type = "button";
@@ -286,6 +310,7 @@ function makeCard(bank) {
   return card;
 }
 
+/** @type {(o: PageOffer) => HTMLElement} */
 function tierRows(o) {
   const list = el("div", "tiers");
   let from = 0;
@@ -298,6 +323,7 @@ function tierRows(o) {
 }
 
 // 小豬拖著泳圈：圈裡是建議存的金額；圈分成幾段，長度是那段能存的錢，顏色越深利率越高。
+/** @type {(stop: Stop) => SVGElement} */
 function stopPicture({ amount, parts }) {
   const x = 72, y = 60;
   const whole = amount % 1e4 === 0;
@@ -333,7 +359,9 @@ function stopPicture({ amount, parts }) {
 }
 
 // 先寫會影響決定的幾行；完整條件和官網原文按了才展開。
+/** @type {(o: PageOffer, folded: boolean, nextRound?: PageOffer, kind?: string) => HTMLElement} */
 function offerDetail(o, folded, nextRound, kind = "") {
+  /** @returns {[HTMLElement, (name: string, ...content: (Node | string | null)[]) => void]} */
   const rows = () => {
     const table = el("dl", "terms num");
     const add = (name, ...content) => content.some(Boolean) && table.append(el("dt", "", name), el("dd", "", ...content));
@@ -391,13 +419,16 @@ function offerDetail(o, folded, nextRound, kind = "") {
     isFuture(o, TODAY) ? el("span", "task", startText(o.start)) : null), ...body);
 }
 
+/** @type {(o: PageOffer) => (Node | string)[]} */
 const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(o)), el("small", "", "%")];
 // 手機窄，「12/31 前加入」只留「12/31 前」。
+/** @type {(list: any[]) => (Node | string)[]} */
 const facts = list => list.flatMap((fact, i) => {
   const join = fact.endsWith("加入");
   return [i ? "・" : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
 });
 
+/** @type {(card: HTMLLIElement, row: Row) => void} */
 function fillCard(card, { bank, old, easy, gift, soon }) {
   const owned = Boolean(mine[bank.id]);
   card.classList.toggle("in", owned);
@@ -464,11 +495,15 @@ function renderRanking() {
 }
 
 /* 小豬 */
+/** @type {Map<string, CoinNode>} */
 const coins = new Map();
+/** @type {Map<string, HTMLLIElement>} */
 const jars = new Map();
+/** @type {(id: string | null) => CoinNode | undefined} */
 const coinOf = id => [...coins.values()].find(x => x.members.includes(id));
 
 // 每枚都畫成半徑 30，再縮放成該有的大小。
+/** @type {(key: string) => CoinNode} */
 function makeCoin(key) {
   const bank = byId.get(key);
   const face = bank?.icon ? svg("image", { href: `icons/${bank.icon}`, x: -12, y: -12, width: 24, height: 24 })
@@ -485,6 +520,7 @@ function makeCoin(key) {
   return { node, members: [], spot: null };
 }
 
+/** @type {(members: string[]) => void} */
 function openJar(members) {
   if (members.length > 1 || !jars.get(members[0]).checkVisibility()) showAllJars();
   const jar = jars.get(members[0]);
@@ -495,7 +531,9 @@ function openJar(members) {
 }
 
 // 正在改哪一家：那一行才出現「−」「＋」，小豬裡的那一枚維持原色，其他變淡。
+/** @type {string | null} */
 let editing = null;
+/** @type {(id: string | null) => void} */
 function editJar(id) {
   if (editing !== id) {
     const old = jars.get(editing);
@@ -512,6 +550,7 @@ document.addEventListener("pointerdown", event => {
   if (editing && !event.target.closest(".jar.editing, #pig, #earners")) editJar(null);
 });
 // 一行下面同時只展開一種：選方案，或選哪天開始領。
+/** @type {(jar: HTMLElement, name: string | null) => void} */
 function showPanel(jar, name) {
   for (const [button, panel] of [[".pick", ".plan"], [".start", ".month"]]) {
     jar.querySelector(panel).hidden = panel !== name;
@@ -523,19 +562,23 @@ function lightCoin() {
   for (const x of coins.values()) x.node.classList.toggle("dim", Boolean(lit) && x !== lit);
 }
 
+/** @type {(owned: Jar[]) => number} */
 function shareOf(owned) {
   const goal = owned.reduce((sum, x) => sum + Math.max(x.goal, x.amount), 0);
   return goal ? owned.reduce((sum, x) => sum + x.amount, 0) / goal : 0;
 }
 
 // 位置只看有哪幾枚、多大；拉金額時不必重算。
+/** @type {Layout} */
 let layout = { key: "", spots: [] };
+/** @type {(owned: Jar[]) => void} */
 function renderPig(owned) {
   const picked = pickCoins(owned.map(x => ({ id: x.bank.id, amount: x.amount, goal: x.goal, metal: x.metal })), MOST_COINS);
   const layoutKey = picked.map(x => `${x.members.map(m => m.id)}:${x.r}`).join("|");
   if (layout.key !== layoutKey) layout = { key: layoutKey, spots: placeCoins(picked.map(x => x.r), BELLY) };
   const keys = new Set();
   const names = [];
+  /** @type {[CoinNode, number][]} */
   const moves = picked.map(({ members, amount, goal }, i) => {
     const many = members.length > 1;
     const key = many ? "others" : members[0].id;
@@ -567,6 +610,7 @@ function renderPig(owned) {
 }
 
 // 選「哪天開戶」的小日曆；哪天開始領，照官網的規則算，在按鈕下面展開；選好就收起來。
+/** @type {(bank: PageBank) => { button: HTMLButtonElement; panel: HTMLElement }} */
 function startPicker(bank) {
   const button = el("button", "start num");
   const panel = el("div", "month num");
@@ -600,8 +644,10 @@ function startPicker(bank) {
     const node = plain("turn", arrow, label, () => {
       draw(moveMonth(shown, by));
       // 換月後按鈕會重畫，讓鍵盤留在同一個位置。
-      const same = panel.querySelectorAll(".turn")[by < 0 ? 0 : 1];
-      (same.disabled ? panel.querySelector(".turn") : same).focus();
+      /** @type {NodeListOf<HTMLButtonElement>} */
+      const turns = panel.querySelectorAll(".turn");
+      const same = turns[by < 0 ? 0 : 1];
+      (same.disabled ? turns[0] : same).focus();
     });
     // 還沒到的月份不能選。
     node.disabled = by > 0 && shown >= TODAY.slice(0, 7);
@@ -618,7 +664,7 @@ function startPicker(bank) {
         node.disabled = date > TODAY;
         node.classList.toggle("today", date === TODAY);
         node.setAttribute("aria-pressed", String(date === picked));
-        if (!i) node.style.gridColumnStart = blanks + 1;
+        if (!i) node.style.gridColumnStart = String(blanks + 1);
         return node;
       }));
     panel.replaceChildren(
@@ -639,8 +685,9 @@ function startPicker(bank) {
       return;
     }
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
-    const all = [...panel.querySelectorAll(".day:enabled")];
-    const at = all.indexOf(document.activeElement);
+    /** @type {NodeListOf<HTMLElement>} */
+    const all = panel.querySelectorAll(".day:enabled");
+    const at = [...all].findIndex(day => day === document.activeElement);
     if (!step || at < 0) return;
     event.preventDefault();
     all[at + step]?.focus();
@@ -648,6 +695,7 @@ function startPicker(bank) {
   return { button, panel };
 }
 
+/** @type {(bank: PageBank) => HTMLLIElement} */
 function makeJar(bank) {
   const amount = el("input");
   Object.assign(amount, { type: "number", min: 0, step: "any", inputMode: "decimal" });
@@ -687,7 +735,7 @@ function makeJar(bank) {
     button.setAttribute("aria-label", `${bank.account} ${label}`);
     const step = () => {
       mine[bank.id].amount = stepAmount(jarOf(bank).amount, by);
-      amount.value = mine[bank.id].amount / 1e4;
+      amount.value = String(mine[bank.id].amount / 1e4);
       renderJars();
       if (!mine[bank.id].amount) stop();
     };
@@ -849,8 +897,10 @@ function renderJars() {
 
 /* 填了總金額就直接給最划算的分法；不想開的按信封拿掉，剩下的重新算。 */
 // 和排名一樣先當新戶，除非記得是舊戶，或自己在信封下面改成舊戶。
+/** @type {(id: string, back?: string | null) => View} */
 const planView = (id, back) => viewOf(byId.get(id)) === "existing" || id !== back && plan.banks.includes(id) && !plan.fresh.includes(id) ? "existing" : "new";
 // 已經在領的方案要照原本的算，就算銀行已經不收新的人。
+/** @type {(bank: PageBank) => PageOffer | null} */
 function heldOffer(bank) {
   const saved = mine[bank.id];
   if (!saved || isGrown(saved, TODAY)) return null;
@@ -859,6 +909,7 @@ function heldOffer(bank) {
   return fits && isUsable(o, saved.start, TODAY) ? o : null;
 }
 // back：假設把這一家加回來，會怎麼分。
+/** @type {(back?: string) => Omit<SplitPlan, "earn" | "count"> & { count?: number }} */
 function planned(back) {
   const choices = banks.filter(bank => bank.id === back || !plan.skip.includes(bank.id)).map(bank => {
     const view = planView(bank.id, plan.skip.includes(back) ? null : back), held = heldOffer(bank);
@@ -869,6 +920,7 @@ function planned(back) {
   return bestAnswer(splitPlans(plan.total ?? 0, choices, TODAY)) ?? { puts: {}, left: plan.total ?? 0 };
 }
 const TILTS = [[0, 0], [2.5, 4], [-3, -5], [3, 7], [-2, -8], [1, 2]];
+/** @type {(amount: number) => SVGElement} */
 function envelope(amount) {
   const count = noteCount(amount);
   const notes = TILTS.slice(0, count).map(([dx, turn], i) => {
@@ -890,9 +942,11 @@ function envelope(amount) {
     svg("path", { d: "M6 53q0-3 3-1l37 23q4 2.5 8 0l37-23q3-2 3 1v37q0 6-6 6H12q-6 0-6-6z", fill: "#ffcb2e" }),
     svg("path", { d: "M9 94 40 72M91 94 60 72", stroke: "#efb51c", "stroke-width": 2, "stroke-linecap": "round" }));
 }
+/** @type {Map<string, HTMLElement>} */
 const envelopes = new Map(), spares = new Map();
 // 電腦上平常只有右下角的小計算機，按了才打開。
 let splitOpen = false;
+/** @type {(bank: PageBank, skipped: boolean) => void} */
 function setSkipped(bank, skipped) {
   plan.skip = plan.skip.filter(id => id !== bank.id);
   if (skipped) plan.skip.push(bank.id);
@@ -901,6 +955,7 @@ function setSkipped(bank, skipped) {
   (skipped ? spares.get(bank.id) : envelopes.get(bank.id)?.querySelector(".seal"))?.focus({ preventScroll: true });
   $("said").textContent = `${bank.account} ${skipped ? "拿掉" : "加回來"}了，${$("split-when").textContent} ${$("split-earn").textContent} 元`;
 }
+/** @type {(bank: PageBank) => HTMLLIElement} */
 function makeEnvelope(bank) {
   const seal = el("button", "seal", el("span", "drawing"), token(bank));
   seal.type = "button";
@@ -919,6 +974,7 @@ function makeEnvelope(bank) {
   return el("li", "envelope num", seal, el("span", "whose", bank.account), el("b", "put"), el("span", "get"),
     el("p", "tail", who, el("span", "lasts"), el("span", "chore", "任務")));
 }
+/** @type {(bank: PageBank) => HTMLButtonElement} */
 function makeSpare(bank) {
   const button = el("button", "spare", token(bank), el("small", "", bank.account));
   button.type = "button";
@@ -934,7 +990,7 @@ function renderSplit() {
   const ids = Object.keys(puts).sort((a, b) => puts[b].amount - puts[a].amount);
   const earn = id => monthly(puts[id].offer, puts[id].amount, TODAY);
   $("split").classList.toggle("unfolded", splitOpen);
-  $("calc-open").setAttribute("aria-expanded", splitOpen);
+  $("calc-open").setAttribute("aria-expanded", String(splitOpen));
   $("calc-shows").textContent = plan.total ? number.format(Math.round(plan.total / 1e4)).slice(0, 6) : "0";
   for (const [id, node] of envelopes) if (!ids.includes(id)) { node.remove(); envelopes.delete(id); }
   ids.forEach((id, i) => {
@@ -949,7 +1005,7 @@ function renderSplit() {
       node.dataset.notes = count;
       node.querySelector(".drawing").replaceChildren(envelope(amount));
     }
-    const text = wan(amount).replace(" 萬元", "萬").replace(" 元", "元");
+    const text = wan(amount).replace(/ ([萬億])元$/, "$1").replace(" 元", "元");
     node.querySelector(".put").textContent = text;
     node.querySelector(".get").textContent = `+${number.format(Math.round(earn(id)))}`;
     node.querySelector(".seal").setAttribute("aria-label", `${bank.account} ${text}，按一下不要這一家`);
@@ -1019,13 +1075,15 @@ function applySplit() {
 
 /* 手機的底部分頁。電腦上全部都看得到，切換只影響手機。 */
 const phone = matchMedia("(max-width: 700px)");
+/** @type {Record<string, number>} */
 const scrolled = {};
+/** @type {(tab: string) => void} */
 function setTab(tab) {
   const before = document.body.dataset.tab;
   if (tab !== before) scrolled[before] = scrollY;
   document.body.dataset.tab = tab;
   try { sessionStorage.setItem("tab", tab); } catch {}
-  for (const button of $("tabs").children) {
+  for (const button of $("tabs").querySelectorAll("button")) {
     if (button.dataset.go === tab) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
@@ -1036,7 +1094,9 @@ function setTab(tab) {
   scrollTo({ top: tab === before ? 0 : scrolled[tab] ?? 0, behavior: "instant" });
 }
 // 每月利息是誰給的：越長的一段給得越多，按下去看那一家。
+/** @type {Map<string, HTMLButtonElement>} */
 const earners = new Map();
+/** @type {(owned: Jar[]) => void} */
 function renderEarners(owned) {
   const parts = splitEarners(owned.map(x => ({ id: x.bank.id, earn: x.earn })), MOST_EARNERS);
   const keyOf = ids => ids.length > 1 ? "others" : ids[0];
@@ -1054,7 +1114,7 @@ function renderEarners(owned) {
     }
     const node = earners.get(key);
     node.ids = ids;
-    node.style.flexGrow = Math.round(earn);
+    node.style.flexGrow = String(Math.round(earn));
     node.querySelector("b").textContent = number.format(Math.round(earn));
     if (many) node.querySelector("span").textContent = `${ids.length} 家`;
     node.setAttribute("aria-label", `${many ? `其他 ${ids.length} 家` : byId.get(key).account} 每月 ${yuan(earn)}`);
@@ -1069,7 +1129,9 @@ function renderEarners(owned) {
 /* 優惠日曆 */
 const AGENDA_TOP = 3;
 let agendaMonth = TODAY.slice(0, 7);
+/** @type {CalendarDay[]} */
 let agenda = [];
+/** @type {(owned: Jar[]) => void} */
 function renderAgenda(owned) {
   agenda = calendarEvents(banks, owned.map(({ bank, o, usable, amount }) =>
     ({ id: bank.id, amount, date: usable ? lastDay(o, mine[bank.id].start) : null })), viewOf, TODAY);
@@ -1127,6 +1189,7 @@ function drawAgenda() {
 }
 
 // 從那一格長出泡泡，列出當天每一家。上面三週往下長，其他往上長；往上會超出網頁頂端時改成往下。
+/** @type {(day: CalendarDay, at: number, cell: HTMLElement) => void} */
 function openDay({ date, due, join, start }, at, cell) {
   const day = shortDate(date, TODAY);
   const part = (title, items, value) => {
@@ -1158,8 +1221,8 @@ function openDay({ date, due, join, start }, at, cell) {
     ...part(`${day} 前加入`, join, rate), ...part(`${day} 開始`, start, rate));
   bubble.setAttribute("role", "dialog");
   bubble.setAttribute("aria-label", cell.getAttribute("aria-label"));
-  bubble.style.setProperty("--column", at % 7);
-  bubble.style.setProperty("--row", Math.floor(at / 7));
+  bubble.style.setProperty("--column", String(at % 7));
+  bubble.style.setProperty("--row", String(Math.floor(at / 7)));
   const place = () => {
     bubble.classList.toggle("up", at >= 21);
     bubble.classList.toggle("down", at < 21);
@@ -1191,10 +1254,12 @@ function openDay({ date, due, join, start }, at, cell) {
   bubble.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
 }
 
+/** @type {(by: number) => void} */
 function turnAgenda(by) {
   agendaMonth = moveMonth(agendaMonth, by);
   drawAgenda();
   // 翻到底時按鈕不能再按，把鍵盤移到另一個按鈕上。
+  /** @type {("agenda-back" | "agenda-next")[]} */
   const [same, other] = by < 0 ? ["agenda-back", "agenda-next"] : ["agenda-next", "agenda-back"];
   if ($(same).disabled) $(other).focus({ preventScroll: true });
 }
@@ -1203,6 +1268,7 @@ function turnAgenda(by) {
 let shownTotal = 0, goalTotal = 0, counting = 0;
 
 // 存錢時等硬幣落進肚子，金額才往上跳。
+/** @type {(target: number) => void} */
 function showTotal(target) {
   const write = value => {
     shownTotal = value;
@@ -1226,6 +1292,7 @@ function showTotal(target) {
 const isPigAway = () => $("pig").getBoundingClientRect().bottom < 80;
 let resting = 0;
 // 硬幣拋進豬背，落進肚子。要在更新畫面之前呼叫，肚子裡的硬幣才會等它落下再動。
+/** @type {(bank: PageBank, from: DOMRect) => void} */
 function saveCoin(bank, from) {
   if (calm.matches) return;
   // 大的小豬不在畫面上時，投給訊息條上的小小豬；訊息條沒出現（例如在改金額）就不演。
@@ -1255,7 +1322,7 @@ function saveCoin(bank, from) {
   const target = coinOf(bank.id);
   const spot = target?.spot ?? { x: BELLY.x, y: BELLY.y + 30 };
   const falling = svg("g", {}, svg("use", { href: "#gold", x: -9, y: -9, width: 18, height: 18 }));
-  falling.style.opacity = 0;
+  falling.style.opacity = "0";
   if (target) $("falling").append(falling);
   const land = TOSS + FALL;
   const total = land + 350;
@@ -1268,7 +1335,7 @@ function saveCoin(bank, from) {
   // 落下時彈出三點金光。
   for (const [dx, height] of [[-26, 20], [4, 30], [28, 18]]) {
     const splash = svg("circle", { cx: spot.x, cy: spot.y, r: 3.5, fill: "#ffd95a" });
-    splash.style.opacity = 0;
+    splash.style.opacity = "0";
     $("falling").append(splash);
     const jump = splash.animate([
       { transform: "none", opacity: 1, easing: "ease-out" },
@@ -1290,6 +1357,7 @@ function saveCoin(bank, from) {
   }, land + 2800);
 }
 
+/** @type {(bank: PageBank, box: HTMLInputElement) => void} */
 function toggle(bank, box) {
   const from = box.getBoundingClientRect();
   const added = box.checked;
@@ -1327,6 +1395,7 @@ function toggle(bank, box) {
   card.scrollIntoView({ block: "nearest" });
 }
 
+/** @type {(bank: PageBank) => void} */
 function takeOut(bank) {
   const before = mine[bank.id];
   const place = jarOrder.indexOf(bank.id);
@@ -1344,6 +1413,7 @@ function takeOut(bank) {
 
 let undo = null, undoTimer = 0;
 // 手機的訊息條要放小豬和金額，位置不夠時用 short。
+/** @type {(text: string, action: () => void, short?: string) => void} */
 function offerUndo(text, action, short = text) {
   undo = action;
   $("undo-text").textContent = isPigAway() ? short : text;
@@ -1360,6 +1430,7 @@ function offerUndo(text, action, short = text) {
 
 // 重新排名後，讓每張卡從原本的位置滑到新位置。
 // still 是要留在原位的那一區：第一次投幣時上面會多出存摺，不能把正在看的排名往下推。
+/** @type {(still?: HTMLElement | null) => void} */
 function changed(still = null) {
   const top = still?.getBoundingClientRect().top;
   const before = new Map([...cards.values()].filter(c => c.isConnected && !c.hidden).map(c => [c, c.getBoundingClientRect().top]));
@@ -1386,6 +1457,7 @@ const roomy = matchMedia("(min-width: 1100px)");
 const placeAgenda = () => roomy.matches ? document.querySelector(".hero .wrap").append($("agenda")) : $("jars").after($("agenda"));
 
 // 會換掉現有紀錄的按鈕，要按第二次才做；還沒有紀錄就直接做。
+/** @type {(button: HTMLButtonElement, question: string, act: () => void) => void} */
 function sureFirst(button, question, act) {
   const text = button.textContent;
   let sure = false;
@@ -1398,8 +1470,6 @@ function sureFirst(button, question, act) {
   button.addEventListener("blur", reset);
 }
 sureFirst($("clear"), "確定清除？無法復原", clearAll);
-$("auto-backup").addEventListener("click", turnOnBackup);
-loadBackup();
 $("backup").addEventListener("click", () => {
   const link = el("a");
   link.href = URL.createObjectURL(new Blob([recordText()], { type: "application/json" }));
@@ -1418,6 +1488,8 @@ $("backup-file").addEventListener("change", async event => {
 
 if (banks.length) {
   placeAgenda();
+  $("auto-backup").addEventListener("click", turnOnBackup);
+  loadBackup();
   roomy.addEventListener("change", placeAgenda);
   $("more-jars").addEventListener("click", showAllJars);
   const screen = $("split-total");
@@ -1431,7 +1503,7 @@ if (banks.length) {
     save();
     renderSplit();
   };
-  screen.value = plan.total ? plan.total / 1e4 : "";
+  screen.value = plan.total ? String(plan.total / 1e4) : "";
   $("calc").classList.toggle("typing", !plan.total);
   screen.addEventListener("focus", () => $("calc").classList.add("typing"));
   screen.addEventListener("click", () => $("calc").classList.add("typing"));

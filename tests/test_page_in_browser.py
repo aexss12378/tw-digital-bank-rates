@@ -1,0 +1,775 @@
+"""用真正的 Chrome 打開網頁，操作一遍。畫面和操作上的錯誤，只看程式碼看不出來。
+
+日期固定在 2026-12-26，資料是假的，但長度和真的差不多。
+"""
+
+import json
+import re
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+from test_site_build import _offer
+
+from app.models import DashboardPayload, NormalizedOffer
+from app.site.build_site import build_site
+
+api = pytest.importorskip("playwright.sync_api", reason="uv run --group check 才有")
+
+RECORD = "tw-digital-bank-rates"
+# 台灣早上 8 點以前，世界標準時間還是前一天，日期最容易算錯。
+NOW = "2026-12-26T07:00:00+08:00"
+Open = Callable[..., Any]
+
+
+def _bank(bank_id: str, account: str, *offers: tuple[str, object, dict]) -> list[NormalizedOffer]:
+    return [
+        _offer(
+            bank_id,
+            audience,
+            max(rate for rate, _ in tiers),
+            offer_id=f"{bank_id}:{i}",
+            account_name=account,
+            tiers=[{"rate": rate, "up_to": up_to} for rate, up_to in tiers],
+            source_quote=f"活存年利率 {tiers[0][0]:g}%",
+            **extra,
+        )
+        for i, (audience, tiers, extra) in enumerate(offers)
+    ]
+
+
+# 銀行把兩個利率相加時，會出現 2.0549999999999997 這種數字，所以很多家都用這種利率。
+UGLY = 1.23 + 0.825
+
+
+def _banks() -> list[NormalizedOffer]:
+    month = {"benefit_days": 30, "benefit_starts": "joined", "benefit_ends": "months"}
+    year_end = {"promo_end_date": "2026-12-31"}
+    tasks = {"task_summary": "以下 4 選 1；當月平均財富達30萬元；台幣換外幣單筆達5,000元"}
+    return [
+        *_bank(
+            "yuanta",
+            "元大數位帳戶",
+            ("new", [(12, 50000), (0.825, 499999), (1.125, None)], month | year_end),
+            ("existing", [(UGLY, None)], {"promo_end_date": "2027-03-31"}),
+        ),
+        *_bank(
+            "ubot",
+            "New New Bank",
+            ("new", [(10, 150000)], month | {"promo_end_date": "2027-06-30"}),
+            ("existing", [(3, 400000)], {"join_by": "2026-12-31"}),
+        ),
+        *_bank(
+            "dawho",
+            "DAWHO",
+            ("all", [(2.9, 300000)], tasks),
+            ("all", [(UGLY, None)], {}),
+        ),
+        *_bank("chb", "e財寶", ("all", [(4, 100000), (1, None)], {"min_balance": 400000})),
+        *_bank("fubon", "富邦數位帳戶", ("new", [(8, 100000)], {"promo_start_date": "2027-01-04"})),
+        *_bank(
+            "tcb", "合庫數位帳戶", ("all", [(UGLY - 0.5, None)], {"promo_end_date": "2027-01-15"})
+        ),
+        # 家數多，排名才會有收起來的，日曆同一天才會有很多家。
+        *(
+            offer
+            for i in range(22)
+            for offer in _bank(
+                f"bank{i}",
+                f"第{i}銀行數位帳戶",
+                ("all", [(UGLY + i / 100, 100000)], {"join_by": "2026-12-31"}),
+            )
+        ),
+    ]
+
+
+def _build(folder: Path, offers: list[NormalizedOffer]) -> Path:
+    data = folder / "data"
+    data.mkdir()
+    payload = DashboardPayload(generated_at=datetime(2026, 12, 26, tzinfo=UTC), offers=offers)
+    (data / "latest.json").write_text(payload.model_dump_json(), encoding="utf-8")
+    return build_site(data, folder / "docs")
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return _build(tmp_path_factory.mktemp("site"), _banks())
+
+
+@pytest.fixture(scope="module")
+def browser() -> Iterator[Any]:
+    with api.sync_playwright() as playwright:
+        chrome = playwright.chromium.launch(channel="chrome")
+        yield chrome
+        chrome.close()
+
+
+# 每個測試從頭到尾看著畫面上出現過的字：利率不能有多餘的位數，也不能把程式的空值寫出來。
+WATCH_TEXT = r"""
+const good = /(^|[^\d.])\d+(\.\d{0,2}[1-9])?\s*%/;
+function look(text) {
+  if (/undefined|NaN|null|Invalid Date|\[object/.test(text)) console.error(`寫出空值：${text}`);
+  if (/\d\s*%/.test(text) && !good.test(text)) console.error(`利率沒有用 percent() 寫：${text}`);
+}
+new MutationObserver(changes => {
+  for (const { target, type, addedNodes } of changes) {
+    if (type === "attributes") { look(target.ariaLabel ?? ""); continue; }
+    for (const added of addedNodes) {
+      const node = added.nodeType === 1 ? added : added.parentElement;
+      if (!node) continue;
+      for (const part of [node, ...node.querySelectorAll("*")]) {
+        if (part.closest("script, style")) continue;
+        look(part.ariaLabel ?? "");
+        for (const text of part.childNodes) {
+          if (text.nodeType !== 3) continue;
+          // 「%」常常另外放在小字裡，數字在它前面。
+          const alone = text.data.trim() === "%";
+          look(alone ? `${part.previousSibling?.textContent ?? ""}%` : text.data);
+        }
+      }
+    }
+  }
+}).observe(document, { subtree: true, childList: true, attributes: true,
+  attributeFilter: ["aria-label"] });
+"""
+
+
+@pytest.fixture
+def errors() -> list[str]:
+    return []
+
+
+@pytest.fixture
+def show(browser: Any, site: Path, errors: list[str]) -> Iterator[Open]:
+    """打開網頁；record 是先存在瀏覽器裡的紀錄。過程中網頁程式出錯，測試就不過。"""
+    contexts = []
+
+    def note(message: Any) -> None:
+        # 平常沒有 move.js，找不到是正常的。
+        if message.type == "error" and "move.js" not in message.location.get("url", ""):
+            errors.append(message.text)
+
+    def start(
+        width: int = 390,
+        record: dict | None = None,
+        page_file: Path = site,
+        still: bool = True,
+        script: str = "",
+    ) -> Any:
+        context = browser.new_context(
+            viewport={"width": width, "height": 800},
+            # 手機的捲軸不佔寬度；用電腦的模式，在 Linux 上會窄 15px。
+            is_mobile=width <= 700,
+            has_touch=width <= 700,
+            timezone_id="Asia/Taipei",
+            locale="zh-TW",
+            reduced_motion="reduce" if still else "no-preference",
+        )
+        contexts.append(context)
+        context.set_default_timeout(3000)
+        page = context.new_page()
+        page.add_init_script(WATCH_TEXT)
+        page.add_init_script(script)
+        page.clock.set_fixed_time(NOW)
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", note)
+        page.goto(page_file.as_uri())
+        if record is not None:
+            page.evaluate(
+                "([key, text]) => localStorage.setItem(key, text)", [RECORD, json.dumps(record)]
+            )
+            page.reload()
+        return page
+
+    yield start
+    for context in contexts:
+        context.close()
+    assert errors == []
+
+
+def _record(**accounts: dict) -> dict:
+    return {"at": 1, "accounts": accounts, "past": [], "plan": None}
+
+
+def _saved(page: Any) -> dict:
+    return page.evaluate("key => JSON.parse(localStorage.getItem(key))", RECORD)
+
+
+MINE = _record(
+    yuanta={"view": "new", "offer": "yuanta:0", "amount": 50000, "start": "2026-12-20"},
+    ubot={"view": "new", "offer": "ubot:0", "amount": 1388888, "start": "2026-12-01"},
+    chb={"view": "existing", "offer": "chb:0", "amount": None},
+    tcb={"view": "existing", "offer": "tcb:0", "amount": 100000},
+)
+
+# 框框裡的東西不能超出框框，一行的字不能折行或被切掉。
+LAYOUT = """() => {
+  const boxes = [".more", ".terms", ".month", ".agenda", ".jars", ".sheet", ".ticket", ".bubble",
+    ".undo", ".calc", ".split-result", ".tabs", ".hero"].join();
+  const oneLine = ["#agenda-soon", "#undo-text", "#undo-total", ".about span", ".rate", ".earn",
+    ".metals", ".put", ".get"].join();
+  const wrong = new Set(), root = document.documentElement;
+  const seen = node => node.checkVisibility({ opacityProperty: true });
+  const name = node => `${node.localName}#${node.id}.${node.classList}「${node.textContent}」`;
+  if (root.scrollWidth > root.clientWidth) wrong.add(`整頁比螢幕寬：${root.scrollWidth}`);
+  for (const box of document.querySelectorAll(boxes)) {
+    if (!seen(box)) continue;
+    const frame = box.getBoundingClientRect();
+    for (const node of box.querySelectorAll("*")) {
+      if (!seen(node) || node.closest("svg svg, svg *, .out, .token, .spoken")) continue;
+      const { left, right, width } = node.getBoundingClientRect();
+      const out = left < frame.left - 1 || right > frame.right + 1;
+      if (width && out) wrong.add(`${name(node)} 超出 ${box.className}`);
+    }
+  }
+  // 固定在螢幕上的幾塊不能互相蓋住，不然按不到。
+  const bars = [...document.querySelectorAll(".undo, .tabs, .calc-open")].filter(seen);
+  for (const [i, one] of bars.entries()) {
+    const a = one.getBoundingClientRect();
+    for (const other of bars.slice(i + 1)) {
+      const b = other.getBoundingClientRect();
+      const beside = a.right <= b.left || b.right <= a.left;
+      const above = a.bottom <= b.top || b.bottom <= a.top;
+      if (!beside && !above) wrong.add(`${one.className} 和 ${other.className} 重疊`);
+    }
+  }
+  for (const node of document.querySelectorAll(oneLine)) {
+    if (!seen(node) || !node.textContent) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const lines = [...range.getClientRects()].filter(r => r.width > 1);
+    // 兩段字上下完全沒有重疊，就是折成兩行。
+    const folded = lines.some(a => lines.some(b => b.top >= a.bottom - 1));
+    if (folded) wrong.add(`${name(node)} 折成兩行`);
+    const cut = node.clientWidth && node.scrollWidth > node.clientWidth + 1;
+    if (cut) wrong.add(`${name(node)} 被切掉`);
+  }
+  return [...wrong];
+}"""
+
+
+def _look(page: Any) -> list[str]:
+    return page.evaluate(LAYOUT)
+
+
+@pytest.mark.parametrize("width", [320, 360, 390, 768, 1200])
+def test_everything_fits_on_every_screen(show: Open, width: int) -> None:
+    page = show(width, MINE)
+    for tab in ("rank", "split", "mine") if width <= 700 else ("all",):
+        if tab != "all":
+            page.click(f"#tabs [data-go={tab}]")
+        assert _look(page) == [], tab
+        if tab in ("rank", "all"):
+            for card in page.locator("#ranking .open").all()[:8]:
+                card.click()
+            page.evaluate(
+                "document.querySelectorAll('#ranking details, .full').forEach(x => {"
+                "x.open = true; x.hidden = false; })"
+            )
+            assert _look(page) == [], "打開卡片"
+        if tab == "split":
+            for key in ("8", "0", "="):
+                page.click(f'[data-key="{key}"]')
+            assert _look(page) == [], "算完分錢"
+        if tab in ("mine", "all"):
+            page.locator(".jar", has_text="元大").locator(".start").click()
+            assert page.locator(".month .day").first.is_visible()
+            assert _look(page) == [], "選日期"
+
+
+@pytest.mark.parametrize("width", [320, 360, 390])
+def test_message_after_saving_fits_on_phones(show: Open, width: int) -> None:
+    page = show(width, MINE)
+    page.click("#tabs [data-go=rank]")
+    page.locator("#ranking .coin input:not(:checked)").nth(1).click()
+    assert page.locator("#undo.with-pig").is_visible()
+    assert _look(page) == []
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    ["活存 2.0549999999999997%", "3.10<small>%</small>", "每月 undefined 元", "<p>NaN 元</p>"],
+)
+def test_wrong_text_on_the_page_is_noticed(show: Open, errors: list[str], wrong: str) -> None:
+    # 每個測試都靠 WATCH_TEXT 看著，所以先確定它看得出來。
+    page = show(1200)
+    assert "2.055%" in page.locator("#ranking").inner_text()
+    assert errors == []
+    page.evaluate("html => { document.querySelector('#said').innerHTML = html; }", wrong)
+    page.wait_for_function("() => true")
+    assert errors
+    errors.clear()
+
+
+# 按下一個還沒按過的東西，回傳它是什麼；全部按過就回傳 null。同一類的只按一次。
+PRESS = """() => {
+  window.pressed ??= new Set();
+  window.seen ??= new Set();
+  // 「清除我的資料」會重新載入網頁，另外測。
+  const boxes = "input:is([type=checkbox], [type=radio])";
+  const kinds = ["button:not(#clear)", "summary", boxes, ".piece"];
+  const found = new Map();
+  for (const node of document.querySelectorAll(kinds.join())) {
+    if (node.disabled || !node.checkVisibility()) continue;
+    const place = (node.closest("[id]")?.id ?? "").replace(/^more-.*/, "more");
+    const name = node.dataset.key ?? node.dataset.go ?? node.getAttribute("class");
+    const kind = `${place} ${node.localName} ${name ?? node.textContent.replace(/[\\d.,]+/g, "")}`;
+    if (!pressed.has(kind) && !found.has(kind)) found.set(kind, node);
+  }
+  if (!found.size) return null;
+  // 剛展開的先按，不然會被別的按鈕收起來。
+  const kind = [...found.keys()].find(key => !seen.has(key)) ?? found.keys().next().value;
+  for (const key of found.keys()) seen.add(key);
+  pressed.add(kind);
+  found.get(kind).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  return kind;
+}"""
+MANY = MINE | {
+    "accounts": MINE["accounts"]
+    | {f"bank{i}": {"view": "existing", "offer": f"bank{i}:0", "amount": 1e5} for i in range(12)}
+}
+
+
+@pytest.mark.parametrize("record", [None, MINE, MANY], ids=["沒有帳戶", "4 家", "16 家"])
+@pytest.mark.parametrize("width", [320, 1200])
+def test_everything_can_be_pressed(show: Open, width: int, record: dict | None) -> None:
+    """新加的按鈕也會自動按到。每按一次都檢查排版；網頁程式出錯也不過（見 show）。"""
+    page = show(width, record)
+    pressed: list[str] = []
+    # 第一輪會把一些視窗關掉，裡面的還沒按到，所以再按一輪。
+    for _ in range(2):
+        while kind := page.evaluate(PRESS):
+            pressed.append(kind)
+            assert _look(page) == [], pressed
+            assert len(pressed) < 300, "同一個東西一直按不完"
+        page.evaluate("pressed.clear()")
+    assert len(set(pressed)) > 40
+    # 按完以後的紀錄，重新打開也要一樣。
+    before = _saved(page)["accounts"]
+    page.reload()
+    assert _saved(page)["accounts"] == before
+
+
+def test_page_without_any_offer_still_works(show: Open, tmp_path: Path) -> None:
+    page = show(390, MINE, _build(tmp_path, []))
+    assert page.get_by_text("目前沒有可以排名的優惠").is_visible()
+
+
+def test_only_what_is_shown_gets_built(show: Open) -> None:
+    page = show(1200)
+    # 28 家裡只列前 20 家；卡片裡的內容打開才建立。
+    assert page.locator("#ranking .bank").count() == 20
+    assert page.locator("#ranking .offer").count() == 0
+    page.locator("#ranking .open").first.click()
+    assert page.locator("#ranking .offer").count() > 0
+
+
+def test_whole_card_opens_but_not_the_coin(show: Open) -> None:
+    page = show(390)
+    card = page.locator("#ranking .bank").first
+    # 內容比較高的卡片，最下面也要點得開。
+    page.add_style_tag(content=".main { min-height: 120px !important; }")
+    box = card.locator(".main").bounding_box()
+    for x, y in ((8, 8), (box["width"] / 2, box["height"] - 8)):
+        before = card.locator(".more").is_visible()
+        page.mouse.click(box["x"] + x, box["y"] + y)
+        assert card.locator(".more").is_visible() != before
+    card.locator(".coin input").click()
+    assert not card.locator(".more").is_visible()
+
+
+def test_coins_cannot_be_pressed_while_cards_are_moving(show: Open) -> None:
+    page = show(1200, still=False)
+    moved, pressable = page.evaluate("""() => new Promise(done => {
+      const coins = [...document.querySelectorAll("#ranking .coin")];
+      const cards = [...document.querySelectorAll("#ranking .bank")];
+      const seen = [];
+      const look = () => {
+        if (!cards.some(card => card.getAnimations().length)) {
+          return done([seen.length > 0, seen.includes(true)]);
+        }
+        seen.push(coins.some(coin => getComputedStyle(coin).pointerEvents !== "none"));
+        requestAnimationFrame(look);
+      };
+      coins[0].querySelector("input").click();
+      look();
+    })""")
+    assert moved and not pressable
+    page.wait_for_function("() => !document.body.classList.contains('moving')")
+
+
+def test_ranking_stays_where_it_is(show: Open) -> None:
+    page = show(1200)
+    tops = page.evaluate("""() => {
+      const ranking = document.querySelector("#ranking");
+      const coin = ranking.querySelector(".coin input");
+      const top = () => Math.round(ranking.getBoundingClientRect().top);
+      scrollTo(0, ranking.getBoundingClientRect().top + scrollY - 200);
+      // 第一家投進去、復原、再投進去、拿出來，上面的存摺會跟著出現和消失。
+      return [top(), ...[coin, document.querySelector("#undo-button"), coin, coin]
+        .map(button => { button.click(); return top(); })];
+    }""")
+    assert max(tops) - min(tops) <= 2, tops
+
+
+@pytest.mark.parametrize("account", ["New New Bank", "e財寶", "DAWHO"])
+def test_saved_offer_is_the_one_on_the_card(show: Open, account: str) -> None:
+    page = show(1200)
+    card = page.locator("#ranking .bank", has_text=account)
+    ticket = card.locator(".ticket")
+    shown = (
+        (ticket if ticket.is_visible() else card.locator(".sheet")).locator(".rate").inner_text()
+    )
+    card.locator(".coin input").click()
+    jar = page.locator(".jar", has_text=account)
+    assert jar.locator(".pick").inner_text() == shown.replace("最高", "").strip()
+
+
+def test_changes_are_still_there_after_reopening(show: Open) -> None:
+    page = show(1200)
+    page.locator("#ranking .bank", has_text="New New Bank").locator(".coin input").click()
+    page.locator(".jar input[type=number]").fill("3")
+    page.reload()
+    assert page.locator(".jar input[type=number]").input_value() == "3"
+    # 拿出小豬以後，也還記得。
+    page.locator(".jar").hover()
+    page.locator(".jar .out").click()
+    page.reload()
+    assert page.locator(".jar").count() == 0
+    assert _saved(page)["accounts"] == {}
+
+
+def test_backup_can_be_restored_after_clearing(show: Open, tmp_path: Path) -> None:
+    page = show(1200, MINE)
+    page.get_by_text("資料說明").click()
+    before = _saved(page) | {"at": None}
+    with page.expect_download() as download:
+        page.click("#backup")
+    download.value.save_as(tmp_path / "backup.json")
+    page.click("#clear")
+    # 按第一次只是詢問。
+    assert page.locator(".jar").count() == 4
+    page.click("#clear")
+    page.wait_for_function("() => !document.querySelector('.jar')")
+    page.get_by_text("資料說明").click()
+    with page.expect_file_chooser() as chooser:
+        page.click("#restore")
+    chooser.value.set_files(tmp_path / "backup.json")
+    page.wait_for_function("() => document.querySelectorAll('.jar').length === 4")
+    assert _saved(page) | {"at": None} == before
+    # 選錯檔案時，紀錄不能變。
+    for wrong in (b"hello", b"[]", b'{"accounts": {"tcb": {"amount": "many"}}, "past": []}'):
+        page.evaluate("document.querySelector('#unsaved').hidden = true")
+        page.locator("#backup-file").set_input_files(
+            {"name": "wrong.json", "mimeType": "application/json", "buffer": wrong}
+        )
+        page.get_by_text("這不是這個網頁的備份檔").wait_for()
+        assert _saved(page) | {"at": None} == before
+
+
+def test_two_tabs_do_not_overwrite_each_other(show: Open) -> None:
+    old = show(1200, MINE)
+    new = old.context.new_page()
+    new.clock.set_fixed_time(NOW)
+    new.goto(old.url)
+    amount = "input[aria-label^=合庫][type=number]"
+    new.fill(amount, "3")
+    old.fill(amount, "7")
+    # 舊的那一頁重新載入，看到的是新的那一頁改的。
+    old.wait_for_function("css => document.querySelector(css)?.value === '3'", arg=amount)
+    assert _saved(new)["accounts"]["tcb"]["amount"] == 30000
+
+
+def test_automatic_backup_writes_every_change(show: Open, site: Path) -> None:
+    # 瀏覽器只准一般網址用檔案功能，所以假裝網頁放在 localhost；檔案存在瀏覽器自己的空間。
+    page = show(1200, MINE)
+    page.route(
+        "http://localhost/**",
+        lambda route: (
+            route.fulfill(path=file)
+            if (file := site.parent / route.request.url.split("/", 3)[3]).is_file()
+            else route.fulfill(content_type="text/javascript", body="")
+        ),
+    )
+    file = "(await navigator.storage.getDirectory()).getFileHandle('backup.json'"
+    page.add_init_script(f"window.showSaveFilePicker = async () => {file}, {{ create: true }});")
+
+    def backed_up() -> dict:
+        page.wait_for_function(
+            """() => document.querySelector("#auto-backup").textContent.startsWith("已自動備份")"""
+        )
+        return json.loads(page.evaluate(f"async () => (await (await {file})).getFile()).text()"))
+
+    page.goto("http://localhost/index.html")
+    page.locator("#ranking .bank", has_text="New New Bank").locator(".coin input").click()
+    page.get_by_text("資料說明").click()
+    page.click("#auto-backup")
+    assert list(backed_up()["accounts"]) == ["ubot"]
+    for amount in (3, 5):
+        page.fill(".jar input[type=number]", str(amount))
+        page.wait_for_function("() => document.querySelector('#auto-backup').disabled")
+        assert backed_up()["accounts"]["ubot"]["amount"] == amount * 10000
+        page.reload()
+
+
+def test_day_the_account_was_opened_changes_the_days_left(show: Open) -> None:
+    page = show(1200, MINE)
+    jar = page.locator(".jar", has_text="元大")
+    assert jar.locator(".start").inner_text() == "剩 24 天"
+    jar.locator(".start").click()
+    jar.locator(".month .day", has_text=re.compile("^10$")).click()
+    assert jar.locator(".start").inner_text() == "剩 14 天"
+    page.reload()
+    assert jar.locator(".start").inner_text() == "剩 14 天"
+
+
+def test_reminders_on_the_page_can_be_downloaded(show: Open, site: Path) -> None:
+    page = show(1200, MINE)
+    links = page.locator(".calendar[href]").evaluate_all(
+        "all => all.map(a => a.getAttribute('href'))"
+    )
+    assert links and all((site.parent / link).is_file() for link in links)
+
+
+def test_record_from_older_versions_still_opens(show: Open) -> None:
+    old = MINE | {"past": ["tcb"], "plan": {"total": 800000, "way": "most", "skip": ["yuanta"]}}
+    page = show(1200, old)
+    assert page.locator(".jar").count() == 4
+    # 更早以前分成三份存。
+    page.evaluate(
+        """accounts => {
+      localStorage.clear();
+      localStorage.setItem("jars", JSON.stringify(accounts));
+    }""",
+        {"yuanta": {"view": "existing", "amount": None}, "gone_bank": {"view": "new"}},
+    )
+    page.reload()
+    assert page.locator(".jar").count() == 1
+
+
+def _take_out(page: Any) -> None:
+    page.locator(".jar", has_text="元大").hover()
+    page.locator(".jar", has_text="元大").locator(".out").click()
+
+
+def _empty_with_keyboard(page: Any) -> None:
+    amount = page.locator(".jar", has_text="元大").locator("input[type=number]")
+    amount.fill("0")
+    amount.press("Enter")
+
+
+def _use_the_split(page: Any) -> None:
+    page.click("#calc-open")
+    _calculate(page, "9", "0")
+    # 改成舊戶的銀行，復原後也要變回新戶。
+    page.locator(".envelope", has_text="New New Bank").locator(".who-am-i").click()
+    page.click("#split-apply")
+
+
+@pytest.mark.parametrize(
+    "act",
+    [
+        lambda page: (
+            page.locator("#ranking .bank", has_text="New New Bank").locator(".coin input").click()
+        ),
+        lambda page: page.locator("#ranking .bank:not(.in) .coin input").first.click(),
+        _take_out,
+        _empty_with_keyboard,
+        _use_the_split,
+    ],
+    ids=["拿出來", "投進去", "按叉叉", "改成 0", "照分法換掉"],
+)
+def test_undo_puts_everything_back(show: Open, act: Callable[[Any], None]) -> None:
+    page = show(1200, MINE | {"past": ["dawho"]})
+
+    def shown() -> list[object]:
+        saved = _saved(page)
+        jars = page.locator(".jar input[type=number]")
+        return [saved["accounts"], saved["past"], [x.input_value() for x in jars.all()]]
+
+    before = shown()
+    act(page)
+    assert shown() != before
+    page.click("#undo-button")
+    assert shown() == before
+
+
+def test_choosing_an_existing_customer_offer_remembers_it(show: Open) -> None:
+    page = show(1200, MINE)
+    jar = page.locator(".jar", has_text="元大")
+    jar.locator(".pick").click()
+    jar.locator(".plan .chip", has_text="舊戶").click()
+    assert jar.locator(".pick").inner_text() == "2.055%"
+    assert _saved(page)["past"] == ["yuanta"]
+    page.reload()
+    assert jar.locator(".pick").inner_text() == "2.055%"
+
+
+def test_each_account_says_what_to_watch_out_for(show: Open) -> None:
+    page = show(
+        1200,
+        _record(
+            chb={"view": "existing", "offer": "chb:0", "amount": 100000},
+            ubot={"view": "existing", "offer": "ubot:1", "amount": 500000},
+            tcb={"view": "existing", "offer": "tcb:0", "amount": 100000},
+            yuanta={"view": "new", "offer": "yuanta:0", "amount": None, "start": "2026-10-01"},
+            dawho={"view": "existing", "offer": "gone", "amount": None},
+        ),
+    )
+    said = {
+        jar.locator("h3").inner_text(): jar.locator(".calendar, .start, .days")
+        .filter(visible=True)
+        .all_inner_texts()
+        for jar in page.locator(".jar").all()
+    }
+    assert said == {
+        "e財寶": ["要存到 40 萬元"],
+        "New New Bank": ["多存了 10 萬元"],
+        "合庫": ["剩 20 天"],
+        "元大": ["新戶優惠結束"],
+        "DAWHO": [],
+    }
+    # 變成舊戶時錢還在裡面，沒填過的金額也不能跟著改。
+    yuanta = page.locator(".jar", has_text="元大")
+    assert yuanta.locator("input[type=number]").input_value() == "5"
+
+
+def test_existing_customers_do_not_see_new_customer_offers(show: Open) -> None:
+    page = show(1200, _record() | {"past": ["ubot"]})
+    card = page.locator("#ranking .bank", has_text="New New Bank")
+    card.locator(".open").click()
+    text = card.text_content()
+    assert "舊戶" in text and "新戶" not in text
+
+
+def test_phone_tabs_come_back_to_the_same_place(show: Open) -> None:
+    page = show(390)
+    page.evaluate("scrollTo(0, 900)")
+    page.click("#tabs [data-go=split]")
+    page.click("#tabs [data-go=rank]")
+    assert page.evaluate("scrollY") == 900
+
+
+def test_page_works_when_the_browser_cannot_save(show: Open) -> None:
+    refuse = "{ get() { throw new DOMException('refused', 'SecurityError'); } }"
+    page = show(
+        390,
+        script="for (const name of ['localStorage', 'sessionStorage']) "
+        f"Object.defineProperty(window, name, {refuse});",
+    )
+    page.locator("#ranking .coin input").first.click()
+    assert "不能存資料" in page.locator("#unsaved").inner_text()
+    page.click("#tabs [data-go=mine]")
+    assert page.locator("#tabs [aria-current]").get_attribute("data-go") == "mine"
+    assert page.locator(".jar").count() == 1
+
+
+def test_split_counts_only_accounts_that_still_have_to_be_opened(show: Open) -> None:
+    page = show(1200, MINE)
+    page.click("#calc-open")
+    _calculate(page, "9", "0", "=")
+    used = set(page.locator(".envelope .whose").all_inner_texts())
+    owned = set(page.locator(".jar h3").all_inner_texts())
+    assert used & owned and used - owned
+    assert page.locator("#split-homes").inner_text() == f"開 {len(used - owned)} 家"
+
+
+def _calculate(page: Any, *keys: str) -> None:
+    for key in keys:
+        page.click(f'[data-key="{key}"]')
+
+
+def test_calculator_starts_over_after_equals_and_closes_with_escape(show: Open) -> None:
+    page = show(1200)
+    page.click("#calc-open")
+    _calculate(page, "5", "0", "=", "8", "0")
+    assert page.locator("#split-total").input_value() == "80"
+    # 按「+」是接著算，不是重新輸入。
+    _calculate(page, "=", "+", "5", "=")
+    assert page.locator("#split-total").input_value() == "85"
+    # 焦點在計算機外面時，按 Escape 也要收起來。
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("Escape")
+    assert not page.locator("#split").is_visible()
+
+
+def test_calculator_says_when_the_interest_does_not_last(show: Open) -> None:
+    page = show(390)
+    page.click("#tabs [data-go=split]")
+    # 網頁有自己的按鍵，不能再跳出手機的鍵盤蓋住。
+    assert page.locator("#split-total").get_attribute("inputmode") == "none"
+    _calculate(page, "5", "=")
+    assert page.locator("#split-when").inner_text() == "第一個月約領"
+    page.locator(".envelope .seal").first.click()
+    said = page.locator("#said").text_content()
+    assert page.locator("#split-when").inner_text() in said
+
+
+def test_calendar_bubble_stays_on_the_page(show: Open) -> None:
+    page = show(390)
+    page.click("#tabs [data-go=mine]")
+    cells = page.locator("#agenda-days button.cell")
+    assert cells.count() > 0
+    for i in range(cells.count()):
+        cells.nth(i).click()
+        bubble = page.locator(".bubble")
+        # 同一天很多家時，全部展開後也不能超出網頁頂端，不然捲不到。
+        if (more := bubble.locator(".act")).count():
+            more.click()
+        assert _look(page) == []
+        assert bubble.evaluate("x => x.getBoundingClientRect().top + scrollY") >= 0
+        page.keyboard.press("Escape")
+        assert bubble.count() == 0
+
+
+def _split(page: Any, *keys: str) -> tuple[Any, Any]:
+    """在手機的「分錢」輸入金額，回傳（信封, 下面的小圖示）。"""
+    page.click("#tabs [data-go=split]")
+    page.click("#split-total")
+    _calculate(page, *keys, "=")
+    return page.locator(".envelope"), page.locator("#spares .spare")
+
+
+def test_removed_banks_come_back_with_a_new_amount_or_after_reopening(show: Open) -> None:
+    page = show(390)
+    envelopes, spares = _split(page, "5")
+    yuanta = envelopes.filter(has_text="元大")
+    yuanta.locator(".seal").click()
+    assert yuanta.count() == 0 and spares.filter(has_text="元大").count() == 1
+    assert "拿掉的" in page.locator("#split-hint").inner_text()
+    _split(page, "1", "0")
+    assert yuanta.count() == 1 and spares.count() == 0
+    yuanta.locator(".seal").click()
+    assert yuanta.count() == 0
+    page.reload()
+    assert yuanta.count() == 1
+
+
+def test_bank_can_be_put_back_only_when_it_would_get_money(show: Open) -> None:
+    page = show(390)
+    envelopes, spares = _split(page, "4", "0")
+    envelopes.filter(has_text="DAWHO").locator(".seal").click()
+    assert spares.filter(has_text="DAWHO").count() == 1
+    # 改成舊戶後，那家就放得下全部的錢，DAWHO 加回來也分不到。
+    envelopes.filter(has_text="New New Bank").locator(".who-am-i").click()
+    assert spares.count() == 0
+
+
+def test_bank_with_nothing_for_existing_customers_is_not_called_removed(show: Open) -> None:
+    page = show(390)
+    envelopes, spares = _split(page, "5")
+    envelopes.filter(has_text="元大").locator(".who-am-i").click()
+    assert spares.filter(has_text="元大").count() == 1
+    assert page.locator("#split-hint").inner_text() == "舊戶分不到錢，按一下改回新戶"
+
+
+def test_no_blank_band_under_the_pig_before_the_first_coin(show: Open) -> None:
+    page = show(1200)
+    blank = page.evaluate("""() => {
+      const hero = document.querySelector(".hero");
+      const bottom = node => node.getBoundingClientRect().bottom;
+      return bottom(hero) - bottom(hero.firstElementChild);
+    }""")
+    assert blank <= 48

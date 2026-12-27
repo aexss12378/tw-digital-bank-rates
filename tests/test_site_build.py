@@ -78,6 +78,19 @@ def test_build_site_writes_index_and_json(tmp_path: Path) -> None:
     assert '<meta name="robots" content="noindex">' in online
 
 
+def test_every_bank_icon_reaches_the_page(tmp_path: Path) -> None:
+    icons = {path.stem: path.name for path in (SITE_DIR / "icons").iterdir()}
+    payload = DashboardPayload(
+        generated_at=datetime(2026, 12, 26, tzinfo=UTC),
+        offers=[_offer(bank, "all", 2.0) for bank in icons],
+    )
+    (tmp_path / "latest.json").write_text(payload.model_dump_json(), encoding="utf-8")
+    html = build_site(tmp_path, tmp_path / "docs").read_text(encoding="utf-8")
+    data = json.loads(html.split('id="data">')[1].split("</script>")[0])
+    assert {bank["id"]: bank["icon"] for bank in data} == icons
+    assert all((tmp_path / "docs" / "icons" / name).exists() for name in icons.values())
+
+
 def test_update_date_is_when_pages_were_fetched_not_rebuilt(tmp_path: Path) -> None:
     offers = [
         _offer(bank, "all", 2.0, source_fetched_at=datetime(2026, 12, day, 1, tzinfo=UTC))
@@ -156,6 +169,9 @@ def test_back_to_back_periods_with_the_same_terms_become_one_offer() -> None:
     assert len(periods(1.4, "2027-01-01")) == 2
     assert len(periods(1.5, "2027-01-01", join_by="2026-11-30")) == 2
     assert len(periods(1.5, "2027-01-02")) == 2
+    # 只有一期有的條件，合併後會被漏掉。
+    for only in ({"min_balance": 400000}, {"unclear": "官網前後不同"}, {"restricted": True}):
+        assert len(periods(1.5, "2027-01-01", **only)) == 2
 
 
 def _run_logic(expression: str) -> object:

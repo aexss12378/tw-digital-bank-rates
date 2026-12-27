@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
 from app.models import ChangeEvent, ChangeType, NormalizedOffer
 
@@ -17,7 +18,7 @@ TRACKED_FIELDS = {
 }
 
 
-def _offer_snapshot(offer: NormalizedOffer) -> dict:
+def _offer_snapshot(offer: NormalizedOffer) -> dict[str, Any]:
     return offer.model_dump(mode="json")
 
 

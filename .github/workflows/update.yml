@@ -22,8 +22,12 @@ permissions:
   contents: read
 
 jobs:
+  check:
+    uses: ./.github/workflows/test.yml
+
   # 讀外面網頁的這一段沒有寫入專案的權限。
   read:
+    needs: check
     if: github.event_name == 'schedule' || inputs.read
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -53,8 +57,8 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: read
-    if: always() && needs.read.result != 'failure' && needs.read.result != 'cancelled'
+    needs: [check, read]
+    if: always() && needs.check.result == 'success' && needs.read.result != 'failure' && needs.read.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -67,7 +71,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: uv run pytest
       - run: scripts/load_data.sh
       - if: needs.read.result == 'success'
         uses: actions/download-artifact@v8
@@ -86,3 +89,6 @@ jobs:
         run: |
           echo "::error::有銀行沒有更新，線上保留它們上次的資料，詳細內容在這次執行的摘要"
           exit 1
+      # 時間到了就要補的資料，例如明年的國定假日。網頁已經更新，沒過只是提醒。
+      - if: ${{ !cancelled() }}
+        run: uv run pytest tests/test_yearly.py

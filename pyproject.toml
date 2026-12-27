@@ -36,6 +36,14 @@ browser = [
   "playwright>=1.49.0",
 ]
 
+# scripts/check.sh 用的，平常更新利率不需要。
+check = [
+  { include-group = "browser" },
+  "mypy>=1.19",
+  "types-python-dateutil",
+  "types-pyyaml",
+]
+
 [tool.pytest.ini_options]
 addopts = "-q"
 pythonpath = ["src"]
@@ -47,6 +55,14 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = "fontTools.*"
+ignore_missing_imports = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/app"]

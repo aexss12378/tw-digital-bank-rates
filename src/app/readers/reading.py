@@ -301,8 +301,8 @@ def compare_readings(first: Reading, second: Reading) -> list[str]:
     exact = {_describe(o) for o in second.offers}
     for offer in sorted(first.offers, key=lambda o: _describe(o) not in exact):
         # 先找對象也一樣的；沒有才找利率一樣的，免得同一個優惠被當成兩個。
-        rate = max(value(offer, "tiers"))[0]
-        close = [o for o in rest if max(value(o, "tiers"))[0] == rate]
+        rate = max(t.rate_percent for t in offer.tiers)
+        close = [o for o in rest if max(t.rate_percent for t in o.tiers) == rate]
         same = [o for o in close if o.audience == offer.audience] or close
         if not same:
             found.append(f"「{offer.label}」（{_describe(offer)}）第二次沒有讀到")

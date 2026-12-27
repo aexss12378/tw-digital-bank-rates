@@ -207,7 +207,7 @@
     @media (max-width: 700px) {
       body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
       .tabs {
-        position: fixed; z-index: 4; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, 1fr);
+        position: fixed; z-index: 4; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
         padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface);
       }
       .tabs button { display: grid; justify-items: center; padding: 2px 0; border: 0; background: none; color: var(--muted); font-size: .84rem; line-height: 1.5; }
@@ -239,7 +239,7 @@
     .screen input::placeholder { color: #cdbf92; }
     .screen input:focus { outline: none; }
     .screen:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--ink); }
-    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+    .keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 10px; }
     .keys button { min-height: 38px; padding: 0; border: 0; border-radius: 9px; background: #fff4ef; font-size: 1.1rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
     .keys button:hover { background: #fff; }
     .keys button:active { translate: 0 2px; }
@@ -528,7 +528,7 @@
       #jar-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; column-gap: 48px; position: relative; }
       /* 只有一家時不拉滿整頁，左右才不會離太遠。 */
       .jars:has(#jar-list > :only-child) { width: calc(50% - 14px); }
-      #jar-list:has(> :only-child) { grid-template-columns: 1fr; }
+      #jar-list:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
     }
     /* 日曆放在小豬右邊，見 page.js 的 placeAgenda。 */
     @media (min-width: 1100px) {

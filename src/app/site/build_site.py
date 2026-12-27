@@ -4,6 +4,7 @@ import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from shutil import copy2
+from typing import TypedDict
 from zoneinfo import ZoneInfo
 
 from fontTools.subset import Options, Subsetter
@@ -12,6 +13,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from app.config import CoinRates
 from app.models import (
+    AudienceType,
     ChangesPayload,
     DashboardPayload,
     NormalizedOffer,
@@ -19,6 +21,7 @@ from app.models import (
     RateTier,
     sort_offers,
 )
+from app.readers.reading import BenefitEnds, BenefitStarts
 
 SITE_DIR = Path(__file__).parent
 # 各銀行官網的圖示，檔名就是 bank_id；沒有圖示的銀行改顯示帳戶名稱的第一個字。
@@ -28,6 +31,53 @@ FONT_NAME = "Huninn-Regular.ttf"
 
 
 TAIPEI = ZoneInfo("Asia/Taipei")
+
+
+# 給網頁程式用的資料。改了欄位，跑檢查時會更新 page-data.d.ts，網頁程式用錯欄位就過不了。
+class PageTier(TypedDict):
+    rate: float
+    up_to: int | None
+
+
+class PageOffer(TypedDict):
+    id: str
+    label: str | None
+    audience: AudienceType
+    tiers: list[PageTier]
+    start: str | None
+    end: str | None
+    join_by: str | None
+    restricted: bool
+    days: int | None
+    starts: BenefitStarts | None
+    ends: BenefitEnds | None
+    unclear: str | None
+    period: str | None
+    need: int | None
+    rule: str | None
+    tasks: list[str]
+    review: bool
+    url: str
+    quote: str | None
+    checked: str
+    calendar: str | None
+
+
+class PageBank(TypedDict):
+    id: str
+    name: str
+    account: str
+    own_name: bool
+    icon: str | None
+    kept: str | None
+    offers: list[PageOffer]
+
+
+# 前後兩期合併時可以不同的欄位；其他的（包括以後新加的）都要一樣才合併。
+MAY_DIFFER = {
+    *("id", "label", "start", "end", "join_by", "calendar"),
+    *("period", "rule", "tasks", "review", "url", "quote", "checked"),
+}
 
 
 def _calendar_name(offer_id: str) -> str:
@@ -52,9 +102,9 @@ def _calendar(offer: NormalizedOffer, bank_name: str, generated_at: datetime) ->
             current += char
         return "\r\n ".join([*parts, current])
 
-    end = offer.promo_end_date
-    assert end is not None
-    title = f"{bank_name} {offer.account_name} {round(offer.headline_rate, 3):g}% 活存優惠到期"
+    end, headline = offer.promo_end_date, offer.headline_rate
+    assert end is not None and headline is not None
+    title = f"{bank_name} {offer.account_name} {round(headline, 3):g}% 活存優惠到期"
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -77,12 +127,13 @@ def _calendar(offer: NormalizedOffer, bank_name: str, generated_at: datetime) ->
     return "\r\n".join(fold(line) for line in lines) + "\r\n"
 
 
-def _join_periods(offers: list[dict]) -> list[dict]:
+def _join_periods(offers: list[PageOffer]) -> list[PageOffer]:
     """同一種客戶、同樣利率的前後兩期剛好接上時，合併成一個一直領到後一期的方案。
 
     前一期有加入期限時不合併，否則會把來不及加入的條件當成現在能用的。
     """
-    joined: list[dict] = []
+    joined: list[PageOffer] = []
+    alike = PageOffer.__annotations__.keys() - MAY_DIFFER
     for offer in sorted(offers, key=lambda o: o["start"] or ""):
         for earlier in joined:
             if (
@@ -91,18 +142,15 @@ def _join_periods(offers: list[dict]) -> list[dict]:
                 and offer["start"]
                 and date.fromisoformat(offer["start"]) - date.fromisoformat(earlier["end"])
                 == timedelta(days=1)
-                and all(
-                    earlier[key] == offer[key]
-                    for key in ("audience", "tiers", "days", "restricted")
-                )
+                and {key: earlier.get(key) for key in alike}
+                == {key: offer.get(key) for key in alike}
             ):
-                earlier |= {
-                    key: offer[key] for key in ("end", "join_by", "calendar", "url", "quote")
-                }
+                for field in ("end", "join_by", "calendar", "url", "quote"):
+                    earlier[field] = offer[field]
                 earlier["review"] = earlier["review"] or offer["review"]
                 break
         else:
-            joined.append(dict(offer))
+            joined.append(offer.copy())
     return sorted(joined, key=lambda o: -max(tier["rate"] for tier in o["tiers"]))
 
 
@@ -113,9 +161,9 @@ def _short_name(account_name: str) -> str:
 
 def _page_data(
     offers: list[NormalizedOffer], bank_names: dict[str, str], icons: dict[str, str]
-) -> list[dict]:
+) -> list[PageBank]:
     """給網頁程式用的資料。排名、分區與是否到期由瀏覽器依當天日期計算（見 logic.js）。"""
-    banks: dict[str, dict] = {}
+    banks: dict[str, PageBank] = {}
     for offer in sort_offers(offers):
         if offer.headline_rate is None:
             continue
@@ -128,6 +176,7 @@ def _page_data(
                 # 帳戶沒有自己的名字時，不必再寫一次銀行。
                 "own_name": _short_name(offer.account_name) == offer.account_name,
                 "icon": icons.get(offer.bank_id),
+                "kept": None,
                 "offers": [],
             },
         )
@@ -138,15 +187,15 @@ def _page_data(
             {
                 "id": offer.offer_id,
                 "label": offer.offer_label,
-                "audience": offer.audience_type.value,
-                "tiers": [tier.model_dump() for tier in tiers],
+                "audience": offer.audience_type,
+                "tiers": [{"rate": tier.rate, "up_to": tier.up_to} for tier in tiers],
                 "start": start.isoformat() if start else None,
                 "end": end.isoformat() if end else None,
                 "join_by": offer.join_by.isoformat() if offer.join_by else None,
                 "restricted": offer.restricted,
                 "days": offer.benefit_days,
-                "starts": offer.benefit_starts,
-                "ends": offer.benefit_ends,
+                "starts": BenefitStarts(offer.benefit_starts) if offer.benefit_starts else None,
+                "ends": BenefitEnds(offer.benefit_ends) if offer.benefit_ends else None,
                 "unclear": offer.unclear,
                 "period": offer.benefit_period,
                 "need": offer.min_balance,

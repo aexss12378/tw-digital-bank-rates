@@ -1,0 +1,16 @@
+{
+  // 檢查網頁程式，不產生檔案。兩個檔案會放進同一個 <script>，所以共用變數。
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    // 只查欄位、參數和元素用得對不對；可能是 null 的地方由打開網頁的測試負責。
+    "strict": false,
+    "noUnusedLocals": true,
+    "moduleDetection": "legacy",
+    "target": "es2024",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": []
+  },
+  "include": ["src/app/site/*.js", "src/app/site/*.d.ts"]
+}
