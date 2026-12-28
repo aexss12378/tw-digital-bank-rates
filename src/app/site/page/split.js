@@ -85,7 +85,8 @@ function choose(node, name, act) {
   }
   $("said").textContent = `${name}，${$("split-when").textContent} ${$("split-earn").textContent} 元`;
 }
-const fullName = bank => !bank.own_name || bank.account.includes(bank.name) ? bank.account : `${bank.name} ${bank.account}`;
+/** @type {(bank: PageBank) => string} */
+const fullName = bank => [bankNameOf(bank), bank.account].filter(Boolean).join(" ");
 /** @type {(bank: PageBank) => HTMLLIElement} */
 function makeEnvelope(bank) {
   const who = el("button", "who-am-i");
@@ -120,7 +121,8 @@ function makeHave(bank) {
 }
 /** @type {(bank: PageBank) => HTMLButtonElement} */
 function makeSpare(bank) {
-  const button = el("button", "spare", token(bank), el("small", "", bank.account));
+  const bankName = bankNameOf(bank);
+  const button = el("button", "spare", token(bank), bankName && el("small", "muted", bankName), el("small", "", bank.account));
   button.type = "button";
   button.setAttribute("aria-label", `我有 ${fullName(bank)}`);
   button.addEventListener("click", () => {

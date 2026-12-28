@@ -274,9 +274,10 @@
     .tail { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; color: var(--muted); font-size: .84rem; }
     .who-am-i { position: relative; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline dotted #cdbb7c; text-underline-offset: 4px; }
     .who-am-i::before { content: ""; position: absolute; inset: -6px -4px -12px -16px; }
-    .spares { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px 4px; margin-top: 6px; }
-    .spare { min-width: 0; padding: 4px 0; border: 0; border-radius: 12px; background: none; }
-    .spare small { display: block; overflow: hidden; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+    .spares { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 10px 4px; margin-top: 6px; }
+    .spare { align-self: start; min-width: 0; padding: 4px 0; border: 0; border-radius: 12px; background: none; }
+    /* 放不下時只在空格換行，不能切掉，也不能把中文名稱拆成兩行。 */
+    .spare small { display: block; font-size: .74rem; line-height: 1.35; word-break: keep-all; }
     .spare .token { margin: 0 auto; border: 1px solid var(--line); border-radius: 11px; box-shadow: none; }
     .spare .token img { width: 24px; height: 24px; }
     .spare:hover { background: #fff3c4; }
@@ -519,7 +520,9 @@
       .agenda { --cell: 46px; padding-inline: 10px; }
       .main { grid-template-columns: 38px minmax(0, 1fr) auto 44px; gap: 0 10px; padding: 8px 10px 8px 14px; }
       .mark { width: 36px; height: 36px; }
-      .bank-name, .wide { display: none; }
+      .wide { display: none; }
+      /* 手機窄，銀行名稱自己一行，放在帳戶名稱上面。 */
+      .bank-name { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
       .about { font-size: .84rem; }
       .rate { font-size: 1.7rem; }
       .rate small:first-child:not(:last-child) { font-size: .72rem; }
