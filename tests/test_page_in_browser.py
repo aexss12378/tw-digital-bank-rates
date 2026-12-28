@@ -217,7 +217,7 @@ LAYOUT = """() => {
     ".earners button"].join();
   const oneLine = ["#agenda-soon", "#undo-text", "#undo-total", ".about span", ".rate", ".earn",
     ".metals", ".put", ".get", ".gain", ".extra small span", "#split-homes",
-    ".bank-name", ".spare .muted", ".tag"].join();
+    ".bank-name", ".spare .muted", ".tag", ".coin span"].join();
   const whole = [oneLine, ".spare small"].join();
   const wrong = new Set(), root = document.documentElement;
   const seen = node => node.checkVisibility({ opacityProperty: true });
@@ -446,6 +446,25 @@ def test_whole_card_opens_but_not_the_coin(show: Open) -> None:
         assert card.locator(".more").is_visible() != before
     card.locator(".coin input").click()
     assert not card.locator(".more").is_visible()
+
+
+@pytest.mark.parametrize("width", [320, 390, 1200])
+def test_coin_looks_like_a_button(show: Open, width: int) -> None:
+    # 有人以為硬幣只是插圖：要有字說明按了會怎樣，也要有自己的底色。
+    page = show(width)
+    card = page.locator("#ranking .bank").first
+    coin = card.locator(".coin")
+
+    def color(selector: str) -> str:
+        return card.locator(selector).evaluate("node => getComputedStyle(node).backgroundColor")
+
+    assert coin.inner_text() == "投進"
+    assert color(".coin") not in ("rgba(0, 0, 0, 0)", color(".sheet"))
+    box = coin.bounding_box()
+    assert box["height"] >= 44 and box["width"] >= 38, box
+    coin.click()
+    assert coin.inner_text() == "已投"
+    assert _look(page) == []
 
 
 def test_coins_cannot_be_pressed_while_cards_are_moving(show: Open) -> None:

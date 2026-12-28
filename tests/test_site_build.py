@@ -911,11 +911,11 @@ def test_button_says_what_is_folded_away() -> None:
 def test_shapes_shared_by_other_pictures_are_not_inside_the_pig_that_phones_hide() -> None:
     template = (SITE_DIR / "page.html.j2").read_text(encoding="utf-8")
     pig = template[template.index('id="pig"') :]
-    assert "<clipPath" not in pig[: pig.index('<symbol id="pig-back"')]
+    assert "<clipPath" not in pig[: pig.index('<symbol id="piglet"')]
     clips = template[template.index('<svg class="clips"') :]
     clips = clips[: clips.index("</svg>")]
     assert template.count("<clipPath") == clips.count("<clipPath")
-    for name in ("belly", "round", "above-slot"):
+    for name in ("belly", "round"):
         assert f'<clipPath id="{name}">' in clips
 
 

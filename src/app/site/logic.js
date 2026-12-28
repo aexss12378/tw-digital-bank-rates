@@ -94,7 +94,7 @@ const percent = rate => String(Number(rate.toFixed(3)));
 const topRate = o => Math.max(...o.tiers.map(t => t.rate));
 /** @type {(o: PageOffer) => number | null} */
 const capOf = o => o.tiers.at(-1).up_to;
-// 投硬幣和試算都用建議存的金額；沒有建議時（沒有上限，或上限大到存不滿）用 30 萬元舉例。
+// 按「投進」和試算都用建議存的金額；沒有建議時（沒有上限，或上限大到存不滿）用 30 萬元舉例。
 /** @type {(o: PageOffer) => number} */
 const usualAmount = o => stopAt(o)?.amount ?? Math.max(EXAMPLE, o.need ?? 0);
 
@@ -199,7 +199,7 @@ function rank(banks, viewOf, today) {
 /** @type {(row: Row) => PageOffer | null} */
 const betterOf = ({ old, gift }) => gift && (!old || topRate(gift) > topRate(old)) ? gift : old;
 
-// 按硬幣就放卡片上寫的方案：有黃券用黃券，沒有才用白卡片的。
+// 按「投進」就放卡片上寫的方案：有黃券用黃券，沒有才用白卡片的。
 /** @type {(bank: PageBank, view: View, today: string) => Saved} */
 function putIn(bank, view, today) {
   const { old, gift, soon } = rowOf(bank, view, today);

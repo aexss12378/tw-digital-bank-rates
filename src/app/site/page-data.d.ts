@@ -45,7 +45,6 @@ interface PageElements {
   "deposited": HTMLElement;
   "earners": HTMLElement;
   "pig": SVGSVGElement;
-  "pig-back": SVGElement;
   "piglet": SVGElement;
   "gold": SVGElement;
   "pig-art": SVGElement;
@@ -88,7 +87,6 @@ interface PageElements {
   "said": HTMLElement;
   "belly": SVGElement;
   "round": SVGElement;
-  "above-slot": SVGElement;
   "undo": HTMLElement;
   "undo-text": HTMLElement;
   "undo-total": HTMLElement;
