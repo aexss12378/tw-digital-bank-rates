@@ -612,15 +612,17 @@ def test_saving_an_account_uses_what_the_card_says() -> None:
       const order = views => rank(banks, bank => views[bank.id] ?? "new", today)
         .map(row => [row.bank.id, row.old?.id, row.gift?.id].join()).join(" ");
       return banks.map(bank => {
-        const saved = putIn(bank, "new", today);
-        return [saved.offer, saved.view, order({ [bank.id]: saved.view }) === order({})];
+        const saved = putIn(bank, "new", today), old = putIn(bank, "existing", today);
+        return [saved.offer, saved.view, order({ [bank.id]: saved.view }) === order({}),
+          old.offer, old.view];
       });
     })()""")
+    # 後面兩個是按「我是舊戶」以後的。
     assert result == [
-        ["y-new", "new", True],
-        ["a", "new", True],
-        ["o", "existing", True],
-        [None, "new", True],
+        ["y-new", "new", True, "y-old", "existing"],
+        ["a", "new", True, "a", "existing"],
+        ["o", "existing", True, "o", "existing"],
+        [None, "new", True, None, "existing"],
     ]
 
 

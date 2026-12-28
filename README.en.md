@@ -10,7 +10,7 @@ Use the AI agent you already have (an assistant that can read and write files an
 - **Piggy bank**: drop in the accounts you have to see roughly how much you earn each month and which offers end soon.
 - **Split your money**: open the calculator and enter your total. It fills the accounts you already have first, then shows how much more you would earn by opening each new one; tap to add it.
 - **On a phone**: three tabs at the bottom keep the split, the rankings, and your accounts apart.
-- **Rates you can actually get**: the passbook remembers where you count as a new customer, and switches to existing-customer rates when that offer ends.
+- **Rates you can actually get**: the passbook says whether it uses the new-customer or the existing-customer rate, lets you change that with one tap, and switches to existing-customer rates when that offer ends.
 
 No API key is needed. It uses your own agent and its plan. Your accounts and amounts stay in your own browser and are never uploaded. Clearing browsing data, switching browsers or moving the folder can lose them, so turn on 開啟自動備份 (automatic backup, Chrome and Edge) under your accounts: pick a file once and every change is written to it. In other browsers use 下載備份 (download backup) at the bottom of the page. 還原 (restore) brings a backup back.
 

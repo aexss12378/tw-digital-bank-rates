@@ -89,26 +89,29 @@
     .clips { position: absolute; }
     .undo {
       position: fixed; z-index: 5; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-      display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 28px); padding: 4px 6px 4px 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; width: max-content; max-width: calc(100% - 28px); padding: 4px 6px 4px 20px;
       border-radius: 16px; background: var(--ink); color: #fff; box-shadow: 0 6px 24px rgb(90 66 0 / .35);
     }
     .undo { animation: seen-in .2s ease-out; }
     @keyframes seen-in { from { opacity: 0; } }
     /* 大的小豬捲出畫面時，改由小小豬從訊息條上緣探出頭來接硬幣。它是複製出來的，所以小豬的樣式不能依賴外層的 .pig。 */
-    .undo.with-pig { width: min(400px, calc(100% - 28px)); padding: 8px 6px 8px 12px; gap: 12px; }
+    .undo.with-pig { width: min(400px, calc(100% - 28px)); padding: 8px 6px 8px 12px; gap: 0 12px; }
     .undo .pig { display: none; }
     .undo.with-pig .pig { display: block; flex: none; width: 104px; margin: -46px 0 -2px; }
-    .undo-words { flex: 1; min-width: 0; line-height: 1.4; }
+    /* 一行放不下就把按鈕放到下一行，不切掉字。 */
+    .undo-words { flex: 1 0 auto; max-width: 100%; line-height: 1.4; }
     .undo-words p:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #undo-total { display: none; color: var(--sun); font-size: 1.25rem; }
     .with-pig #undo-total { display: block; white-space: nowrap; }
     .with-pig #undo-total.long { font-size: 1.05rem; }
     @media (max-width: 359px) {
-      .undo.with-pig { gap: 8px; }
+      .undo.with-pig { gap: 0 8px; }
       .undo.with-pig .pig { width: 84px; margin-top: -36px; }
       .with-pig #undo-total { font-size: 1.05rem; }
       .undo.with-pig button { padding: 0 8px; }
     }
+    .undo-acts { display: flex; flex: none; }
+    .undo-acts [hidden] { display: none; }
     .undo button { flex: none; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--sun); }
     .undo button:focus-visible { outline-color: var(--sun); outline-offset: -4px; border-radius: 12px; }
     .moving .coin { pointer-events: none; }
@@ -696,7 +699,7 @@
   <div class="undo" id="undo" hidden>
     <svg class="pig" viewBox="0 0 320 236" aria-hidden="true"><use href="#pig-art"/></svg>
     <div class="undo-words num"><p id="undo-text"></p><p id="undo-total" aria-hidden="true"></p></div>
-    <button type="button" id="undo-button">復原</button>
+    <div class="undo-acts"><button type="button" id="undo-old" hidden>我是舊戶</button><button type="button" id="undo-button">復原</button></div>
   </div>
   {% else %}
   <p class="jars">目前沒有可以排名的優惠。</p>
@@ -707,7 +710,7 @@
     <details>
       <summary>資料說明</summary>
       <p>排名照舊戶也有的利率，由高到低。寫「最高」的，只有一部分的錢拿得到那個利率。不到 {{ coin_rates.gold }}% 的用灰色，新戶優惠也不到的先不顯示。白卡片寫的是新戶優惠結束後的利率，銀行還沒公布到那時候就寫現在的。要推薦好友才有的利率不算。</p>
-      <p>投進小豬後，新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
+      <p>有新戶優惠的銀行，投進小豬時先當你是新戶；已經是舊戶就按「我是舊戶」，之後也可以在存摺裡換方案。新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
       <p>黃色的券是新戶優惠，銀行大多只給第一次開戶的人；你變成舊戶後，券就會拿掉。</p>
       <p>日曆上的圖示是你的錢到期的日子，綠點是別家優惠最後能加入或開始的日子；還沒投幣，或不知道哪天到期時，直接放別家的圖示。</p>

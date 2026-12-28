@@ -300,6 +300,46 @@ def test_message_after_saving_fits_on_phones(show: Open, width: int) -> None:
     assert _look(page) == []
 
 
+@pytest.mark.parametrize("width", [320, 360, 390, 768, 1200])
+def test_message_with_a_choice_fits(show: Open, tmp_path: Path, width: int) -> None:
+    # 名稱和利率都用最長的。手機看排名時小豬在訊息條裡，看「我的」時不在。
+    year = {"promo_end_date": "2027-12-31"}
+    banks = _bank(
+        "long",
+        "樂天國際銀行數位帳戶",
+        ("new", [(12.345, 99990000)], year),
+        ("existing", [(1.435, 99990000)], year),
+    )
+    page = show(width, None, _build(tmp_path, banks))
+    bar = page.locator("#undo")
+
+    def fits(*buttons: str) -> None:
+        assert _look(page) == [], bar.inner_text()
+        assert bar.locator("button:visible").all_inner_texts() == list(buttons)
+        sizes = bar.locator("button:visible").evaluate_all(
+            "all => all.map(x => x.getBoundingClientRect()).map(x => [x.width, x.height])"
+        )
+        assert min(min(size) for size in sizes) >= 44, sizes
+
+    _press_coin(page, "樂天國際銀行")
+    fits("我是舊戶", "復原")
+    page.click("#undo-old")
+    fits("復原")
+    page.click("#undo-button")
+    if width > 700:
+        return
+    _press_coin(page, "樂天國際銀行")
+    _press_coin(page, "樂天國際銀行")
+    page.click("#tabs [data-go=mine]")
+    fits("我是舊戶", "復原")
+    page.click("#undo-old")
+    assert not page.locator("#undo.with-pig").is_visible()
+    fits("復原")
+    # 不會有的組合也先試過：小豬不在訊息條裡，又要選。
+    page.evaluate("offerUndo('樂天國際銀行 先當新戶算 12.345%', () => {}, undefined, () => {})")
+    fits("我是舊戶", "復原")
+
+
 @pytest.mark.parametrize(
     "wrong",
     ["活存 2.0549999999999997%", "3.10<small>%</small>", "每月 undefined 元", "<p>NaN 元</p>"],
@@ -441,6 +481,109 @@ def test_ranking_stays_where_it_is(show: Open) -> None:
     assert max(tops) - min(tops) <= 2, tops
 
 
+def _press_coin(page: Any, account: str) -> None:
+    page.locator("#ranking .bank", has_text=account).locator(".coin input").click()
+
+
+def _said(page: Any) -> list[str]:
+    """訊息條、給螢幕閱讀器聽的、存摺上的方案。看不到的不算。"""
+    return [
+        page.locator("#undo:visible #undo-text").inner_text(),
+        page.locator("#said").text_content(),
+        *page.locator(".jar .pick").all_text_contents(),
+    ]
+
+
+def test_coin_says_which_plan_it_uses_and_can_change_it(show: Open) -> None:
+    page = show(1200)
+    old = page.locator("#undo-old")
+    _press_coin(page, "New New Bank")
+    assert _said(page) == [
+        "New New Bank 先當新戶算 10%",
+        "New New Bank 已放進撲滿，先當新戶算 10%",
+        "新戶 10%",
+    ]
+    before = _saved(page)
+    assert page.locator(".jar input[type=number]").input_value() == "15"
+
+    old.click()
+    assert _said(page) == [
+        "New New Bank 改當舊戶算 3%",
+        "New New Bank 改當舊戶算 3%",
+        "舊戶 3%",
+    ]
+    # 金額也換成舊戶方案的；變成舊戶會記得，黃券也拿掉。
+    assert page.locator(".jar input[type=number]").input_value() == "40"
+    assert _saved(page)["past"] == ["ubot"]
+    card = page.locator("#ranking .bank", has_text="New New Bank")
+    assert not card.locator(".ticket").first.is_visible()
+    assert not old.is_visible()
+
+    # 只回到按「我是舊戶」之前，帳戶還在小豬裡。
+    page.click("#undo-button")
+    assert _saved(page) | {"at": None} == before | {"at": None}
+    assert page.locator(".jar .pick").inner_text() == "新戶 10%"
+    assert card.locator(".ticket").first.is_visible()
+
+
+def test_message_on_phones_says_the_plan_without_the_name(show: Open) -> None:
+    page = show(390)
+    _press_coin(page, "New New Bank")
+    assert page.locator("#undo-text").inner_text() == "先當新戶算 10%"
+    page.locator("#undo-old").tap()
+    assert page.locator("#undo-text").inner_text() == "改當舊戶算 3%"
+
+
+@pytest.mark.parametrize(
+    "account, said, pick",
+    [("DAWHO", "2.9%", "2.9%"), ("e財寶", "4%", "4%"), ("富邦", "1/4 開始", "選方案")],
+)
+def test_no_choice_when_everybody_gets_the_same(
+    show: Open, account: str, said: str, pick: str
+) -> None:
+    page = show(1200)
+    page.locator("#more-banks").click()
+    _press_coin(page, account)
+    assert not page.locator("#undo-old").is_visible()
+    assert _said(page)[1:] == [f"{account} 已放進撲滿，{said}", pick]
+
+
+@pytest.mark.parametrize(
+    "extra, said",
+    [
+        ([], "舊戶沒有優惠"),
+        ([("existing", [(2, None)], {"promo_start_date": "2027-01-01"})], "舊戶優惠 1/1 開始"),
+    ],
+)
+def test_existing_customer_without_any_offer_is_told_so(
+    show: Open, tmp_path: Path, extra: list, said: str
+) -> None:
+    offer = ("new", [(8, 100000)], {"promo_end_date": "2027-06-30"})
+    page = show(1200, None, _build(tmp_path, _bank("fubon", "富邦數位帳戶", offer, *extra)))
+    _press_coin(page, "富邦")
+    page.click("#undo-old")
+    assert _said(page)[:2] == [f"富邦 {said}"] * 2
+    assert _saved(page)["accounts"]["fubon"]["offer"] is None
+    assert _saved(page)["past"] == ["fubon"]
+
+
+def test_message_with_a_choice_stays_longer(show: Open) -> None:
+    page = show(390)
+    bar = page.locator("#undo")
+    for account, seconds in (("DAWHO", 4), ("New New Bank", 8)):
+        page.locator("#ranking .bank", has_text=account).locator(".coin").tap()
+        page.clock.run_for(seconds * 1000 - 500)
+        assert bar.is_visible(), account
+        page.clock.run_for(1000)
+        assert not bar.is_visible(), account
+    # 手機點過的地方會一直算「滑鼠停在上面」，不能因此不收起來。
+    page.locator("#more-banks").tap()
+    page.locator("#ranking .bank", has_text="元大").locator(".coin").tap()
+    page.locator("#undo-old").tap()
+    page.clock.run_for(4500)
+    assert not bar.is_visible()
+
+
 @pytest.mark.parametrize("account", ["New New Bank", "e財寶", "DAWHO"])
 def test_saved_offer_is_the_one_on_the_card(show: Open, account: str) -> None:
     page = show(1200)
@@ -451,7 +594,7 @@ def test_saved_offer_is_the_one_on_the_card(show: Open, account: str) -> None:
     )
     card.locator(".coin input").click()
     jar = page.locator(".jar", has_text=account)
-    assert jar.locator(".pick").inner_text() == shown.replace("最高", "").strip()
+    assert jar.locator(".pick").inner_text().split()[-1] == shown.replace("最高", "").strip()
     # 剛投進去的人還是新戶，優惠結束後才變成舊戶。
     assert _saved(page)["past"] == []
 
@@ -640,15 +783,28 @@ def test_undo_puts_everything_back(show: Open, act: Callable[[Any], None]) -> No
     assert shown() == before
 
 
+def test_undo_keeps_an_account_out_of_the_split(show: Open) -> None:
+    page = show(1200, _record() | {"past": ["dawho"]})
+    page.click("#calc-open")
+    _calculate(page, "9", "0")
+    page.locator(".have", has_text="DAWHO").click()
+    before = _saved(page)["plan"]
+    assert before["skip"] == ["dawho"]
+    _press_coin(page, "DAWHO")
+    assert _saved(page)["plan"]["skip"] == []
+    page.click("#undo-button")
+    assert _saved(page)["plan"] == before
+
+
 def test_choosing_an_existing_customer_offer_remembers_it(show: Open) -> None:
     page = show(1200, MINE)
     jar = page.locator(".jar", has_text="元大")
     jar.locator(".pick").click()
     jar.locator(".plan .chip", has_text="舊戶").click()
-    assert jar.locator(".pick").inner_text() == "2.055%"
+    assert jar.locator(".pick").inner_text() == "舊戶 2.055%"
     assert _saved(page)["past"] == ["yuanta"]
     page.reload()
-    assert jar.locator(".pick").inner_text() == "2.055%"
+    assert jar.locator(".pick").inner_text() == "舊戶 2.055%"
 
 
 def test_each_account_says_what_to_watch_out_for(show: Open) -> None:
