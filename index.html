@@ -384,6 +384,8 @@
     .facts h3 { font-size: 1.08rem; line-height: 1.3; }
     .about { font-size: .88rem; line-height: 1.4; }
     .about span { white-space: nowrap; }
+    .dot { margin-inline: -.2em; font-style: normal; }
+    .narrow { display: none; }
     .open { padding: 0; border: 0; background: none; text-align: left; font-weight: 700; }
     /* 整列都能點開，右邊的硬幣除外。 */
     .open::before { content: ""; position: absolute; inset: 0; border-radius: 18px; }
@@ -394,10 +396,10 @@
     .rate small:last-child { display: inline-block; width: 14px; text-align: left; }
     .rate.weak { color: var(--muted); }
     .ticket {
-      position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 24px); min-height: 66px; margin: -20px 12px 0;
+      --notch: 43px; position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 24px); min-height: 66px; margin: -20px 12px 0;
       padding: 20px 60px 0 58px; border: 0; border-radius: 0 0 14px 14px; background: linear-gradient(#e9b92f 20px, #ffd95f 32px); text-align: left;
-      -webkit-mask: radial-gradient(circle 7px at 0 43px, #0000 6.5px, #000 7px) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 43px, #0000 6.5px, #000 7px) right / 51% 100% no-repeat;
-      mask: radial-gradient(circle 7px at 0 43px, #0000 6.5px, #000 7px) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% 43px, #0000 6.5px, #000 7px) right / 51% 100% no-repeat;
+      -webkit-mask: radial-gradient(circle 7px at 0 var(--notch), #0000 6.5px, #000 7px) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% var(--notch), #0000 6.5px, #000 7px) right / 51% 100% no-repeat;
+      mask: radial-gradient(circle 7px at 0 var(--notch), #0000 6.5px, #000 7px) left / 51% 100% no-repeat, radial-gradient(circle 7px at 100% var(--notch), #0000 6.5px, #000 7px) right / 51% 100% no-repeat;
     }
     .ticket:hover { background: linear-gradient(#e9b92f 20px, #ffe07c 32px); }
     .ticket:focus-visible { outline-offset: -5px; }
@@ -519,16 +521,23 @@
       .step { width: 36px; height: 36px; }
       .earners { order: 1; grid-column: 1 / -1; width: 100%; max-width: none; }
       .agenda { --cell: 46px; padding-inline: 10px; }
-      .main { grid-template-columns: 38px minmax(0, 1fr) auto 44px; gap: 0 10px; padding: 8px 10px 8px 14px; }
+      /* 手機窄：名稱和利率同一行，說明放在下面，用到硬幣前的整個寬度，卡片才不會太高。 */
+      .ranking { gap: 12px; }
+      .main { grid-template-columns: 38px minmax(0, 1fr) auto 44px; gap: 0 10px; align-content: center; min-height: 62px; padding: 6px 10px 7px 14px; }
+      .main > .mark, .main > .coin { grid-row: 1 / 3; }
+      .main > .coin { grid-column: 4; }
+      .facts { display: contents; }
+      .facts h3, .main > .rate { align-self: baseline; }
+      .main .about { grid-area: 2 / 2 / auto / 4; }
       .mark { width: 36px; height: 36px; }
-      .wide { display: none; }
-      /* 手機窄，銀行名稱自己一行，放在帳戶名稱上面。 */
-      .bank-name { display: block; color: var(--muted); font-size: .8rem; font-weight: 400; }
+      /* 銀行名稱改寫在說明的最前面。 */
+      .wide, .bank-name { display: none; }
+      .narrow { display: inline; }
       .about { font-size: .84rem; }
-      .rate { font-size: 1.7rem; }
+      .rate { font-size: 1.5rem; }
       .rate small:first-child:not(:last-child) { font-size: .72rem; }
-      .ticket { gap: 4px; padding: 20px 52px 0 50px; }
-      .ticket .rate { font-size: 1.35rem; }
+      .ticket { --notch: 40px; gap: 4px; min-height: 60px; padding: 20px 52px 0 50px; }
+      .ticket .rate { font-size: 1.25rem; }
       .coin { width: 44px; }
       .more { padding: 12px 12px 14px; }
       .brief { flex-direction: column; align-items: stretch; }
@@ -903,22 +912,19 @@ function bestGift(bank, view, today) {
     .sort(byRate)[0] ?? null;
 }
 // 舊戶利率要看新戶優惠結束的隔天還有沒有；銀行還沒公布到那時候，就看現在的。
-// 由好到差全部列出來：第一個是最好的，另外還要找不做任務最好的。
-/** @type {(bank: PageBank, gift: PageOffer | null, today: string) => PageOffer[]} */
-function oldOffers(bank, gift, today) {
-  const on = day => bank.offers.filter(o => o.audience !== "new" && isJoinable(o, day) && !onlyByFriends(o)).sort(byRate);
+/** @type {(bank: PageBank, gift: PageOffer | null, today: string) => PageOffer | null} */
+function bestOld(bank, gift, today) {
+  const on = day => bank.offers.filter(o => o.audience !== "new" && isJoinable(o, day) && !onlyByFriends(o)).sort(byRate)[0] ?? null;
   const last = gift && lastDay(gift, today);
-  const later = last ? on(isoOf(dayNumber(last) + 1)) : [];
-  return later.length ? later : on(today);
+  return last && on(isoOf(dayNumber(last) + 1)) || on(today);
 }
-// 現在什麼都沒有時，看最快開始的那一天，soon 就是那天。old 要做任務時，easy 是不做任務最好的。
+// 現在什麼都沒有時，看最快開始的那一天，soon 就是那天。
 /** @type {(bank: PageBank, view: View, today: string) => Row} */
 function rowOf(bank, view, today) {
   const on = day => {
-    const gift = bestGift(bank, view, day), olds = oldOffers(bank, gift, day), old = olds[0] ?? null;
-    const easy = old && needsTask(old) && olds.find(o => !needsTask(o)) || null;
+    const gift = bestGift(bank, view, day), old = bestOld(bank, gift, day);
     // 舊戶不做任務就有一樣好的利率時，新戶優惠不必特別拿出來。
-    return { bank, old, easy, gift: gift && old && !needsTask(old) && topRate(gift) <= topRate(old) ? null : gift };
+    return { bank, old, gift: gift && old && !needsTask(old) && topRate(gift) <= topRate(old) ? null : gift };
   };
   const now = on(today);
   if (now.old || now.gift) return { ...now, soon: null };
@@ -1221,20 +1227,26 @@ const shortDate = (iso, today) => {
   const [year, month, day] = iso.split("-").map(Number);
   return `${daysUntil(iso, today) >= 365 ? `${year}/` : ""}${month}/${day}`;
 };
-// 卡片上只寫會影響要不要選的事，其他的點開才看。快到期或快截止的才寫日期。
+// 快到期或快截止的才寫日期。
 const HURRY = 14;
 /** @type {(iso: string | null, today: string) => boolean} */
 const isNear = (iso, today) => Boolean(iso) && daysUntil(iso, today) <= HURRY;
-/** @type {(o: PageOffer) => (string | false | null)[]} */
-const warnings = o => [needsTask(o) && "要做任務", o.review ? "待人工確認" : (o.unclear || o.audience === "unclear") && "待確認"];
-/** @type {(o: PageOffer, alone: boolean, soon: string | null, today: string, easy?: PageOffer | null) => (string | false)[]} */
-const oldFacts = (o, alone, soon, today, easy = null) => [
-  alone && o.audience !== "existing" ? "新舊戶" : "舊戶",
-  soon ? `${shortDate(soon, today)} 開始` : stopAt(o) && roughWan(usualAmount(o)),
-  ...warnings(o),
-  easy && `不做任務${easy.tiers.length > 1 ? "最高" : ""} ${percent(topRate(easy))}%`,
-  !soon && !isFuture(o, today) && (joinBy(o) ? isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前` : isNear(o.end, today) && `到 ${shortDate(o.end, today)}`),
-].filter(Boolean);
+// 少了就會誤會那個利率的事：資料不可靠、要做任務。kept 是這次抓不到官網、沿用哪一天的資料。
+// 其他的（給誰的、不做任務有多少、官網沒寫清楚的）打開卡片才看，卡片上不寫。
+/** @type {(o: PageOffer, today: string, kept?: string | null) => (string | false)[]} */
+const warnings = (o, today, kept = null) => [
+  kept ? `${shortDate(kept, today)} 的資料` : o.review ? "待人工確認" : o.audience === "unclear" && "待確認",
+  needsTask(o) && "要做任務",
+];
+/** @type {(o: PageOffer, soon: string | null, today: string, kept?: string | null) => (string | false)[]} */
+function oldFacts(o, soon, today, kept = null) {
+  const by = joinBy(o);
+  return [
+    soon ? `${shortDate(soon, today)} 開始` : stopAt(o) && roughWan(usualAmount(o)),
+    ...warnings(o, today, kept),
+    !soon && !isFuture(o, today) && (by ? isNear(by, today) && `${shortDate(by, today)} 前` : isNear(o.end, today) && `到 ${shortDate(o.end, today)}`),
+  ].filter(Boolean);
+}
 // 新戶優惠能領多久：滿兩個月用月，不然用天；官網寫到哪天結束就寫哪天。
 /** @type {(o: PageOffer, today: string) => string | null} */
 function giftLength(o, today) {
@@ -1243,7 +1255,7 @@ function giftLength(o, today) {
   return days >= 58 ? `${Math.round(days / 30.4)} 個月` : `${days} 天`;
 }
 /** @type {(o: PageOffer, soon: string | null, today: string) => (string | false)[]} */
-const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o),
+const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o, today),
   !soon && isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前加入`].filter(Boolean);
 
 // 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
@@ -1809,24 +1821,25 @@ function offerDetail(o, folded, nextRound, kind = "") {
 
 /** @type {(o: PageOffer) => (Node | string)[]} */
 const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(o)), el("small", "", "%")];
+const dot = () => el("i", "dot", "・");
 // 手機窄，「12/31 前加入」只留「12/31 前」。
 /** @type {(list: any[]) => (Node | string)[]} */
 const facts = list => list.flatMap((fact, i) => {
   const join = fact.endsWith("加入");
-  return [i ? "・" : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
+  return [i ? dot() : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
 });
 
 /** @type {(card: HTMLLIElement, row: Row) => void} */
-function fillCard(card, { bank, old, easy, gift, soon }) {
+function fillCard(card, { bank, old, gift, soon }) {
   const owned = Boolean(mine[bank.id]);
   card.classList.toggle("in", owned);
   card.classList.toggle("soon", Boolean(soon));
   card.querySelector(".coin input").checked = owned;
   card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
-  card.querySelector(".sheet .about").replaceChildren(...facts([...(old ? oldFacts(old, !gift, soon, TODAY, easy)
-    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠", !gift && soon && startText(soon)]),
-    // 這次抓不到官網，用的是那一天的資料。
-    bank.kept && `${shortDate(bank.kept, TODAY)} 的資料`].filter(Boolean)));
+  const bankName = bankNameOf(bank);
+  card.querySelector(".sheet .about").replaceChildren(bankName ? el("span", "narrow", bankName, dot()) : "", ...facts(old ? oldFacts(old, soon, TODAY, bank.kept)
+    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠",
+      bank.kept ? `${shortDate(bank.kept, TODAY)} 的資料` : !gift && soon && startText(soon)].filter(Boolean)));
   const rate = card.querySelector(".sheet .rate");
   rate.classList.toggle("weak", isWeak(old, LINES.gold));
   rate.replaceChildren(...(old ? rateText(old) : []));
