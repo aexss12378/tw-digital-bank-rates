@@ -26,6 +26,9 @@ const TODAY = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => St
 const banks = JSON.parse($("data").textContent);
 const byId = new Map(banks.map(b => [b.id, b]));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+// 帳戶名稱看不出是哪一家銀行時（例如 e財寶），要一起寫出來的銀行名稱；看得出來就不用寫。
+/** @type {(bank: PageBank) => string | null} */
+const bankNameOf = bank => bank.own_name && !bank.account.includes(bank.name) ? bank.name : null;
 
 /** @type {(amount: number) => string} */
 const yuan = amount => `${number.format(Math.round(amount))} 元`;

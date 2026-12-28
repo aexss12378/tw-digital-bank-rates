@@ -25,7 +25,8 @@ function makeCard(bank) {
     image.alt = "";
     mark = image;
   }
-  const open = el("button", "open", !bank.own_name || bank.account.includes(bank.name) ? null : el("span", "bank-name", `${bank.name} `), bank.account);
+  const bankName = bankNameOf(bank);
+  const open = el("button", "open", bankName && el("span", "bank-name", `${bankName} `), bank.account);
   open.type = "button";
   open.setAttribute("aria-expanded", "false");
   open.setAttribute("aria-controls", id);

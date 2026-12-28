@@ -72,6 +72,8 @@ def _banks() -> list[NormalizedOffer]:
         *_bank(
             "tcb", "合庫數位帳戶", ("all", [(UGLY - 0.5, None)], {"promo_end_date": "2027-01-15"})
         ),
+        # 名字最長的一家。
+        *_bank("rakuten", "樂天國際銀行", ("all", [(UGLY - 0.4, 500000)], {})),
         # 家數多，排名才會有收起來的，日曆同一天才會有很多家。
         *(
             offer
@@ -85,12 +87,16 @@ def _banks() -> list[NormalizedOffer]:
     ]
 
 
+# 帳戶有自己的名字的，還要看得到是哪一家銀行。
+BANK_NAMES = {"ubot": "聯邦銀行", "dawho": "永豐銀行", "chb": "彰化銀行"}
+
+
 def _build(folder: Path, offers: list[NormalizedOffer]) -> Path:
     data = folder / "data"
     data.mkdir()
     payload = DashboardPayload(generated_at=datetime(2026, 12, 26, tzinfo=UTC), offers=offers)
     (data / "latest.json").write_text(payload.model_dump_json(), encoding="utf-8")
-    return build_site(data, folder / "docs")
+    return build_site(data, folder / "docs", BANK_NAMES)
 
 
 @pytest.fixture(scope="module")
@@ -207,10 +213,12 @@ MINE = _record(
 # 框框裡的東西不能超出框框，一行的字不能折行或被切掉。
 LAYOUT = """() => {
   const boxes = [".more", ".terms", ".month", ".agenda", ".jars", ".sheet", ".ticket", ".bubble",
-    ".undo", ".calc", ".split-result", ".extra", ".tabs", ".hero", ".earners",
+    ".undo", ".calc", ".split-result", ".extra", ".spare", ".tabs", ".hero", ".earners",
     ".earners button"].join();
   const oneLine = ["#agenda-soon", "#undo-text", "#undo-total", ".about span", ".rate", ".earn",
-    ".metals", ".put", ".get", ".gain", ".extra small span", "#split-homes"].join();
+    ".metals", ".put", ".get", ".gain", ".extra small span", "#split-homes",
+    ".bank-name", ".spare .muted"].join();
+  const whole = [oneLine, ".spare small"].join();
   const wrong = new Set(), root = document.documentElement;
   const seen = node => node.checkVisibility({ opacityProperty: true });
   const name = node => `${node.localName}#${node.id}.${node.classList}「${node.textContent}」`;
@@ -236,14 +244,14 @@ LAYOUT = """() => {
       if (!beside && !above) wrong.add(`${one.className} 和 ${other.className} 重疊`);
     }
   }
-  for (const node of document.querySelectorAll(oneLine)) {
+  for (const node of document.querySelectorAll(whole)) {
     if (!seen(node) || !node.textContent) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     const lines = [...range.getClientRects()].filter(r => r.width > 1);
     // 兩段字上下完全沒有重疊，就是折成兩行。
     const folded = lines.some(a => lines.some(b => b.top >= a.bottom - 1));
-    if (folded) wrong.add(`${name(node)} 折成兩行`);
+    if (folded && node.matches(oneLine)) wrong.add(`${name(node)} 折成兩行`);
     const cut = node.clientWidth && node.scrollWidth > node.clientWidth + 1;
     if (cut) wrong.add(`${name(node)} 被切掉`);
   }
@@ -274,6 +282,9 @@ def test_everything_fits_on_every_screen(show: Open, width: int) -> None:
             for key in ("8", "0", "="):
                 page.click(f'[data-key="{key}"]')
             assert _look(page) == [], "算完分錢"
+            page.click("#split-pick")
+            assert page.locator(".spare").count() > 9
+            assert _look(page) == [], "選我有的帳戶"
         if tab in ("mine", "all"):
             page.locator(".jar", has_text="元大").locator(".start").click()
             assert page.locator(".month .day").first.is_visible()
@@ -681,6 +692,25 @@ def test_ranking_is_the_middle_tab_and_opens_first(show: Open) -> None:
     tabs = show(390).locator("#tabs button")
     assert tabs.all_inner_texts() == ["分錢", "排名", "我的"]
     assert tabs.nth(1).get_attribute("aria-current") == "page"
+
+
+@pytest.mark.parametrize("width", [390, 1200])
+def test_accounts_with_their_own_name_say_which_bank(show: Open, width: int) -> None:
+    page = show(width)
+    accounts = {"ubot": "New New Bank", "dawho": "DAWHO", "chb": "e財寶"}
+    page.click("#more-banks")
+    ranking = page.locator("#ranking .open")
+    for bank_id, account in accounts.items():
+        card = ranking.filter(has_text=account)
+        assert card.inner_text().split() == [BANK_NAMES[bank_id], *account.split()]
+    # 「元大」已經看得出是哪一家，不必再寫一次。
+    assert ranking.filter(has_text="元大").inner_text() == "元大"
+    page.click("#calc-open" if width > 700 else "#tabs [data-go=split]")
+    page.click("#split-pick")
+    for bank_id, account in accounts.items():
+        spare = page.locator(".spare", has_text=account)
+        assert spare.inner_text().split() == [BANK_NAMES[bank_id], *account.split()]
+    assert page.locator(".spare", has_text="元大").inner_text() == "元大"
 
 
 def test_phone_tabs_come_back_to_the_same_place(show: Open) -> None:
