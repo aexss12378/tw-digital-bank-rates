@@ -166,18 +166,11 @@ function offerDetail(o, folded, nextRound, kind = "") {
   const label = o.label || "其他方案";
   return el("details", `offer ${kind}`, el("summary", "fold num", el("span", "", label),
     /%/.test(label) ? null : el("strong", "", headline(o)),
-    isFuture(o, TODAY) ? el("span", "task", startText(o.start)) : null), ...body);
+    ...[o.restricted && tagOf("restricted"), needsTask(o) && tagOf("task"), isFuture(o, TODAY) && soonTag(o.start, TODAY)].map(tag => tag ? makeTag(tag) : null)), ...body);
 }
 
 /** @type {(o: PageOffer) => (Node | string)[]} */
 const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(o)), el("small", "", "%")];
-const dot = () => el("i", "dot", "・");
-// 手機窄，「12/31 前加入」只留「12/31 前」。
-/** @type {(list: any[]) => (Node | string)[]} */
-const facts = list => list.flatMap((fact, i) => {
-  const join = fact.endsWith("加入");
-  return [i ? dot() : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
-});
 
 /** @type {(card: HTMLLIElement, row: Row) => void} */
 function fillCard(card, { bank, old, gift, soon }) {
@@ -187,16 +180,18 @@ function fillCard(card, { bank, old, gift, soon }) {
   card.querySelector(".coin input").checked = owned;
   card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
   const bankName = bankNameOf(bank);
-  card.querySelector(".sheet .about").replaceChildren(bankName ? el("span", "narrow", bankName, dot()) : "", ...facts(old ? oldFacts(old, soon, TODAY, bank.kept)
-    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠",
-      bank.kept ? `${shortDate(bank.kept, TODAY)} 的資料` : !gift && soon && startText(soon)].filter(Boolean)));
+  const facts = old ? oldFacts(old, soon, TODAY, bank.kept)
+    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠", ...(bank.kept ? [keptTag(bank.kept, TODAY)] : !gift && soon ? [soonTag(soon, TODAY)] : [])];
+  // 只有手機寫在這裡，電腦寫在帳戶名稱前面。
+  const before = bankName && el("span", "narrow", bankName, typeof facts[0] === "string" ? el("i", "dot", "・") : " ");
+  card.querySelector(".sheet .about").replaceChildren(before ?? "", ...showFacts(facts));
   const rate = card.querySelector(".sheet .rate");
   rate.classList.toggle("weak", isWeak(old, LINES.gold));
   rate.replaceChildren(...(old ? rateText(old) : []));
 
   const ticket = card.querySelector(".ticket");
   if (gift) {
-    ticket.querySelector(".about").replaceChildren(...facts(giftFacts(gift, soon, TODAY)));
+    ticket.querySelector(".about").replaceChildren(...showFacts(giftFacts(gift, soon, TODAY)));
     ticket.querySelector(".rate").replaceChildren(...rateText(gift));
   }
   // 變成舊戶，券就從卡片下面抽走。

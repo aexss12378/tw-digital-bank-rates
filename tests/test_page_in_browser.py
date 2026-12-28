@@ -217,7 +217,7 @@ LAYOUT = """() => {
     ".earners button"].join();
   const oneLine = ["#agenda-soon", "#undo-text", "#undo-total", ".about span", ".rate", ".earn",
     ".metals", ".put", ".get", ".gain", ".extra small span", "#split-homes",
-    ".bank-name", ".spare .muted"].join();
+    ".bank-name", ".spare .muted", ".tag"].join();
   const whole = [oneLine, ".spare small"].join();
   const wrong = new Set(), root = document.documentElement;
   const seen = node => node.checkVisibility({ opacityProperty: true });
@@ -915,15 +915,16 @@ def test_ranking_cards_say_only_what_matters(show: Open, tmp_path: Path, width: 
     phone = width <= 700
     full, short = page.locator("#ranking .bank").all()
     chb, ubot = ("彰化銀行・", "聯邦銀行・") if phone else ("", "")
-    assert full.locator(".sheet .about").inner_text() == f"{chb}40 萬・要做任務・到 12/31"
-    join = "12/31 前" if phone else "12/31 前加入"
-    assert full.locator(".ticket .about").inner_text() == f"新戶・3 個月・要做任務・{join}"
+    # 手機上日期前面有時鐘，不另外寫「到」和「前加入」。
+    ends, join = ("12/31", "12/31") if phone else ("到 12/31", "12/31 前加入")
+    assert full.locator(".sheet .about").inner_text() == f"{chb}40 萬 任務 {ends}"
+    assert full.locator(".ticket .about").inner_text() == f"新戶 3 個月 任務 {join}"
     assert short.locator(".sheet .about").inner_text() == f"{ubot}100 萬"
     if not phone:
         return
-    # 名稱和說明各一行；390 以上，要寫的最多也還是一行，更窄的才折成兩行。
+    # 名稱和說明各一行，要寫的最多也一樣。
     heights = [card.locator(".sheet").bounding_box()["height"] for card in (full, short)]
-    assert heights[1] <= 64 and heights[0] <= (64 if width >= 390 else 84), heights
+    assert max(heights) <= 64, heights
 
 
 @pytest.mark.parametrize("width", [320, 360, 390])
@@ -937,6 +938,42 @@ def test_facts_on_phone_cards_fit_in_two_lines(show: Open, width: int) -> None:
         "[x.offsetHeight / parseFloat(getComputedStyle(x).lineHeight), x.textContent])"
     )
     assert [text for count, text in lines if count > 2.2] == []
+
+
+def test_every_kind_of_tag_is_easy_to_read(show: Open) -> None:
+    # 標籤會放在白卡片、投過的黃卡片和黃券上；半透明的底色要和後面的顏色疊起來算。
+    contrast = show(390).evaluate("""() => {
+      const parts = color => {
+        const [r, g, b, a = 1] = color.match(/[\\d.]+/g).map(Number);
+        return [r, g, b, a];
+      };
+      const light = rgb => {
+        const [r, g, b] = rgb.map(x => x / 255)
+          .map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+        return .2126 * r + .7152 * g + .0722 * b;
+      };
+      const places = {
+        white: ["sheet", "main", [255, 255, 255]],
+        kept: ["in", "main", [255, 231, 151]],
+        ticket: ["ticket", "", [255, 217, 95]],
+      };
+      const names = [...Object.keys(TAG_TEXT), "ends", "soon", "kept"];
+      const all = Object.entries(places)
+        .flatMap(([place, spot]) => names.map(name => [place, spot, name]));
+      return all.map(([place, [outer, inner, behind], name]) => {
+        const node = makeTag(tagOf(name, "字")), box = el("div", outer, el("div", inner, node));
+        document.body.append(box);
+        const style = getComputedStyle(node), [r, g, b, a] = parts(style.backgroundColor);
+        const back = [r, g, b].map((x, i) => x * a + behind[i] * (1 - a));
+        const front = parts(style.color).slice(0, 3);
+        const [low, high] = [light(front), light(back)].sort((x, y) => x - y);
+        box.remove();
+        return [`${place} ${name}`, (high + .05) / (low + .05)];
+      });
+    }""")
+    # 4.5 是網頁無障礙標準（WCAG AA）對一般大小的字的要求。
+    assert len(contrast) == 27
+    assert {name: ratio for name, ratio in contrast if ratio < 4.5} == {}
 
 
 def test_phone_tabs_come_back_to_the_same_place(show: Open) -> None:

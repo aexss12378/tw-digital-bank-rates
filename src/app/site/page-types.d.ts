@@ -8,6 +8,10 @@ interface Plan { total: number | null; banks: string[]; fresh: string[]; open: s
 type Accounts = Record<string, Saved>;
 interface Kept { at: number; accounts: Accounts | null; past: string[] | null; plan: Partial<Plan> | null }
 
+// 卡片上的一件事：一般的字，或一個標籤。OfferTag 是資料裡的代碼，其他的跟今天日期有關，由網頁當天決定。
+type TagName = PageOffer["tags"][number] | "ends" | "soon" | "kept" | "unclear";
+type Tag = { tag: TagName; text: string };
+type Fact = string | Tag;
 interface Row { bank: PageBank; old: PageOffer | null; gift: PageOffer | null; soon: string | null }
 interface Shown { shown: PageOffer | null }
 interface Choice { id: string; offers: PageOffer[]; owned?: boolean }

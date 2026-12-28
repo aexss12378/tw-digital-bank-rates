@@ -363,34 +363,36 @@ def test_coins_stay_inside_the_belly_and_never_overlap(radii: list[int]) -> None
 
 
 def test_card_says_what_would_make_the_rate_misleading() -> None:
-    old, gifts = _run_logic("""[
+    old, gifts = _run_logic("""(show => [
       [[flat(2, 200000)], [flat(2)],
         [flat(2, null, { end: "2027-01-08" })], [flat(2, null, { end: "2027-01-09" })],
         [flat(2, null, { join_by: "2027-01-08", end: "2027-06-30" })],
         // 官網沒寫清楚的，打開卡片才看。
         [flat(2, 200000, { end: today, unclear: "?" })],
         [flat(2, 200000, { end: today, unclear: "?", tasks: ["刷卡"] })],
-        [flat(2, 200000, { end: today, unclear: "?", tasks: ["刷卡"], review: true })],
-        [flat(2, 200000, { end: today, tasks: ["刷卡"], review: true }), null, "2026-12-20"],
+        [flat(2, 200000, { end: today, unclear: "?", tags: ["task", "review"] })],
+        [flat(2, 200000, { end: today, tags: ["task", "review"] }), null, "2026-12-20"],
         [flat(2, 200000, { start: "2027-01-01", tasks: ["刷卡"] }), "2027-01-01"],
         // 銀行公告的下一期，現在還沒開始，不寫它的結束日。
         [flat(2, null, { start: "2027-01-02", end: "2027-01-08" })],
-      ].map(([o, soon = null, kept = null]) => oldFacts(o, soon, today, kept).join("・")),
+      ].map(([o, soon = null, kept = null]) => oldFacts(o, soon, today, kept).map(show).join("・")),
       [{ end: "2027-04-01" }, { days: 8, end: "2026-12-31" },
         { days: 8, end: "2026-12-31", tasks: ["刷卡"] },
         { days: 59 }, { days: 180 }, {}]
         .map(extra => flat(9, null, { audience: "new", ...extra }))
-        .map(o => giftFacts(o, null, today).join("・")),
-    ]""")
+        .map(o => giftFacts(o, null, today).map(show).join("・")),
+    ])(fact => typeof fact === "string" ? fact : `[${fact.tag}] ${fact.text}`)""")
     assert old == [
-        *["20 萬", "", "到 1/8", "", "1/8 前"],
-        *["20 萬・到 12/25", "20 萬・要做任務・到 12/25", "20 萬・待人工確認・要做任務・到 12/25"],
-        "20 萬・12/20 的資料・要做任務・到 12/25",
-        *["1/1 開始・要做任務", ""],
+        *["20 萬", "", "[ends] 到 1/8", "", "[ends] 1/8 前"],
+        *["20 萬・[ends] 到 12/25", "20 萬・[task] 任務・[ends] 到 12/25"],
+        "20 萬・[review] 待人工確認・[task] 任務・[ends] 到 12/25",
+        "20 萬・[kept] 12/20 的資料・[task] 任務・[ends] 到 12/25",
+        *["[soon] 1/1 開始・[task] 任務", ""],
     ]
     assert gifts == [
-        *["新戶・到 4/1", "新戶・8 天・12/31 前加入", "新戶・8 天・要做任務・12/31 前加入"],
-        *["新戶・2 個月", "新戶・6 個月", "新戶"],
+        *["[new] 新戶・到 4/1", "[new] 新戶・8 天・[ends] 12/31 前加入"],
+        "[new] 新戶・8 天・[task] 任務・[ends] 12/31 前加入",
+        *["[new] 新戶・2 個月", "[new] 新戶・6 個月", "[new] 新戶"],
     ]
 
 

@@ -100,7 +100,7 @@ function makeEnvelope(bank) {
     });
   });
   return el("li", "envelope num", el("div", "seal", el("span", "drawing"), token(bank)), el("span", "whose", bank.account), el("b", "put"), el("span", "get"),
-    el("p", "tail", who, el("span", "opening", "要開戶"), el("span", "lasts"), el("span", "chore", "任務")));
+    el("p", "tail", who, el("span", "opening", "要開戶"), el("span", "lasts"), el("span", "chore", makeTag(tagOf("task")))));
 }
 // 已經有的帳戶：打勾的會放錢，再按一次這次就不放。
 /** @type {(bank: PageBank) => HTMLButtonElement} */
@@ -199,11 +199,12 @@ function renderSplit() {
     node.querySelector(".put").textContent = put ? shortWan(put.amount) : "沒分到";
     node.querySelector(".get").textContent = put ? `+${number.format(Math.round(monthly(put.offer, put.amount, TODAY)))}` : "";
     node.querySelector(".chore").hidden = !put || !needsTask(put.offer);
-    node.querySelector(".lasts").textContent = put ? untilText(bank, put.offer) : "";
+    const until = put && untilText(bank, put.offer);
+    node.querySelector(".lasts").replaceChildren(...(until ? [makeTag(tagOf("ends", until))] : []));
     node.querySelector(".opening").hidden = isOwned(bank);
     const who = node.querySelector(".who-am-i"), view = planView(bank.id);
     who.hidden = !canBeNew(bank);
-    who.textContent = AUDIENCE[view];
+    who.replaceChildren(makeTag(tagOf(view)));
     who.setAttribute("aria-label", `${bank.account} 現在當${AUDIENCE[view]}算，改成${AUDIENCE[view === "new" ? "existing" : "new"]}`);
   }
   const used = Object.keys(puts), opens = used.filter(id => plan.open.includes(id)).length;
@@ -223,8 +224,9 @@ function renderSplit() {
   for (const { bank, added, gain, put } of listed) {
     const node = extras.get(bank.id);
     node.querySelector(".extra").setAttribute("aria-pressed", String(added));
-    node.querySelector("small").textContent = put ? "" : "分不到錢，可以不用開";
-    if (put) node.querySelector("small").append(...facts([`放 ${shortWan(put.amount)}`, headline(put.offer), untilText(bank, put.offer)].filter(Boolean)));
+    const until = put && untilText(bank, put.offer);
+    node.querySelector("small").replaceChildren(...showFacts(!put ? ["分不到錢，可以不用開"]
+      : [`放 ${shortWan(put.amount)}`, headline(put.offer), until && tagOf("ends", until)].filter(isFact)));
     node.querySelector(".gain").textContent = `+${number.format(Math.round(gain))}`;
   }
   $("split-more").hidden = !all.length;
