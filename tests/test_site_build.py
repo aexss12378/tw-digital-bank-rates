@@ -348,7 +348,8 @@ def test_coins_stay_inside_the_belly_and_never_overlap(radii: list[int]) -> None
 
 def test_card_says_what_would_make_the_rate_misleading() -> None:
     old, gifts = _run_logic("""[
-      [[flat(2, 200000)], [flat(2)], [flat(2, null, { end: "2027-01-08" })], [flat(2, null, { end: "2027-01-09" })],
+      [[flat(2, 200000)], [flat(2)],
+        [flat(2, null, { end: "2027-01-08" })], [flat(2, null, { end: "2027-01-09" })],
         [flat(2, null, { join_by: "2027-01-08", end: "2027-06-30" })],
         // 官網沒寫清楚的，打開卡片才看。
         [flat(2, 200000, { end: today, unclear: "?" })],
@@ -359,7 +360,8 @@ def test_card_says_what_would_make_the_rate_misleading() -> None:
         // 銀行公告的下一期，現在還沒開始，不寫它的結束日。
         [flat(2, null, { start: "2027-01-02", end: "2027-01-08" })],
       ].map(([o, soon = null, kept = null]) => oldFacts(o, soon, today, kept).join("・")),
-      [{ end: "2027-04-01" }, { days: 8, end: "2026-12-31" }, { days: 8, end: "2026-12-31", tasks: ["刷卡"] },
+      [{ end: "2027-04-01" }, { days: 8, end: "2026-12-31" },
+        { days: 8, end: "2026-12-31", tasks: ["刷卡"] },
         { days: 59 }, { days: 180 }, {}]
         .map(extra => flat(9, null, { audience: "new", ...extra }))
         .map(o => giftFacts(o, null, today).join("・")),

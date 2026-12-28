@@ -494,7 +494,7 @@ const warnings = (o, today, kept = null) => [
   kept ? `${shortDate(kept, today)} 的資料` : o.review ? "待人工確認" : o.audience === "unclear" && "待確認",
   needsTask(o) && "要做任務",
 ];
-/** @type {(o: PageOffer, soon: string | null, today: string, kept?: string | null) => string[]} */
+/** @type {(o: PageOffer, soon: string | null, today: string, kept?: string | null) => (string | false)[]} */
 function oldFacts(o, soon, today, kept = null) {
   const by = joinBy(o);
   return [
@@ -510,7 +510,7 @@ function giftLength(o, today) {
   if (!o.days) return o.end ? `到 ${shortDate(o.end, today)}` : null;
   return days >= 58 ? `${Math.round(days / 30.4)} 個月` : `${days} 天`;
 }
-/** @type {(o: PageOffer, soon: string | null, today: string) => string[]} */
+/** @type {(o: PageOffer, soon: string | null, today: string) => (string | false)[]} */
 const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o, today),
   !soon && isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前加入`].filter(Boolean);
 

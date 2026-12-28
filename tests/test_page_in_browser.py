@@ -933,7 +933,8 @@ def test_facts_on_phone_cards_fit_in_two_lines(show: Open, width: int) -> None:
     facts = page.locator("#ranking .about:visible")
     assert facts.count() > 10
     lines = facts.evaluate_all(
-        "all => all.map(x => [x.offsetHeight / parseFloat(getComputedStyle(x).lineHeight), x.textContent])"
+        "all => all.map(x => "
+        "[x.offsetHeight / parseFloat(getComputedStyle(x).lineHeight), x.textContent])"
     )
     assert [text for count, text in lines if count > 2.2] == []
 
