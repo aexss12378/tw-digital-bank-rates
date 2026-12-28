@@ -346,45 +346,33 @@ def test_coins_stay_inside_the_belly_and_never_overlap(radii: list[int]) -> None
             assert math.hypot(a["x"] - b["x"], a["y"] - b["y"]) >= a["r"] + b["r"]
 
 
-def test_card_shows_who_can_use_the_offer_and_dates_that_are_near() -> None:
+def test_card_says_what_would_make_the_rate_misleading() -> None:
     old, gifts = _run_logic("""[
-      [[flat(2, 200000), true, null], [flat(2, null, { end: "2027-01-08" }), false, null],
-        [flat(2, null, { audience: "existing", end: "2027-01-09" }), true, null],
-        [flat(2, null, { start: "2027-01-01", tasks: ["刷卡"] }), true, "2027-01-01"],
+      [[flat(2, 200000)], [flat(2)], [flat(2, null, { end: "2027-01-08" })], [flat(2, null, { end: "2027-01-09" })],
+        [flat(2, null, { join_by: "2027-01-08", end: "2027-06-30" })],
+        // 官網沒寫清楚的，打開卡片才看。
+        [flat(2, 200000, { end: today, unclear: "?" })],
+        [flat(2, 200000, { end: today, unclear: "?", tasks: ["刷卡"] })],
+        [flat(2, 200000, { end: today, unclear: "?", tasks: ["刷卡"], review: true })],
+        [flat(2, 200000, { end: today, tasks: ["刷卡"], review: true }), null, "2026-12-20"],
+        [flat(2, 200000, { start: "2027-01-01", tasks: ["刷卡"] }), "2027-01-01"],
         // 銀行公告的下一期，現在還沒開始，不寫它的結束日。
-        [flat(2, null, { start: "2027-01-02", end: "2027-01-08" }), false, null],
-      ].map(([o, alone, soon]) => oldFacts(o, alone, soon, today).join("・")),
-      [{ end: "2027-04-01" }, { days: 8, end: "2026-12-31" }, { days: 59 }, { days: 180 }, {}]
+        [flat(2, null, { start: "2027-01-02", end: "2027-01-08" })],
+      ].map(([o, soon = null, kept = null]) => oldFacts(o, soon, today, kept).join("・")),
+      [{ end: "2027-04-01" }, { days: 8, end: "2026-12-31" }, { days: 8, end: "2026-12-31", tasks: ["刷卡"] },
+        { days: 59 }, { days: 180 }, {}]
         .map(extra => flat(9, null, { audience: "new", ...extra }))
         .map(o => giftFacts(o, null, today).join("・")),
     ]""")
     assert old == [
-        *["新舊戶・20 萬", "舊戶・到 1/8", "舊戶", "新舊戶・1/1 開始・要做任務"],
-        "舊戶",
+        *["20 萬", "", "到 1/8", "", "1/8 前"],
+        *["20 萬・到 12/25", "20 萬・要做任務・到 12/25", "20 萬・待人工確認・要做任務・到 12/25"],
+        "20 萬・12/20 的資料・要做任務・到 12/25",
+        *["1/1 開始・要做任務", ""],
     ]
     assert gifts == [
-        *["新戶・到 4/1", "新戶・8 天・12/31 前加入", "新戶・2 個月"],
-        *["新戶・6 個月", "新戶"],
-    ]
-
-
-def test_card_says_what_is_left_without_doing_tasks() -> None:
-    texts = _run_logic("""[
-      [flat(2.9, null, { tasks: ["刷卡"] }), flat(1.9), flat(1.2)],
-      [flat(2.9, null, { tasks: ["刷卡"] }), flat(2.4, null, { tasks: ["換匯"] })],
-      [flat(2.9), flat(1.9)],
-      // 不做任務的只到今天，新戶優惠結束後就沒有了，不能寫。
-      [flat(9, null, { audience: "new", days: 30 }), flat(2.9, null, { tasks: ["刷卡"] }),
-        flat(1.9, null, { end: today })],
-    ].map(offers => {
-      const { old, easy, soon } = rowOf({ id: "x", offers }, "new", today);
-      return oldFacts(old, true, soon, today, easy).join("・");
-    })""")
-    assert texts == [
-        "新舊戶・要做任務・不做任務 1.9%",
-        "新舊戶・要做任務",
-        "新舊戶",
-        "新舊戶・要做任務",
+        *["新戶・到 4/1", "新戶・8 天・12/31 前加入", "新戶・8 天・要做任務・12/31 前加入"],
+        *["新戶・2 個月", "新戶・6 個月", "新戶"],
     ]
 
 
