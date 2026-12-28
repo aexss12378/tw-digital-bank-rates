@@ -37,10 +37,12 @@ const yuan = amount => `${number.format(Math.round(amount))} 元`;
 const slash = iso => iso.replaceAll("-", "/");
 /** @type {(o: PageOffer) => string} */
 const headline = o => `${o.tiers.length > 1 ? "最高 " : ""}${percent(topRate(o))}%`;
-const AUDIENCE = { new: "新戶", existing: "舊戶", all: "新舊戶皆可", unclear: "適用對象待確認" };
+const AUDIENCE = { new: TAG_TEXT.new, existing: TAG_TEXT.existing, all: "新舊戶皆可", unclear: "適用對象待確認" };
 // 方案的簡稱：給誰的、多少利率，例如「新戶 10%」。新舊戶都能用的只寫利率。
+/** @type {(o: PageOffer) => Fact[]} */
+const planFacts = o => [...(o.restricted ? [tagOf("restricted")] : o.audience === "all" ? [] : [tagOf(o.audience)]), `${percent(topRate(o))}%`];
 /** @type {(o: PageOffer) => string} */
-const planName = o => [o.restricted ? "限身分" : o.audience === "all" ? "" : AUDIENCE[o.audience], `${percent(topRate(o))}%`].filter(Boolean).join(" ");
+const planName = o => planFacts(o).map(fact => typeof fact === "string" ? fact : fact.text).join(" ");
 
 /** @type {<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, ...children: (Node | string | null)[]) => HTMLElementTagNameMap[K]} */
 function el(tag, className = "", ...children) {
@@ -49,6 +51,17 @@ function el(tag, className = "", ...children) {
   node.append(...children.filter(child => child !== null));
   return node;
 }
+/** @type {(tag: Tag) => HTMLElement} */
+const makeTag = ({ tag, text }) => {
+  // 期限前面有時鐘，手機上只留日期；電腦寫「到 12/31」「12/31 前加入」。
+  const parts = tag === "ends" ? text.split(/([\d/]+)/) : [text];
+  return el("span", `tag tag-${tag}`, ...parts.map((part, i) => part && (i % 2 || tag !== "ends" ? part : el("span", "wide", part))));
+};
+// 一件一件排在同一行：字和字中間用點隔開，標籤自己有底色，空一格就好。
+/** @type {(facts: Fact[]) => (Node | string)[]} */
+const showFacts = facts => facts.flatMap((fact, i) => [
+  i && typeof fact === "string" && typeof facts[i - 1] === "string" ? el("i", "dot", "・") : i ? " " : "",
+  typeof fact === "string" ? el("span", "", fact) : makeTag(fact)]);
 const SVG = "http://www.w3.org/2000/svg";
 /** @type {(tag: string, attributes: Record<string, string | number>, ...children: (Node | string)[]) => SVGElement} */
 function svg(tag, attributes, ...children) {

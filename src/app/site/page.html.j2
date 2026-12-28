@@ -409,7 +409,17 @@
     .ticket.used { position: absolute; bottom: 0; left: 0; translate: 0 100%; pointer-events: none; }
     /* 還沒開始的優惠：上緣一條黃黑相間的施工封條。 */
     .soon .sheet::before { content: ""; display: block; height: 9px; border-radius: 18px 18px 0 0; background: repeating-linear-gradient(-45deg, #ffcb2e 0 10px, #2b2410 10px 20px); }
-    .task { white-space: nowrap; padding: 0 6px; border-radius: 6px; background: #fbedb8; color: var(--ink); font-size: .92em; }
+    /* 標籤都用同一種底色，才不會比利率搶眼；放在黃色上改成半透明的白，不會混濁。 */
+    .tag { display: inline-block; padding: 0 .6em; border-radius: 99px; background: #f5edd3; color: var(--ink); font-size: .88em; font-weight: 400; line-height: 1.45; white-space: nowrap; }
+    :is(.ticket, .in .main, .chip) .tag:not(.tag-ends) { background: rgb(255 255 255 / .7); }
+    /* 日期是唯一有顏色的：時鐘加字，不加底色。 */
+    .tag-ends { padding: 0 .1em; background: none; color: var(--warn); font-size: .94em; }
+    .tag-ends::before {
+      content: ""; display: inline-block; width: .95em; height: .95em; margin-right: .25em; vertical-align: -.12em; background: currentColor;
+      -webkit-mask: var(--clock) center / contain no-repeat; mask: var(--clock) center / contain no-repeat;
+      --clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 7v5.5l3.5 2'/%3E%3C/svg%3E");
+    }
+    .tag-review, .tag-unclear, .tag-kept { color: var(--warn); }
     .coin { position: relative; display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
     .coin input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
     .coin svg { width: 44px; max-width: 100%; height: 44px; overflow: visible; }
@@ -718,7 +728,7 @@
     <p>{{ page_data|length }} 家，每個利率都附官網原文，點開卡片就查得到</p>
     <details>
       <summary>資料說明</summary>
-      <p>排名照舊戶也有的利率，由高到低。寫「最高」的，只有一部分的錢拿得到那個利率。不到 {{ coin_rates.gold }}% 的用灰色，新戶優惠也不到的先不顯示。白卡片寫的是新戶優惠結束後的利率，銀行還沒公布到那時候就寫現在的。要推薦好友才有的利率不算。</p>
+      <p>排名照舊戶也有的利率，由高到低。寫「最高」的，只有一部分的錢拿得到那個利率。不到 {{ coin_rates.gold }}% 的用灰色，新戶優惠也不到的先不顯示。白卡片寫的是新戶優惠結束後的利率，銀行還沒公布到那時候就寫現在的。要推薦好友才有的利率不算。寫「任務」的，開戶以外還要多做事才拿得到。時鐘後面是到期，或最後能加入的日子。</p>
       <p>有新戶優惠的銀行，投進小豬時先當你是新戶；已經是舊戶就按「我是舊戶」，之後也可以在存摺裡換方案。新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
       <p>黃色的券是新戶優惠，銀行大多只給第一次開戶的人；你變成舊戶後，券就會拿掉。</p>

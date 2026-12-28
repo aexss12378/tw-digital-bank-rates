@@ -487,21 +487,34 @@ const shortDate = (iso, today) => {
 const HURRY = 14;
 /** @type {(iso: string | null, today: string) => boolean} */
 const isNear = (iso, today) => Boolean(iso) && daysUntil(iso, today) <= HURRY;
+// 標籤寫的字。代碼在資料裡（src/app/tags.py），字只寫在這裡。
+/** @type {Record<Exclude<TagName, "ends" | "soon" | "kept">, string>} */
+const TAG_TEXT = { new: "新戶", existing: "舊戶", task: "任務", restricted: "限身分", review: "待人工確認", unclear: "待確認" };
+/** @type {(tag: TagName, text?: string) => Tag} */
+const tagOf = (tag, text = TAG_TEXT[tag]) => ({ tag, text });
+/** @param {Fact | null | false} fact @returns {fact is Fact} */
+const isFact = fact => Boolean(fact);
+/** @type {(iso: string, today: string) => Tag} */
+const soonTag = (iso, today) => tagOf("soon", `${shortDate(iso, today)} 開始`);
+/** @type {(iso: string, today: string) => Tag} */
+const keptTag = (iso, today) => tagOf("kept", `${shortDate(iso, today)} 的資料`);
 // 少了就會誤會那個利率的事：資料不可靠、要做任務。kept 是這次抓不到官網、沿用哪一天的資料。
 // 其他的（給誰的、不做任務有多少、官網沒寫清楚的）打開卡片才看，卡片上不寫。
-/** @type {(o: PageOffer, today: string, kept?: string | null) => (string | false)[]} */
+/** @type {(o: PageOffer, today: string, kept?: string | null) => (Tag | false)[]} */
 const warnings = (o, today, kept = null) => [
-  kept ? `${shortDate(kept, today)} 的資料` : o.review ? "待人工確認" : o.audience === "unclear" && "待確認",
-  needsTask(o) && "要做任務",
+  kept ? keptTag(kept, today) : o.tags.includes("review") ? tagOf("review") : o.audience === "unclear" && tagOf("unclear"),
+  needsTask(o) && tagOf("task"),
 ];
-/** @type {(o: PageOffer, soon: string | null, today: string, kept?: string | null) => (string | false)[]} */
+/** @type {(o: PageOffer, soon: string | null, today: string, kept?: string | null) => Fact[]} */
 function oldFacts(o, soon, today, kept = null) {
   const by = joinBy(o);
-  return [
-    soon ? `${shortDate(soon, today)} 開始` : stopAt(o) && roughWan(usualAmount(o)),
+  /** @type {(Fact | null | false)[]} */
+  const facts = [
+    soon ? soonTag(soon, today) : stopAt(o) && roughWan(usualAmount(o)),
     ...warnings(o, today, kept),
-    !soon && !isFuture(o, today) && (by ? isNear(by, today) && `${shortDate(by, today)} 前` : isNear(o.end, today) && `到 ${shortDate(o.end, today)}`),
-  ].filter(Boolean);
+    !soon && !isFuture(o, today) && (by ? isNear(by, today) && tagOf("ends", `${shortDate(by, today)} 前`) : isNear(o.end, today) && tagOf("ends", `到 ${shortDate(o.end, today)}`)),
+  ];
+  return facts.filter(isFact);
 }
 // 新戶優惠能領多久：滿兩個月用月，不然用天；官網寫到哪天結束就寫哪天。
 /** @type {(o: PageOffer, today: string) => string | null} */
@@ -510,9 +523,9 @@ function giftLength(o, today) {
   if (!o.days) return o.end ? `到 ${shortDate(o.end, today)}` : null;
   return days >= 58 ? `${Math.round(days / 30.4)} 個月` : `${days} 天`;
 }
-/** @type {(o: PageOffer, soon: string | null, today: string) => (string | false)[]} */
-const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o, today),
-  !soon && isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前加入`].filter(Boolean);
+/** @type {(o: PageOffer, soon: string | null, today: string) => Fact[]} */
+const giftFacts = (o, soon, today) => [tagOf("new"), giftLength(o, today), ...warnings(o, today),
+  !soon && isNear(joinBy(o), today) && tagOf("ends", `${shortDate(joinBy(o), today)} 前加入`)].filter(isFact);
 
 // 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。標籤由 src/app/tags.py 決定。
 /** @type {(o: PageOffer) => boolean} */

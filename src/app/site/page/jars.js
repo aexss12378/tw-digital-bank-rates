@@ -261,13 +261,13 @@ function renderJars() {
         Object.assign(radio, { type: "radio", name: `plan-${bank.id}`, value: item.id });
         const closed = item.join_by && daysUntil(item.join_by, TODAY) < 0;
         const note = [item.days && `${item.days} 天`, closed && "已截止加入"].filter(Boolean).join("・");
-        return el("label", "chip", radio, planName(item), note ? el("small", "", note) : null);
+        return el("label", "chip", radio, ...showFacts(planFacts(item)), note ? el("small", "", note) : null);
       }));
     }
     for (const radio of plan.querySelectorAll("input")) radio.checked = radio.value === o?.id;
     // 只有一個方案時沒得選，就只是文字。
     const pick = find(".pick");
-    pick.textContent = o ? planName(o) : "選方案";
+    pick.replaceChildren(...(o ? showFacts(planFacts(o)) : ["選方案"]));
     pick.disabled = open.length < (o ? 2 : 1);
     pick.hidden = !o && !open.length;
     pick.setAttribute("aria-label", pick.disabled ? pick.textContent : `${pick.textContent}，換 ${bank.account} 的方案`);
