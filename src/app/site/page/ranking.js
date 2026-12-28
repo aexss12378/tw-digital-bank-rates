@@ -171,24 +171,25 @@ function offerDetail(o, folded, nextRound, kind = "") {
 
 /** @type {(o: PageOffer) => (Node | string)[]} */
 const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(o)), el("small", "", "%")];
+const dot = () => el("i", "dot", "・");
 // 手機窄，「12/31 前加入」只留「12/31 前」。
 /** @type {(list: any[]) => (Node | string)[]} */
 const facts = list => list.flatMap((fact, i) => {
   const join = fact.endsWith("加入");
-  return [i ? "・" : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
+  return [i ? dot() : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
 });
 
 /** @type {(card: HTMLLIElement, row: Row) => void} */
-function fillCard(card, { bank, old, easy, gift, soon }) {
+function fillCard(card, { bank, old, gift, soon }) {
   const owned = Boolean(mine[bank.id]);
   card.classList.toggle("in", owned);
   card.classList.toggle("soon", Boolean(soon));
   card.querySelector(".coin input").checked = owned;
   card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
-  card.querySelector(".sheet .about").replaceChildren(...facts([...(old ? oldFacts(old, !gift, soon, TODAY, easy)
-    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠", !gift && soon && startText(soon)]),
-    // 這次抓不到官網，用的是那一天的資料。
-    bank.kept && `${shortDate(bank.kept, TODAY)} 的資料`].filter(Boolean)));
+  const bankName = bankNameOf(bank);
+  card.querySelector(".sheet .about").replaceChildren(bankName ? el("span", "narrow", bankName, dot()) : "", ...facts(old ? oldFacts(old, soon, TODAY, bank.kept)
+    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠",
+      bank.kept ? `${shortDate(bank.kept, TODAY)} 的資料` : !gift && soon && startText(soon)].filter(Boolean)));
   const rate = card.querySelector(".sheet .rate");
   rate.classList.toggle("weak", isWeak(old, LINES.gold));
   rate.replaceChildren(...(old ? rateText(old) : []));

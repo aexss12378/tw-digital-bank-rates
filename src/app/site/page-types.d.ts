@@ -8,7 +8,7 @@ interface Plan { total: number | null; banks: string[]; fresh: string[]; open: s
 type Accounts = Record<string, Saved>;
 interface Kept { at: number; accounts: Accounts | null; past: string[] | null; plan: Partial<Plan> | null }
 
-interface Row { bank: PageBank; old: PageOffer | null; easy: PageOffer | null; gift: PageOffer | null; soon: string | null }
+interface Row { bank: PageBank; old: PageOffer | null; gift: PageOffer | null; soon: string | null }
 interface Shown { shown: PageOffer | null }
 interface Choice { id: string; offers: PageOffer[]; owned?: boolean }
 type Puts = Record<string, { offer: PageOffer; amount: number }>;

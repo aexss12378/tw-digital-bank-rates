@@ -347,6 +347,7 @@ def test_message_with_a_choice_fits(show: Open, tmp_path: Path, width: int) -> N
 def test_wrong_text_on_the_page_is_noticed(show: Open, errors: list[str], wrong: str) -> None:
     # 每個測試都靠 WATCH_TEXT 看著，所以先確定它看得出來。
     page = show(1200)
+    page.click("#more-banks")
     assert "2.055%" in page.locator("#ranking").inner_text()
     assert errors == []
     page.evaluate("html => { document.querySelector('#said').innerHTML = html; }", wrong)
@@ -880,18 +881,62 @@ def test_accounts_with_their_own_name_say_which_bank(show: Open, width: int) -> 
     page = show(width)
     accounts = {"ubot": "New New Bank", "dawho": "DAWHO", "chb": "e財寶"}
     page.click("#more-banks")
-    ranking = page.locator("#ranking .open")
     for bank_id, account in accounts.items():
-        card = ranking.filter(has_text=account)
-        assert card.inner_text().split() == [BANK_NAMES[bank_id], *account.split()]
+        facts = page.locator("#ranking .bank", has_text=account).locator(".sheet .facts")
+        # 電腦寫在帳戶名稱前面，手機寫在說明最前面，都只寫一次。
+        assert facts.inner_text().count(BANK_NAMES[bank_id]) == 1
     # 「元大」已經看得出是哪一家，不必再寫一次。
-    assert ranking.filter(has_text="元大").inner_text() == "元大"
+    yuanta = page.locator("#ranking .bank", has_text="元大").locator(".sheet .facts")
+    assert yuanta.inner_text().count("元大") == 1
     page.click("#calc-open" if width > 700 else "#tabs [data-go=split]")
     page.click("#split-pick")
     for bank_id, account in accounts.items():
         spare = page.locator(".spare", has_text=account)
         assert spare.inner_text().split() == [BANK_NAMES[bank_id], *account.split()]
     assert page.locator(".spare", has_text="元大").inner_text() == "元大"
+
+
+@pytest.mark.parametrize("width", [320, 360, 390, 1200])
+def test_ranking_cards_say_only_what_matters(show: Open, tmp_path: Path, width: int) -> None:
+    # 要寫的最多的一家：銀行名稱、金額、要做任務、快到期，還有新戶優惠。
+    soon = {"promo_end_date": "2026-12-31"}
+    task = {"task_summary": "每月刷卡 3 次", "unclear": "官網沒寫能不能接著領"}
+    banks = [
+        *_bank(
+            "chb",
+            "e財寶",
+            ("new", [(2.5, 400000), (1, None)], soon | task | {"benefit_days": 90}),
+            ("existing", [(4, 400000), (1, None)], soon | task),
+            ("existing", [(1.03, 400000), (0.5, None)], soon),
+        ),
+        *_bank("ubot", "New New Bank", ("all", [(2.2, 1000000)], {})),
+    ]
+    page = show(width, None, _build(tmp_path, banks))
+    phone = width <= 700
+    full, short = page.locator("#ranking .bank").all()
+    chb, ubot = ("彰化銀行・", "聯邦銀行・") if phone else ("", "")
+    assert full.locator(".sheet .about").inner_text() == f"{chb}40 萬・要做任務・到 12/31"
+    join = "12/31 前" if phone else "12/31 前加入"
+    assert full.locator(".ticket .about").inner_text() == f"新戶・3 個月・要做任務・{join}"
+    assert short.locator(".sheet .about").inner_text() == f"{ubot}100 萬"
+    if not phone:
+        return
+    # 名稱和說明各一行；390 以上，要寫的最多也還是一行，更窄的才折成兩行。
+    heights = [card.locator(".sheet").bounding_box()["height"] for card in (full, short)]
+    assert heights[1] <= 64 and heights[0] <= (64 if width >= 390 else 84), heights
+
+
+@pytest.mark.parametrize("width", [320, 360, 390])
+def test_facts_on_phone_cards_fit_in_two_lines(show: Open, width: int) -> None:
+    page = show(width)
+    page.click("#more-banks")
+    facts = page.locator("#ranking .about:visible")
+    assert facts.count() > 10
+    lines = facts.evaluate_all(
+        "all => all.map(x => "
+        "[x.offsetHeight / parseFloat(getComputedStyle(x).lineHeight), x.textContent])"
+    )
+    assert [text for count, text in lines if count > 2.2] == []
 
 
 def test_phone_tabs_come_back_to_the_same_place(show: Open) -> None:

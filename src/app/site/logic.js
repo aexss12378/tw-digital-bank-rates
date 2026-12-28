@@ -168,22 +168,19 @@ function bestGift(bank, view, today) {
     .sort(byRate)[0] ?? null;
 }
 // 舊戶利率要看新戶優惠結束的隔天還有沒有；銀行還沒公布到那時候，就看現在的。
-// 由好到差全部列出來：第一個是最好的，另外還要找不做任務最好的。
-/** @type {(bank: PageBank, gift: PageOffer | null, today: string) => PageOffer[]} */
-function oldOffers(bank, gift, today) {
-  const on = day => bank.offers.filter(o => o.audience !== "new" && isJoinable(o, day) && !onlyByFriends(o)).sort(byRate);
+/** @type {(bank: PageBank, gift: PageOffer | null, today: string) => PageOffer | null} */
+function bestOld(bank, gift, today) {
+  const on = day => bank.offers.filter(o => o.audience !== "new" && isJoinable(o, day) && !onlyByFriends(o)).sort(byRate)[0] ?? null;
   const last = gift && lastDay(gift, today);
-  const later = last ? on(isoOf(dayNumber(last) + 1)) : [];
-  return later.length ? later : on(today);
+  return last && on(isoOf(dayNumber(last) + 1)) || on(today);
 }
-// 現在什麼都沒有時，看最快開始的那一天，soon 就是那天。old 要做任務時，easy 是不做任務最好的。
+// 現在什麼都沒有時，看最快開始的那一天，soon 就是那天。
 /** @type {(bank: PageBank, view: View, today: string) => Row} */
 function rowOf(bank, view, today) {
   const on = day => {
-    const gift = bestGift(bank, view, day), olds = oldOffers(bank, gift, day), old = olds[0] ?? null;
-    const easy = old && needsTask(old) && olds.find(o => !needsTask(o)) || null;
+    const gift = bestGift(bank, view, day), old = bestOld(bank, gift, day);
     // 舊戶不做任務就有一樣好的利率時，新戶優惠不必特別拿出來。
-    return { bank, old, easy, gift: gift && old && !needsTask(old) && topRate(gift) <= topRate(old) ? null : gift };
+    return { bank, old, gift: gift && old && !needsTask(old) && topRate(gift) <= topRate(old) ? null : gift };
   };
   const now = on(today);
   if (now.old || now.gift) return { ...now, soon: null };
@@ -486,20 +483,26 @@ const shortDate = (iso, today) => {
   const [year, month, day] = iso.split("-").map(Number);
   return `${daysUntil(iso, today) >= 365 ? `${year}/` : ""}${month}/${day}`;
 };
-// 卡片上只寫會影響要不要選的事，其他的點開才看。快到期或快截止的才寫日期。
+// 快到期或快截止的才寫日期。
 const HURRY = 14;
 /** @type {(iso: string | null, today: string) => boolean} */
 const isNear = (iso, today) => Boolean(iso) && daysUntil(iso, today) <= HURRY;
-/** @type {(o: PageOffer) => (string | false | null)[]} */
-const warnings = o => [needsTask(o) && "要做任務", o.review ? "待人工確認" : (o.unclear || o.audience === "unclear") && "待確認"];
-/** @type {(o: PageOffer, alone: boolean, soon: string | null, today: string, easy?: PageOffer | null) => (string | false)[]} */
-const oldFacts = (o, alone, soon, today, easy = null) => [
-  alone && o.audience !== "existing" ? "新舊戶" : "舊戶",
-  soon ? `${shortDate(soon, today)} 開始` : stopAt(o) && roughWan(usualAmount(o)),
-  ...warnings(o),
-  easy && `不做任務${easy.tiers.length > 1 ? "最高" : ""} ${percent(topRate(easy))}%`,
-  !soon && !isFuture(o, today) && (joinBy(o) ? isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前` : isNear(o.end, today) && `到 ${shortDate(o.end, today)}`),
-].filter(Boolean);
+// 少了就會誤會那個利率的事：資料不可靠、要做任務。kept 是這次抓不到官網、沿用哪一天的資料。
+// 其他的（給誰的、不做任務有多少、官網沒寫清楚的）打開卡片才看，卡片上不寫。
+/** @type {(o: PageOffer, today: string, kept?: string | null) => (string | false)[]} */
+const warnings = (o, today, kept = null) => [
+  kept ? `${shortDate(kept, today)} 的資料` : o.review ? "待人工確認" : o.audience === "unclear" && "待確認",
+  needsTask(o) && "要做任務",
+];
+/** @type {(o: PageOffer, soon: string | null, today: string, kept?: string | null) => (string | false)[]} */
+function oldFacts(o, soon, today, kept = null) {
+  const by = joinBy(o);
+  return [
+    soon ? `${shortDate(soon, today)} 開始` : stopAt(o) && roughWan(usualAmount(o)),
+    ...warnings(o, today, kept),
+    !soon && !isFuture(o, today) && (by ? isNear(by, today) && `${shortDate(by, today)} 前` : isNear(o.end, today) && `到 ${shortDate(o.end, today)}`),
+  ].filter(Boolean);
+}
 // 新戶優惠能領多久：滿兩個月用月，不然用天；官網寫到哪天結束就寫哪天。
 /** @type {(o: PageOffer, today: string) => string | null} */
 function giftLength(o, today) {
@@ -508,7 +511,7 @@ function giftLength(o, today) {
   return days >= 58 ? `${Math.round(days / 30.4)} 個月` : `${days} 天`;
 }
 /** @type {(o: PageOffer, soon: string | null, today: string) => (string | false)[]} */
-const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o),
+const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o, today),
   !soon && isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前加入`].filter(Boolean);
 
 // 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
