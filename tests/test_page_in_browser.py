@@ -677,10 +677,35 @@ def test_existing_customers_do_not_see_new_customer_offers(show: Open) -> None:
     assert "舊戶" in text and "新戶" not in text
 
 
-def test_ranking_is_the_middle_tab_and_opens_first(show: Open) -> None:
+def test_ranking_is_the_middle_tab(show: Open) -> None:
     tabs = show(390).locator("#tabs button")
     assert tabs.all_inner_texts() == ["分錢", "排名", "我的"]
-    assert tabs.nth(1).get_attribute("aria-current") == "page"
+
+
+def test_phone_opens_on_the_ranking_even_with_accounts(show: Open) -> None:
+    # 打開之前瀏覽器裡就有紀錄，和隔天再打開一樣。
+    saved = json.dumps(json.dumps(MINE))
+    page = show(390, script=f"localStorage.setItem('{RECORD}', {saved})")
+    assert page.locator(".jar").count() == len(MINE["accounts"])
+    assert page.locator("#tabs [aria-current]").all_inner_texts() == ["排名"]
+    assert page.locator("#ranking .bank").first.is_visible()
+    assert not page.locator("#jars").is_visible()
+
+
+@pytest.mark.parametrize("left_on", ["split", "mine"])
+def test_phone_opens_on_the_ranking_wherever_it_was_left(show: Open, left_on: str) -> None:
+    page = show(390, MINE)
+    page.click(f"#tabs [data-go={left_on}]")
+    # 加高，每一頁才都捲得動。
+    page.add_style_tag(content="main { min-height: 2000px; }")
+    page.evaluate("scrollTo(0, 500)")
+    assert page.evaluate("scrollY") == 500
+    page.reload()
+    assert page.locator("#tabs [aria-current]").all_inner_texts() == ["排名"]
+    assert page.locator("#ranking .bank").first.is_visible()
+    # 瀏覽器會在打開後才捲回原本的位置，所以等一下再看：要從排名的最上面開始。
+    page.wait_for_timeout(200)
+    assert page.evaluate("scrollY") == 0
 
 
 def test_phone_tabs_come_back_to_the_same_place(show: Open) -> None:
@@ -689,6 +714,9 @@ def test_phone_tabs_come_back_to_the_same_place(show: Open) -> None:
     page.click("#tabs [data-go=split]")
     page.click("#tabs [data-go=rank]")
     assert page.evaluate("scrollY") == 900
+    # 停在排名時重新整理，也還在原本看到的地方。
+    page.reload()
+    page.wait_for_function("scrollY === 900")
 
 
 def test_page_works_when_the_browser_cannot_save(show: Open) -> None:
@@ -825,6 +853,7 @@ def test_accounts_picked_as_owned_are_remembered(show: Open) -> None:
     _own(page, "DAWHO")
     assert envelopes.count() == 1 and page.locator("#split-homes").inner_text() == "不用開戶"
     page.reload()
+    page.click("#tabs [data-go=split]")
     have = page.locator(".have", has_text="DAWHO")
     assert envelopes.count() == 1 and have.get_attribute("aria-pressed") == "true"
     # 按錯了，再按一次就回到還沒選的那一堆。
@@ -843,6 +872,7 @@ def test_account_in_the_pig_can_sit_out_this_time(show: Open) -> None:
     assert have.get_attribute("aria-pressed") == "false"
     assert envelopes.filter(has_text="元大").count() == 0
     page.reload()
+    page.click("#tabs [data-go=split]")
     assert have.get_attribute("aria-pressed") == "true"
 
 
