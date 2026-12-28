@@ -418,15 +418,18 @@
       --clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 7v5.5l3.5 2'/%3E%3C/svg%3E");
     }
     .tag-review, .tag-unclear, .tag-kept { color: var(--warn); }
-    .coin { position: relative; display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
+    .coin { position: relative; display: grid; place-content: center; justify-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--sun); font-size: .74rem; font-weight: 700; line-height: 1.3; cursor: pointer; }
+    .coin:hover { background: #f5bd12; }
+    .coin:active { background: #e3aa00; }
     .coin input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-    .coin svg { width: 44px; max-width: 100%; height: 44px; overflow: visible; }
-    .coin .drop { transition: transform .25s; }
-    .coin:hover .drop { transform: translateY(7px); }
-    .coin .kept, .coin input:checked ~ .insert { display: none; }
-    .coin input:checked ~ .kept { display: block; width: 46px; height: 36px; animation: pop .35s ease-out; }
+    .coin svg { width: 30px; height: 25px; }
+    .coin .kept, .coin input:checked ~ .ask { display: none; }
+    .coin input:checked ~ .kept { display: block; }
+    .coin input:checked ~ svg.kept { animation: pop .35s ease-out; }
+    .coin:has(:checked) { background: rgb(255 255 255 / .6); }
+    .coin:has(:checked):hover { background: rgb(255 255 255 / .85); }
     @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.12); } }
-    .coin input:focus-visible ~ * { outline: 3px solid var(--money); outline-offset: 3px; border-radius: 50%; }
+    .coin:has(:focus-visible) { outline: 3px solid var(--money); outline-offset: 2px; }
 
     .more { padding: 14px 16px 16px; border-top: 1px solid var(--line); font-size: .94rem; }
     /* 投過的只有上面那列是黃的，要讀的內容維持白底。 */
@@ -599,7 +602,7 @@
   <div class="wrap">
     <div class="hero-text">
       <h1>數位帳戶活存利率排名</h1>
-      <p class="lead">按硬幣，把你有的帳戶投進小豬</p>
+      <p class="lead">按「投進」，把你有的帳戶放進小豬</p>
       <p class="origin num">利率都來自銀行官網，2026/12/27 更新</p>
       <div class="sum">
         <p>每月約領</p>
@@ -611,8 +614,7 @@
     <div class="piggy">
     <svg class="pig empty" id="pig" viewBox="0 0 320 236" role="img" aria-label="空的小豬撲滿">
       <defs>
-        <!-- 投幣按鈕：豬背和投幣孔；硬幣只露出孔以上的部分。 -->
-        <symbol id="pig-back" viewBox="0 0 48 48"><path d="M5 45c-2 0-3-1.500-2.500-3.500C5 32 13 26 24 26s19 6 21.500 15.500C46 43.500 45 45 43 45Z" fill="#ff9d96"/><path d="M8 36c2.500-3 5-4.800 8-5.800" fill="none" stroke="#ffc9c4" stroke-width="2.200" stroke-linecap="round"/><rect x="9" y="26.500" width="30" height="5" rx="2.500" fill="#a84a4a"/></symbol>
+        <!-- 「投進」按鈕上的硬幣，和投過以後的小豬。 -->
         <symbol id="piglet" viewBox="8 0 304 226">
           <path class="stroke" style="stroke: #ee7f79; stroke-width: 10" d="M36 112c-16 4-26-6-20-15"/>
           <g fill="#ee7f79"><rect x="104" y="180" width="32" height="42" rx="12"/><rect x="204" y="178" width="32" height="44" rx="12"/><path d="M246 66c2-18 14-30 30-32 5-1 8 3 7 8-2 16-9 28-20 36Z"/></g>
@@ -649,7 +651,7 @@
 
 <main class="wrap">
   <h2 class="tab-title">這筆錢怎麼放</h2>
-  <p class="no-jars" id="no-jars">到<button type="button" data-go="rank">排名</button>按硬幣，或用<button type="button" data-go="split">分錢</button>放進來</p>
+  <p class="no-jars" id="no-jars">到<button type="button" data-go="rank">排名</button>按「投進」，或用<button type="button" data-go="split">分錢</button>放進來</p>
   <section class="jars" id="jars" aria-label="撲滿裡的帳戶" hidden>
     <div class="cover"><h2>我的存摺</h2><p>每月利息</p></div>
     <ul id="jar-list"></ul>
@@ -707,7 +709,6 @@
     <defs>
       <clipPath id="belly"><ellipse cx="130" cy="126" rx="88" ry="72"/></clipPath>
       <clipPath id="round"><circle r="29"/></clipPath>
-      <clipPath id="above-slot"><path d="M0-20h48v49H0Z"/></clipPath>
     </defs>
   </svg>
   <div class="undo" id="undo" hidden>
@@ -848,7 +849,7 @@ const percent = rate => String(Number(rate.toFixed(3)));
 const topRate = o => Math.max(...o.tiers.map(t => t.rate));
 /** @type {(o: PageOffer) => number | null} */
 const capOf = o => o.tiers.at(-1).up_to;
-// 投硬幣和試算都用建議存的金額；沒有建議時（沒有上限，或上限大到存不滿）用 30 萬元舉例。
+// 按「投進」和試算都用建議存的金額；沒有建議時（沒有上限，或上限大到存不滿）用 30 萬元舉例。
 /** @type {(o: PageOffer) => number} */
 const usualAmount = o => stopAt(o)?.amount ?? Math.max(EXAMPLE, o.need ?? 0);
 
@@ -953,7 +954,7 @@ function rank(banks, viewOf, today) {
 /** @type {(row: Row) => PageOffer | null} */
 const betterOf = ({ old, gift }) => gift && (!old || topRate(gift) > topRate(old)) ? gift : old;
 
-// 按硬幣就放卡片上寫的方案：有黃券用黃券，沒有才用白卡片的。
+// 按「投進」就放卡片上寫的方案：有黃券用黃券，沒有才用白卡片的。
 /** @type {(bank: PageBank, view: View, today: string) => Saved} */
 function putIn(bank, view, today) {
   const { old, gift, soon } = rowOf(bank, view, today);
@@ -1691,14 +1692,6 @@ const startText = iso => `${shortDate(iso, TODAY)} 開始`;
 const cards = new Map();
 let expanded = false;
 
-// 還沒投的是一枚金幣插在豬背的投幣孔上，等人按下去；投過的換成一隻小豬，形狀和顏色都不同才分得清楚。
-function insertCoin() {
-  return svg("svg", { class: "insert", viewBox: "0 0 48 48", "aria-hidden": "true" },
-    svg("use", { href: "#pig-back" }),
-    svg("g", { "clip-path": "url(#above-slot)" },
-      svg("g", { class: "drop" }, svg("use", { href: "#gold", x: 10, y: 4, width: 28, height: 28 }))));
-}
-
 /** @type {(bank: PageBank) => HTMLLIElement} */
 function makeCard(bank) {
   const id = `more-${bank.id}`;
@@ -1728,8 +1721,10 @@ function makeCard(bank) {
   box.type = "checkbox";
   box.setAttribute("aria-label", `把 ${bank.account} 放進撲滿`);
   box.addEventListener("change", () => toggle(bank, box));
-  const coin = el("label", "coin", box, insertCoin(),
-    svg("svg", { class: "kept", viewBox: "0 0 304 226", "aria-hidden": "true" }, svg("use", { href: "#piglet" })));
+  // 還沒投的是黃底的按鈕，寫「投進」；投過的換成小豬和「已投」，底色變淡。只畫圖案會被當成插圖，所以一定要有字。
+  const coin = el("label", "coin", box,
+    svg("svg", { class: "ask", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("use", { href: "#gold" })), el("span", "ask", "投進"),
+    svg("svg", { class: "kept", viewBox: "0 0 304 226", "aria-hidden": "true" }, svg("use", { href: "#piglet" })), el("span", "kept", "已投"));
   const ticket = el("button", "ticket num", el("span", "about"), el("span", "rate"));
   ticket.type = "button";
   // 按黃券就打開卡片，直接看新戶的條件。
@@ -2934,7 +2929,7 @@ function noPlan(bank) {
   return view === "existing" ? "舊戶沒有優惠" : "目前沒有優惠";
 }
 
-// 投進去時先當新戶算；按「我是舊戶」就換成舊戶能領的，和舊戶按硬幣的結果一樣。
+// 投進去時先當新戶算；按「我是舊戶」就換成舊戶能領的，和舊戶按「投進」的結果一樣。
 /** @type {(bank: PageBank) => void} */
 function becomeExisting(bank) {
   const putBack = remember(bank);
