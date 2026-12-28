@@ -61,7 +61,7 @@ function noPlan(bank) {
   return view === "existing" ? "舊戶沒有優惠" : "目前沒有優惠";
 }
 
-// 投進去時先當新戶算；按「我是舊戶」就換成舊戶能領的，和舊戶按硬幣的結果一樣。
+// 投進去時先當新戶算；按「我是舊戶」就換成舊戶能領的，和舊戶按「投進」的結果一樣。
 /** @type {(bank: PageBank) => void} */
 function becomeExisting(bank) {
   const putBack = remember(bank);

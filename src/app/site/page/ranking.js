@@ -5,14 +5,6 @@
 const cards = new Map();
 let expanded = false;
 
-// 還沒投的是一枚金幣插在豬背的投幣孔上，等人按下去；投過的換成一隻小豬，形狀和顏色都不同才分得清楚。
-function insertCoin() {
-  return svg("svg", { class: "insert", viewBox: "0 0 48 48", "aria-hidden": "true" },
-    svg("use", { href: "#pig-back" }),
-    svg("g", { "clip-path": "url(#above-slot)" },
-      svg("g", { class: "drop" }, svg("use", { href: "#gold", x: 10, y: 4, width: 28, height: 28 }))));
-}
-
 /** @type {(bank: PageBank) => HTMLLIElement} */
 function makeCard(bank) {
   const id = `more-${bank.id}`;
@@ -42,8 +34,10 @@ function makeCard(bank) {
   box.type = "checkbox";
   box.setAttribute("aria-label", `把 ${bank.account} 放進撲滿`);
   box.addEventListener("change", () => toggle(bank, box));
-  const coin = el("label", "coin", box, insertCoin(),
-    svg("svg", { class: "kept", viewBox: "0 0 304 226", "aria-hidden": "true" }, svg("use", { href: "#piglet" })));
+  // 還沒投的是黃底的按鈕，寫「投進」；投過的換成小豬和「已投」，底色變淡。只畫圖案會被當成插圖，所以一定要有字。
+  const coin = el("label", "coin", box,
+    svg("svg", { class: "ask", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("use", { href: "#gold" })), el("span", "ask", "投進"),
+    svg("svg", { class: "kept", viewBox: "0 0 304 226", "aria-hidden": "true" }, svg("use", { href: "#piglet" })), el("span", "kept", "已投"));
   const ticket = el("button", "ticket num", el("span", "about"), el("span", "rate"));
   ticket.type = "button";
   // 按黃券就打開卡片，直接看新戶的條件。
