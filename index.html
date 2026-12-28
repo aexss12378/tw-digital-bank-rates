@@ -2917,13 +2917,15 @@ function setTab(tab) {
   const before = document.body.dataset.tab;
   if (tab !== before) scrolled[before] = scrollY;
   document.body.dataset.tab = tab;
-  try { sessionStorage.setItem("tab", tab); } catch {}
   for (const button of $("tabs").querySelectorAll("button")) {
     if (button.dataset.go === tab) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   }
   if (tab === "mine") $("tabs").querySelector("[data-go=mine]").classList.remove("news");
   if (!phone.matches) return;
+  // 下次打開會回到排名，所以瀏覽器只能記住在排名捲到哪裡，不能把別頁的位置套上去。
+  // 剛打開時不改，不然瀏覽器會馬上捲到上次在別頁的位置。
+  if (tab !== before) history.scrollRestoration = tab === "rank" ? "auto" : "manual";
   if (tab === "split" && !splitOpen) { splitOpen = true; renderSplit(); }
   // 再按一次同一個分頁就回到最上面；換回來時停在原本看到的地方。
   scrollTo({ top: tab === before ? 0 : scrolled[tab] ?? 0, behavior: "instant" });
@@ -3046,10 +3048,8 @@ if (banks.length) {
   $("more-banks").addEventListener("click", () => { expanded = true; renderRanking(); });
   renderRanking();
   renderJars();
-  let opened = null;
-  try { opened = sessionStorage.getItem("tab"); } catch {}
-  // 已經有帳戶的人先看自己的錢，第一次來的先看排名。
-  setTab(["rank", "split", "mine"].includes(opened) ? opened : jarOrder.length ? "mine" : "rank");
+  // 手機每次打開都先看排名，不管有沒有帳戶、上次停在哪一頁。
+  setTab("rank");
 }</script>
 </body>
 </html>
