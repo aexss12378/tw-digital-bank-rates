@@ -407,7 +407,17 @@
     .ticket.used { position: absolute; bottom: 0; left: 0; translate: 0 100%; pointer-events: none; }
     /* 還沒開始的優惠：上緣一條黃黑相間的施工封條。 */
     .soon .sheet::before { content: ""; display: block; height: 9px; border-radius: 18px 18px 0 0; background: repeating-linear-gradient(-45deg, #ffcb2e 0 10px, #2b2410 10px 20px); }
-    .task { white-space: nowrap; padding: 0 6px; border-radius: 6px; background: #fbedb8; color: var(--ink); font-size: .92em; }
+    /* 標籤都用同一種底色，才不會比利率搶眼；放在黃色上改成半透明的白，不會混濁。 */
+    .tag { display: inline-block; padding: 0 .6em; border-radius: 99px; background: #f5edd3; color: var(--ink); font-size: .88em; font-weight: 400; line-height: 1.45; white-space: nowrap; }
+    :is(.ticket, .in .main, .chip) .tag:not(.tag-ends) { background: rgb(255 255 255 / .7); }
+    /* 日期是唯一有顏色的：時鐘加字，不加底色。 */
+    .tag-ends { padding: 0 .1em; background: none; color: var(--warn); font-size: .94em; }
+    .tag-ends::before {
+      content: ""; display: inline-block; width: .95em; height: .95em; margin-right: .25em; vertical-align: -.12em; background: currentColor;
+      -webkit-mask: var(--clock) center / contain no-repeat; mask: var(--clock) center / contain no-repeat;
+      --clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 7v5.5l3.5 2'/%3E%3C/svg%3E");
+    }
+    .tag-review, .tag-unclear, .tag-kept { color: var(--warn); }
     .coin { position: relative; display: grid; place-items: center; width: 48px; height: 48px; cursor: pointer; }
     .coin input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
     .coin svg { width: 44px; max-width: 100%; height: 44px; overflow: visible; }
@@ -710,7 +720,7 @@
     <p>22 家，每個利率都附官網原文，點開卡片就查得到</p>
     <details>
       <summary>資料說明</summary>
-      <p>排名照舊戶也有的利率，由高到低。寫「最高」的，只有一部分的錢拿得到那個利率。不到 2% 的用灰色，新戶優惠也不到的先不顯示。白卡片寫的是新戶優惠結束後的利率，銀行還沒公布到那時候就寫現在的。要推薦好友才有的利率不算。</p>
+      <p>排名照舊戶也有的利率，由高到低。寫「最高」的，只有一部分的錢拿得到那個利率。不到 2% 的用灰色，新戶優惠也不到的先不顯示。白卡片寫的是新戶優惠結束後的利率，銀行還沒公布到那時候就寫現在的。要推薦好友才有的利率不算。寫「任務」的，開戶以外還要多做事才拿得到。時鐘後面是到期，或最後能加入的日子。</p>
       <p>有新戶優惠的銀行，投進小豬時先當你是新戶；已經是舊戶就按「我是舊戶」，之後也可以在存摺裡換方案。新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
       <p>黃色的券是新戶優惠，銀行大多只給第一次開戶的人；你變成舊戶後，券就會拿掉。</p>
@@ -1231,21 +1241,34 @@ const shortDate = (iso, today) => {
 const HURRY = 14;
 /** @type {(iso: string | null, today: string) => boolean} */
 const isNear = (iso, today) => Boolean(iso) && daysUntil(iso, today) <= HURRY;
+// 標籤寫的字。代碼在資料裡（src/app/tags.py），字只寫在這裡。
+/** @type {Record<Exclude<TagName, "ends" | "soon" | "kept">, string>} */
+const TAG_TEXT = { new: "新戶", existing: "舊戶", task: "任務", restricted: "限身分", review: "待人工確認", unclear: "待確認" };
+/** @type {(tag: TagName, text?: string) => Tag} */
+const tagOf = (tag, text = TAG_TEXT[tag]) => ({ tag, text });
+/** @param {Fact | null | false} fact @returns {fact is Fact} */
+const isFact = fact => Boolean(fact);
+/** @type {(iso: string, today: string) => Tag} */
+const soonTag = (iso, today) => tagOf("soon", `${shortDate(iso, today)} 開始`);
+/** @type {(iso: string, today: string) => Tag} */
+const keptTag = (iso, today) => tagOf("kept", `${shortDate(iso, today)} 的資料`);
 // 少了就會誤會那個利率的事：資料不可靠、要做任務。kept 是這次抓不到官網、沿用哪一天的資料。
 // 其他的（給誰的、不做任務有多少、官網沒寫清楚的）打開卡片才看，卡片上不寫。
-/** @type {(o: PageOffer, today: string, kept?: string | null) => (string | false)[]} */
+/** @type {(o: PageOffer, today: string, kept?: string | null) => (Tag | false)[]} */
 const warnings = (o, today, kept = null) => [
-  kept ? `${shortDate(kept, today)} 的資料` : o.review ? "待人工確認" : o.audience === "unclear" && "待確認",
-  needsTask(o) && "要做任務",
+  kept ? keptTag(kept, today) : o.tags.includes("review") ? tagOf("review") : o.audience === "unclear" && tagOf("unclear"),
+  needsTask(o) && tagOf("task"),
 ];
-/** @type {(o: PageOffer, soon: string | null, today: string, kept?: string | null) => (string | false)[]} */
+/** @type {(o: PageOffer, soon: string | null, today: string, kept?: string | null) => Fact[]} */
 function oldFacts(o, soon, today, kept = null) {
   const by = joinBy(o);
-  return [
-    soon ? `${shortDate(soon, today)} 開始` : stopAt(o) && roughWan(usualAmount(o)),
+  /** @type {(Fact | null | false)[]} */
+  const facts = [
+    soon ? soonTag(soon, today) : stopAt(o) && roughWan(usualAmount(o)),
     ...warnings(o, today, kept),
-    !soon && !isFuture(o, today) && (by ? isNear(by, today) && `${shortDate(by, today)} 前` : isNear(o.end, today) && `到 ${shortDate(o.end, today)}`),
-  ].filter(Boolean);
+    !soon && !isFuture(o, today) && (by ? isNear(by, today) && tagOf("ends", `${shortDate(by, today)} 前`) : isNear(o.end, today) && tagOf("ends", `到 ${shortDate(o.end, today)}`)),
+  ];
+  return facts.filter(isFact);
 }
 // 新戶優惠能領多久：滿兩個月用月，不然用天；官網寫到哪天結束就寫哪天。
 /** @type {(o: PageOffer, today: string) => string | null} */
@@ -1254,9 +1277,9 @@ function giftLength(o, today) {
   if (!o.days) return o.end ? `到 ${shortDate(o.end, today)}` : null;
   return days >= 58 ? `${Math.round(days / 30.4)} 個月` : `${days} 天`;
 }
-/** @type {(o: PageOffer, soon: string | null, today: string) => (string | false)[]} */
-const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o, today),
-  !soon && isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前加入`].filter(Boolean);
+/** @type {(o: PageOffer, soon: string | null, today: string) => Fact[]} */
+const giftFacts = (o, soon, today) => [tagOf("new"), giftLength(o, today), ...warnings(o, today),
+  !soon && isNear(joinBy(o), today) && tagOf("ends", `${shortDate(joinBy(o), today)} 前加入`)].filter(isFact);
 
 // 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。標籤由 src/app/tags.py 決定。
 /** @type {(o: PageOffer) => boolean} */
@@ -1425,10 +1448,12 @@ const yuan = amount => `${number.format(Math.round(amount))} 元`;
 const slash = iso => iso.replaceAll("-", "/");
 /** @type {(o: PageOffer) => string} */
 const headline = o => `${o.tiers.length > 1 ? "最高 " : ""}${percent(topRate(o))}%`;
-const AUDIENCE = { new: "新戶", existing: "舊戶", all: "新舊戶皆可", unclear: "適用對象待確認" };
+const AUDIENCE = { new: TAG_TEXT.new, existing: TAG_TEXT.existing, all: "新舊戶皆可", unclear: "適用對象待確認" };
 // 方案的簡稱：給誰的、多少利率，例如「新戶 10%」。新舊戶都能用的只寫利率。
+/** @type {(o: PageOffer) => Fact[]} */
+const planFacts = o => [...(o.restricted ? [tagOf("restricted")] : o.audience === "all" ? [] : [tagOf(o.audience)]), `${percent(topRate(o))}%`];
 /** @type {(o: PageOffer) => string} */
-const planName = o => [o.restricted ? "限身分" : o.audience === "all" ? "" : AUDIENCE[o.audience], `${percent(topRate(o))}%`].filter(Boolean).join(" ");
+const planName = o => planFacts(o).map(fact => typeof fact === "string" ? fact : fact.text).join(" ");
 
 /** @type {<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, ...children: (Node | string | null)[]) => HTMLElementTagNameMap[K]} */
 function el(tag, className = "", ...children) {
@@ -1437,6 +1462,17 @@ function el(tag, className = "", ...children) {
   node.append(...children.filter(child => child !== null));
   return node;
 }
+/** @type {(tag: Tag) => HTMLElement} */
+const makeTag = ({ tag, text }) => {
+  // 期限前面有時鐘，手機上只留日期；電腦寫「到 12/31」「12/31 前加入」。
+  const parts = tag === "ends" ? text.split(/([\d/]+)/) : [text];
+  return el("span", `tag tag-${tag}`, ...parts.map((part, i) => part && (i % 2 || tag !== "ends" ? part : el("span", "wide", part))));
+};
+// 一件一件排在同一行：字和字中間用點隔開，標籤自己有底色，空一格就好。
+/** @type {(facts: Fact[]) => (Node | string)[]} */
+const showFacts = facts => facts.flatMap((fact, i) => [
+  i && typeof fact === "string" && typeof facts[i - 1] === "string" ? el("i", "dot", "・") : i ? " " : "",
+  typeof fact === "string" ? el("span", "", fact) : makeTag(fact)]);
 const SVG = "http://www.w3.org/2000/svg";
 /** @type {(tag: string, attributes: Record<string, string | number>, ...children: (Node | string)[]) => SVGElement} */
 function svg(tag, attributes, ...children) {
@@ -1816,18 +1852,11 @@ function offerDetail(o, folded, nextRound, kind = "") {
   const label = o.label || "其他方案";
   return el("details", `offer ${kind}`, el("summary", "fold num", el("span", "", label),
     /%/.test(label) ? null : el("strong", "", headline(o)),
-    isFuture(o, TODAY) ? el("span", "task", startText(o.start)) : null), ...body);
+    ...[o.restricted && tagOf("restricted"), needsTask(o) && tagOf("task"), isFuture(o, TODAY) && soonTag(o.start, TODAY)].map(tag => tag ? makeTag(tag) : null)), ...body);
 }
 
 /** @type {(o: PageOffer) => (Node | string)[]} */
 const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(o)), el("small", "", "%")];
-const dot = () => el("i", "dot", "・");
-// 手機窄，「12/31 前加入」只留「12/31 前」。
-/** @type {(list: any[]) => (Node | string)[]} */
-const facts = list => list.flatMap((fact, i) => {
-  const join = fact.endsWith("加入");
-  return [i ? dot() : "", el("span", "", join ? fact.slice(0, -2) : fact, join ? el("span", "wide", "加入") : null)];
-});
 
 /** @type {(card: HTMLLIElement, row: Row) => void} */
 function fillCard(card, { bank, old, gift, soon }) {
@@ -1837,16 +1866,18 @@ function fillCard(card, { bank, old, gift, soon }) {
   card.querySelector(".coin input").checked = owned;
   card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
   const bankName = bankNameOf(bank);
-  card.querySelector(".sheet .about").replaceChildren(bankName ? el("span", "narrow", bankName, dot()) : "", ...facts(old ? oldFacts(old, soon, TODAY, bank.kept)
-    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠",
-      bank.kept ? `${shortDate(bank.kept, TODAY)} 的資料` : !gift && soon && startText(soon)].filter(Boolean)));
+  const facts = old ? oldFacts(old, soon, TODAY, bank.kept)
+    : [gift || viewOf(bank) === "existing" ? "舊戶沒有優惠" : "目前沒有優惠", ...(bank.kept ? [keptTag(bank.kept, TODAY)] : !gift && soon ? [soonTag(soon, TODAY)] : [])];
+  // 只有手機寫在這裡，電腦寫在帳戶名稱前面。
+  const before = bankName && el("span", "narrow", bankName, typeof facts[0] === "string" ? el("i", "dot", "・") : " ");
+  card.querySelector(".sheet .about").replaceChildren(before ?? "", ...showFacts(facts));
   const rate = card.querySelector(".sheet .rate");
   rate.classList.toggle("weak", isWeak(old, LINES.gold));
   rate.replaceChildren(...(old ? rateText(old) : []));
 
   const ticket = card.querySelector(".ticket");
   if (gift) {
-    ticket.querySelector(".about").replaceChildren(...facts(giftFacts(gift, soon, TODAY)));
+    ticket.querySelector(".about").replaceChildren(...showFacts(giftFacts(gift, soon, TODAY)));
     ticket.querySelector(".rate").replaceChildren(...rateText(gift));
   }
   // 變成舊戶，券就從卡片下面抽走。
@@ -2400,13 +2431,13 @@ function renderJars() {
         Object.assign(radio, { type: "radio", name: `plan-${bank.id}`, value: item.id });
         const closed = item.join_by && daysUntil(item.join_by, TODAY) < 0;
         const note = [item.days && `${item.days} 天`, closed && "已截止加入"].filter(Boolean).join("・");
-        return el("label", "chip", radio, planName(item), note ? el("small", "", note) : null);
+        return el("label", "chip", radio, ...showFacts(planFacts(item)), note ? el("small", "", note) : null);
       }));
     }
     for (const radio of plan.querySelectorAll("input")) radio.checked = radio.value === o?.id;
     // 只有一個方案時沒得選，就只是文字。
     const pick = find(".pick");
-    pick.textContent = o ? planName(o) : "選方案";
+    pick.replaceChildren(...(o ? showFacts(planFacts(o)) : ["選方案"]));
     pick.disabled = open.length < (o ? 2 : 1);
     pick.hidden = !o && !open.length;
     pick.setAttribute("aria-label", pick.disabled ? pick.textContent : `${pick.textContent}，換 ${bank.account} 的方案`);
@@ -2525,7 +2556,7 @@ function makeEnvelope(bank) {
     });
   });
   return el("li", "envelope num", el("div", "seal", el("span", "drawing"), token(bank)), el("span", "whose", bank.account), el("b", "put"), el("span", "get"),
-    el("p", "tail", who, el("span", "opening", "要開戶"), el("span", "lasts"), el("span", "chore", "任務")));
+    el("p", "tail", who, el("span", "opening", "要開戶"), el("span", "lasts"), el("span", "chore", makeTag(tagOf("task")))));
 }
 // 已經有的帳戶：打勾的會放錢，再按一次這次就不放。
 /** @type {(bank: PageBank) => HTMLButtonElement} */
@@ -2624,11 +2655,12 @@ function renderSplit() {
     node.querySelector(".put").textContent = put ? shortWan(put.amount) : "沒分到";
     node.querySelector(".get").textContent = put ? `+${number.format(Math.round(monthly(put.offer, put.amount, TODAY)))}` : "";
     node.querySelector(".chore").hidden = !put || !needsTask(put.offer);
-    node.querySelector(".lasts").textContent = put ? untilText(bank, put.offer) : "";
+    const until = put && untilText(bank, put.offer);
+    node.querySelector(".lasts").replaceChildren(...(until ? [makeTag(tagOf("ends", until))] : []));
     node.querySelector(".opening").hidden = isOwned(bank);
     const who = node.querySelector(".who-am-i"), view = planView(bank.id);
     who.hidden = !canBeNew(bank);
-    who.textContent = AUDIENCE[view];
+    who.replaceChildren(makeTag(tagOf(view)));
     who.setAttribute("aria-label", `${bank.account} 現在當${AUDIENCE[view]}算，改成${AUDIENCE[view === "new" ? "existing" : "new"]}`);
   }
   const used = Object.keys(puts), opens = used.filter(id => plan.open.includes(id)).length;
@@ -2648,8 +2680,9 @@ function renderSplit() {
   for (const { bank, added, gain, put } of listed) {
     const node = extras.get(bank.id);
     node.querySelector(".extra").setAttribute("aria-pressed", String(added));
-    node.querySelector("small").textContent = put ? "" : "分不到錢，可以不用開";
-    if (put) node.querySelector("small").append(...facts([`放 ${shortWan(put.amount)}`, headline(put.offer), untilText(bank, put.offer)].filter(Boolean)));
+    const until = put && untilText(bank, put.offer);
+    node.querySelector("small").replaceChildren(...showFacts(!put ? ["分不到錢，可以不用開"]
+      : [`放 ${shortWan(put.amount)}`, headline(put.offer), until && tagOf("ends", until)].filter(isFact)));
     node.querySelector(".gain").textContent = `+${number.format(Math.round(gain))}`;
   }
   $("split-more").hidden = !all.length;
