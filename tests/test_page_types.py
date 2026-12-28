@@ -21,8 +21,10 @@ def _typescript(kind: type) -> str:
         return kind.__name__
     if isinstance(kind, type) and issubclass(kind, StrEnum):
         return " | ".join(f'"{member}"' for member in kind)
-    inner = [_typescript(part) for part in get_args(kind)]
-    return f"{inner[0]}[]" if getattr(kind, "__origin__", None) is list else " | ".join(inner)
+    inner = " | ".join(_typescript(part) for part in get_args(kind))
+    if getattr(kind, "__origin__", None) is not list:
+        return inner
+    return f"({inner})[]" if " | " in inner else f"{inner}[]"
 
 
 def _page_types() -> str:

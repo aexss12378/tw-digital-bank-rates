@@ -174,6 +174,21 @@ def test_back_to_back_periods_with_the_same_terms_become_one_offer() -> None:
         assert len(periods(1.5, "2027-01-01", **only)) == 2
 
 
+def test_page_offers_carry_tags_and_joined_periods_get_their_own() -> None:
+    first = {"task_summary": "每月刷卡 3 次", "promo_end_date": "2026-12-31"}
+    later = {"offer_id": "a:next", "promo_start_date": "2027-01-01", "status": "manual_required"}
+
+    def tags(*offers: NormalizedOffer) -> list[list[str]]:
+        [bank] = _page_data(list(offers), {}, {})
+        return [offer["tags"] for offer in bank["offers"]]
+
+    a, b = _offer("a", "all", 1.5, **first), _offer("a", "all", 1.5, **later)
+    assert tags(a) == [["new", "existing", "task"]]
+    assert tags(b) == [["new", "existing", "review"]]
+    # 任務不同還是同一個方案；合併後的標籤要和合併後的內容一致，不能只留前一期的。
+    assert tags(a, b) == [["new", "existing", "task", "review"]]
+
+
 def page_source() -> str:
     """樣板和所有網頁程式的原始碼，以後新增的檔案也算在內。"""
     files = [SITE_DIR / "page.html.j2", *sorted(SITE_DIR.rglob("*.js"))]
@@ -188,9 +203,10 @@ def _run_logic(expression: str) -> object:
     script = (SITE_DIR / "logic.js").read_text(encoding="utf-8")
     helpers = """
     const today = "2026-12-25";
+    // 標籤由 tags.py 決定（見 test_tags.py）；這裡寫了 tasks 就當作要做任務，不是的自己寫 tags。
     const offer = extra => ({
       audience: "all", start: null, end: null, join_by: null, restricted: false, days: null,
-      ...extra,
+      tags: extra.tasks?.length ? ["task"] : [], ...extra,
     });
     const flat = (rate, up_to, extra) => offer({ tiers: [{ rate, up_to }], ...extra });
     """
@@ -431,21 +447,6 @@ def test_small_calendar_places_days_under_the_right_weekday() -> None:
     ]
 
 
-def test_card_marks_offers_that_need_more_than_opening_the_account() -> None:
-    tasks = [
-        [],
-        ["線上開立e財寶"],
-        ["開立Richart優利子帳戶", "把錢轉入優利子帳戶"],
-        ["開立口袋帳戶", "把錢存入口袋帳戶"],
-        ["推薦至少1位新戶完成開戶"],
-        ["以下 6 選 1", "他行單筆轉入2萬元"],
-        ["綁定為臺幣證券交割戶"],
-    ]
-    assert _run_logic(f"{json.dumps(tasks)}.map(tasks => needsTask({{ tasks }}))") == [
-        False, False, False, False, True, True, True,
-    ]  # fmt: skip
-
-
 def test_page_has_no_left_accent_bar() -> None:
     assert not re.search(r"border-left|border-inline-start|border-l-|borderLeft", page_source())
 
@@ -654,7 +655,7 @@ def test_same_interest_ranks_offers_without_tasks_first() -> None:
       const task = { tasks: ["每月刷卡 5 筆"] };
       const banks = [
         bank("task", flat(1.5, 300000, task)),
-        bank("opening_only", flat(1.5, 300000, { tasks: ["線上開立數位帳戶"] })),
+        bank("opening_only", flat(1.5, 300000, { tasks: ["線上開立數位帳戶"], tags: [] })),
         bank("no_task", flat(1.5, null)),
         bank("task_but_more", flat(1.6, null, task)),
         bank("both", flat(1.2, null, { ...task, id: "with" }), flat(1.2, null, { id: "without" })),
@@ -806,7 +807,8 @@ def test_split_prefers_offers_without_tasks_and_keeps_the_one_in_use() -> None:
     result = _run_logic(
         """(() => {
       const offer = (id, rate, tasks) => ({
-        id, audience: "all", tiers: [{ rate, up_to: 1e5 }], tasks });
+        id, audience: "all", tiers: [{ rate, up_to: 1e5 }],
+        tasks, tags: tasks.length ? ["task"] : [] });
       const task = offer("task", 5, ["每月刷卡"]), easy = offer("easy", 2, []);
       const ids = (offers, held) =>
         splitChoices({ id: "x", offers }, "existing", held, "2026-12-25").map(o => o.id);
