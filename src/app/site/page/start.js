@@ -133,6 +133,7 @@ if (banks.length) {
   });
   $("agenda-back").addEventListener("click", () => turnAgenda(-1));
   $("agenda-next").addEventListener("click", () => turnAgenda(1));
+  $("undo-old").addEventListener("click", () => swap());
   $("undo-button").addEventListener("click", () => {
     $("undo").hidden = true;
     undo();

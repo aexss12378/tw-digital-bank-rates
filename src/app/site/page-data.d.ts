@@ -91,6 +91,7 @@ interface PageElements {
   "undo": HTMLElement;
   "undo-text": HTMLElement;
   "undo-total": HTMLElement;
+  "undo-old": HTMLButtonElement;
   "undo-button": HTMLButtonElement;
   "backup": HTMLButtonElement;
   "restore": HTMLButtonElement;
