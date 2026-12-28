@@ -87,26 +87,29 @@
     .clips { position: absolute; }
     .undo {
       position: fixed; z-index: 5; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-      display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 28px); padding: 4px 6px 4px 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; width: max-content; max-width: calc(100% - 28px); padding: 4px 6px 4px 20px;
       border-radius: 16px; background: var(--ink); color: #fff; box-shadow: 0 6px 24px rgb(90 66 0 / .35);
     }
     .undo { animation: seen-in .2s ease-out; }
     @keyframes seen-in { from { opacity: 0; } }
     /* 大的小豬捲出畫面時，改由小小豬從訊息條上緣探出頭來接硬幣。它是複製出來的，所以小豬的樣式不能依賴外層的 .pig。 */
-    .undo.with-pig { width: min(400px, calc(100% - 28px)); padding: 8px 6px 8px 12px; gap: 12px; }
+    .undo.with-pig { width: min(400px, calc(100% - 28px)); padding: 8px 6px 8px 12px; gap: 0 12px; }
     .undo .pig { display: none; }
     .undo.with-pig .pig { display: block; flex: none; width: 104px; margin: -46px 0 -2px; }
-    .undo-words { flex: 1; min-width: 0; line-height: 1.4; }
+    /* 一行放不下就把按鈕放到下一行，不切掉字。 */
+    .undo-words { flex: 1 0 auto; max-width: 100%; line-height: 1.4; }
     .undo-words p:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #undo-total { display: none; color: var(--sun); font-size: 1.25rem; }
     .with-pig #undo-total { display: block; white-space: nowrap; }
     .with-pig #undo-total.long { font-size: 1.05rem; }
     @media (max-width: 359px) {
-      .undo.with-pig { gap: 8px; }
+      .undo.with-pig { gap: 0 8px; }
       .undo.with-pig .pig { width: 84px; margin-top: -36px; }
       .with-pig #undo-total { font-size: 1.05rem; }
       .undo.with-pig button { padding: 0 8px; }
     }
+    .undo-acts { display: flex; flex: none; }
+    .undo-acts [hidden] { display: none; }
     .undo button { flex: none; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--sun); }
     .undo button:focus-visible { outline-color: var(--sun); outline-offset: -4px; border-radius: 12px; }
     .moving .coin { pointer-events: none; }
@@ -691,7 +694,7 @@
   <div class="undo" id="undo" hidden>
     <svg class="pig" viewBox="0 0 320 236" aria-hidden="true"><use href="#pig-art"/></svg>
     <div class="undo-words num"><p id="undo-text"></p><p id="undo-total" aria-hidden="true"></p></div>
-    <button type="button" id="undo-button">復原</button>
+    <div class="undo-acts"><button type="button" id="undo-old" hidden>我是舊戶</button><button type="button" id="undo-button">復原</button></div>
   </div>
 
   <footer class="muted">
@@ -699,7 +702,7 @@
     <details>
       <summary>資料說明</summary>
       <p>排名照舊戶也有的利率，由高到低。寫「最高」的，只有一部分的錢拿得到那個利率。不到 2% 的用灰色，新戶優惠也不到的先不顯示。白卡片寫的是新戶優惠結束後的利率，銀行還沒公布到那時候就寫現在的。要推薦好友才有的利率不算。</p>
-      <p>投進小豬後，新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
+      <p>有新戶優惠的銀行，投進小豬時先當你是新戶；已經是舊戶就按「我是舊戶」，之後也可以在存摺裡換方案。新戶優惠從當天開始算，日期可以改；優惠結束就自動改用舊戶利率。金額是估算，假設已符合條件，實際以銀行公告為準。</p>
       <p>小豬裡一家一枚硬幣：顏色是這筆錢實際的利率，大小是建議存的金額，裡面的高度是存了多少，整枚有顏色就是存到建議金額。</p>
       <p>黃色的券是新戶優惠，銀行大多只給第一次開戶的人；你變成舊戶後，券就會拿掉。</p>
       <p>日曆上的圖示是你的錢到期的日子，綠點是別家優惠最後能加入或開始的日子；還沒投幣，或不知道哪天到期時，直接放別家的圖示。</p>
@@ -1399,6 +1402,7 @@ const TODAY = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => St
 const banks = JSON.parse($("data").textContent);
 const byId = new Map(banks.map(b => [b.id, b]));
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const hasMouse = matchMedia("(hover: hover)");
 // 帳戶名稱看不出是哪一家銀行時（例如 e財寶），要一起寫出來的銀行名稱；看得出來就不用寫。
 /** @type {(bank: PageBank) => string | null} */
 const bankNameOf = bank => bank.own_name && !bank.account.includes(bank.name) ? bank.name : null;
@@ -1410,6 +1414,9 @@ const slash = iso => iso.replaceAll("-", "/");
 /** @type {(o: PageOffer) => string} */
 const headline = o => `${o.tiers.length > 1 ? "最高 " : ""}${percent(topRate(o))}%`;
 const AUDIENCE = { new: "新戶", existing: "舊戶", all: "新舊戶皆可", unclear: "適用對象待確認" };
+// 方案的簡稱：給誰的、多少利率，例如「新戶 10%」。新舊戶都能用的只寫利率。
+/** @type {(o: PageOffer) => string} */
+const planName = o => [o.restricted ? "限身分" : o.audience === "all" ? "" : AUDIENCE[o.audience], `${percent(topRate(o))}%`].filter(Boolean).join(" ");
 
 /** @type {<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, ...children: (Node | string | null)[]) => HTMLElementTagNameMap[K]} */
 function el(tag, className = "", ...children) {
@@ -2378,16 +2385,15 @@ function renderJars() {
       plan.replaceChildren(...open.map(item => {
         const radio = el("input");
         Object.assign(radio, { type: "radio", name: `plan-${bank.id}`, value: item.id });
-        const who = item.restricted ? "限身分" : item.audience === "all" ? "" : AUDIENCE[item.audience];
         const closed = item.join_by && daysUntil(item.join_by, TODAY) < 0;
         const note = [item.days && `${item.days} 天`, closed && "已截止加入"].filter(Boolean).join("・");
-        return el("label", "chip", radio, [who, `${percent(topRate(item))}%`].filter(Boolean).join(" "), note ? el("small", "", note) : null);
+        return el("label", "chip", radio, planName(item), note ? el("small", "", note) : null);
       }));
     }
     for (const radio of plan.querySelectorAll("input")) radio.checked = radio.value === o?.id;
-    // 只有一個方案時沒得選，利率就只是文字。
+    // 只有一個方案時沒得選，就只是文字。
     const pick = find(".pick");
-    pick.textContent = o ? `${percent(topRate(o))}%` : "選方案";
+    pick.textContent = o ? planName(o) : "選方案";
     pick.disabled = open.length < (o ? 2 : 1);
     pick.hidden = !o && !open.length;
     pick.setAttribute("aria-label", pick.disabled ? pick.textContent : `${pick.textContent}，換 ${bank.account} 的方案`);
@@ -2821,12 +2827,33 @@ function turnAgenda(by) {
 }
 // 投進、拿出、復原，以及改變後重畫整頁。
 
+// 記下這一家現在的樣子，回傳的動作會把它放回去：金額、方案、原本的位置、是不是舊戶。
+/** @type {(bank: PageBank) => () => void} */
+function remember({ id }) {
+  const before = mine[id], place = jarOrder.indexOf(id), wasPast = past.includes(id), skipped = plan.skip.includes(id);
+  return () => {
+    jarOrder = jarOrder.filter(item => item !== id);
+    if (before) {
+      mine[id] = before;
+      jarOrder.splice(place, 0, id);
+    } else delete mine[id];
+    if (past.includes(id) !== wasPast) setPast(id, wasPast);
+    plan.skip = [...plan.skip.filter(item => item !== id), ...(skipped ? [id] : [])];
+  };
+}
+/** @type {(bank: PageBank) => void} */
+function lookAtCard(bank) {
+  const card = cards.get(bank.id);
+  if (!card?.isConnected) return;
+  card.querySelector(".coin input").focus({ preventScroll: true });
+  card.scrollIntoView({ block: "nearest" });
+}
+
 /** @type {(bank: PageBank, box: HTMLInputElement) => void} */
 function toggle(bank, box) {
   const from = box.getBoundingClientRect();
   const added = box.checked;
-  const before = mine[bank.id];
-  const place = jarOrder.indexOf(bank.id);
+  const putBack = remember(bank);
   if (added) {
     mine[bank.id] = putIn(bank, viewOf(bank), TODAY);
     noteUntil(bank);
@@ -2834,39 +2861,60 @@ function toggle(bank, box) {
     plan.skip = plan.skip.filter(id => id !== bank.id);
   }
   else delete mine[bank.id];
-  offerUndo(`${bank.account} ${added ? "投進小豬了" : "拿出來了"}`, () => {
-    // 連同之前填的金額一起放回原本的位置。
-    if (before) {
-      mine[bank.id] = before;
-      jarOrder.splice(place, 0, bank.id);
-    } else delete mine[bank.id];
+  const o = added ? chosen(bank) : null;
+  // 用的是新戶優惠時，不一定猜得對，所以寫出來，已經是舊戶的人馬上可以改。
+  const asNew = o?.audience === "new" ? `先當新戶算 ${percent(topRate(o))}%` : "";
+  offerUndo(`${bank.account} ${asNew || (added ? "投進小豬了" : "拿出來了")}`, () => {
+    putBack();
     changed($("ranking"));
-    $("said").textContent = `已復原，${bank.account} ${before ? "在" : "不在"}撲滿裡`;
+    $("said").textContent = `已復原，${bank.account} ${added ? "不在" : "在"}撲滿裡`;
     [...cards.values()].find(c => c.isConnected && !c.hidden && c.contains(box))?.querySelector(".coin input").focus({ preventScroll: true });
-  }, added ? "已投進" : "已拿出");
+  }, asNew || (added ? "已投進" : "已拿出"), asNew ? () => becomeExisting(bank) : null);
   if (added) saveCoin(bank, from);
   changed($("ranking"));
   if (added && document.body.dataset.tab !== "mine") $("tabs").querySelector("[data-go=mine]").classList.add("news");
   // 卡片正在換位置，這時候再點會按到別家。
   document.body.classList.add("moving");
   setTimeout(() => document.body.classList.remove("moving"), 700);
-  const o = added && chosen(bank);
   $("said").textContent = !added ? `已從撲滿拿出 ${bank.account}`
-    : o ? `${bank.account} 已放進撲滿，改看舊戶 ${headline(o)}` : `${bank.account} 目前沒有舊戶優惠。剛開戶的話，在撲滿下方改選新戶方案`;
-  const card = cards.get(bank.id);
-  if (!card?.isConnected) return;
-  card.querySelector(".coin input").focus({ preventScroll: true });
-  card.scrollIntoView({ block: "nearest" });
+    : `${bank.account} 已放進撲滿，${asNew || (o ? planName(o) : noPlan(bank))}`;
+  lookAtCard(bank);
+}
+// 小豬裡這一家現在沒有方案可用的原因。
+/** @type {(bank: PageBank) => string} */
+function noPlan(bank) {
+  const view = viewOf(bank), next = nextStart(forView(bank, view));
+  if (next) return `${view === "existing" ? "舊戶優惠 " : ""}${startText(next)}`;
+  return view === "existing" ? "舊戶沒有優惠" : "目前沒有優惠";
+}
+
+// 投進去時先當新戶算；按「我是舊戶」就換成舊戶能領的，和舊戶按硬幣的結果一樣。
+/** @type {(bank: PageBank) => void} */
+function becomeExisting(bank) {
+  const putBack = remember(bank);
+  setPast(bank.id, true);
+  mine[bank.id] = putIn(bank, "existing", TODAY);
+  noteUntil(bank);
+  const o = chosen(bank);
+  const text = o ? `改當舊戶算 ${percent(topRate(o))}%` : noPlan(bank);
+  offerUndo(`${bank.account} ${text}`, () => {
+    putBack();
+    changed($("ranking"));
+    $("said").textContent = `已復原，${bank.account} 當新戶算`;
+    lookAtCard(bank);
+  }, text);
+  changed($("ranking"));
+  $("said").textContent = `${bank.account} ${text}`;
+  lookAtCard(bank);
 }
 
 /** @type {(bank: PageBank) => void} */
 function takeOut(bank) {
-  const before = mine[bank.id];
   const place = jarOrder.indexOf(bank.id);
+  const putBack = remember(bank);
   delete mine[bank.id];
   offerUndo(`${bank.account} 拿出來了`, () => {
-    mine[bank.id] = before;
-    jarOrder.splice(place, 0, bank.id);
+    putBack();
     changed();
     $("said").textContent = `已復原，${bank.account} 在撲滿裡`;
   }, "已拿出");
@@ -2875,21 +2923,24 @@ function takeOut(bank) {
   jars.get(jarOrder[Math.min(place, jarOrder.length - 1)])?.querySelector(".pick:enabled, .calendar:not([hidden]), .start:not([hidden]), .amount input").focus({ preventScroll: true });
 }
 
-let undo = null, undoTimer = 0;
-// 手機的訊息條要放小豬和金額，位置不夠時用 short。
-/** @type {(text: string, action: () => void, short?: string) => void} */
-function offerUndo(text, action, short = text) {
+let undo = null, swap = null, undoTimer = 0;
+// 手機的訊息條要放小豬和金額，位置不夠時用 short。toOld 是按「我是舊戶」要做的事，沒有就不出現那個按鈕。
+/** @type {(text: string, action: () => void, short?: string, toOld?: (() => void) | null) => void} */
+function offerUndo(text, action, short = text, toOld = null) {
   undo = action;
+  swap = toOld;
+  $("undo-old").hidden = !toOld;
   $("undo-text").textContent = isPigAway() ? short : text;
   $("undo").classList.toggle("with-pig", isPigAway());
   $("undo").hidden = false;
   clearTimeout(undoTimer);
   const close = () => {
-    // 正要按的時候不收起來。
-    if ($("undo").matches(":hover, :focus-within")) undoTimer = setTimeout(close, 2000);
+    // 正要按的時候不收起來。手機點過的地方會一直算 :hover，所以只看有滑鼠的。
+    if ($("undo").matches(hasMouse.matches ? ":hover, :focus-within" : ":focus-within")) undoTimer = setTimeout(close, 2000);
     else $("undo").hidden = true;
   };
-  undoTimer = setTimeout(close, 4000);
+  // 要選的時候，多留一點時間看。
+  undoTimer = setTimeout(close, toOld ? 8000 : 4000);
 }
 
 // 重新排名後，讓每張卡從原本的位置滑到新位置。
@@ -3050,6 +3101,7 @@ if (banks.length) {
   });
   $("agenda-back").addEventListener("click", () => turnAgenda(-1));
   $("agenda-next").addEventListener("click", () => turnAgenda(1));
+  $("undo-old").addEventListener("click", () => swap());
   $("undo-button").addEventListener("click", () => {
     $("undo").hidden = true;
     undo();
