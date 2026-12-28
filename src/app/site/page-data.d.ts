@@ -23,6 +23,7 @@ interface PageOffer {
   rule: string | null;
   tasks: string[];
   review: boolean;
+  tags: ("new" | "existing" | "task" | "restricted" | "review")[];
   url: string;
   quote: string | null;
   checked: string;

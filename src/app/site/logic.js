@@ -514,9 +514,9 @@ function giftLength(o, today) {
 const giftFacts = (o, soon, today) => ["新戶", giftLength(o, today), ...warnings(o, today),
   !soon && isNear(joinBy(o), today) && `${shortDate(joinBy(o), today)} 前加入`].filter(Boolean);
 
-// 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。
+// 除了開戶和把錢放進指定的地方，還要多做事才拿得到利率。標籤由 src/app/tags.py 決定。
 /** @type {(o: PageOffer) => boolean} */
-const needsTask = o => (o.tasks ?? []).some(task => /推薦/.test(task) || !/開立|開戶|會員$|存入口袋|轉入.*子帳戶$/.test(task));
+const needsTask = o => o.tags.includes("task");
 
 // 不到基準利率的（包括現在沒有優惠的），排名預設不顯示，利率用灰色。
 /** @type {(o: PageOffer | null, line?: number) => boolean} */

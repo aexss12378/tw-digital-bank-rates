@@ -22,6 +22,7 @@ from app.models import (
     sort_offers,
 )
 from app.readers.reading import BenefitEnds, BenefitStarts
+from app.tags import OfferTag, tags_of
 
 SITE_DIR = Path(__file__).parent
 # 各銀行官網的圖示，檔名就是 bank_id；沒有圖示的銀行改顯示帳戶名稱的第一個字。
@@ -57,6 +58,7 @@ class PageOffer(TypedDict):
     rule: str | None
     tasks: list[str]
     review: bool
+    tags: list[OfferTag]
     url: str
     quote: str | None
     checked: str
@@ -76,7 +78,7 @@ class PageBank(TypedDict):
 # 前後兩期合併時可以不同的欄位；其他的（包括以後新加的）都要一樣才合併。
 MAY_DIFFER = {
     *("id", "label", "start", "end", "join_by", "calendar"),
-    *("period", "rule", "tasks", "review", "url", "quote", "checked"),
+    *("period", "rule", "tasks", "review", "tags", "url", "quote", "checked"),
 }
 
 
@@ -148,6 +150,12 @@ def _join_periods(offers: list[PageOffer]) -> list[PageOffer]:
                 for field in ("end", "join_by", "calendar", "url", "quote"):
                     earlier[field] = offer[field]
                 earlier["review"] = earlier["review"] or offer["review"]
+                earlier["tags"] = tags_of(
+                    earlier["audience"],
+                    earlier["tasks"],
+                    restricted=earlier["restricted"],
+                    review=earlier["review"],
+                )
                 break
         else:
             joined.append(offer.copy())
@@ -183,6 +191,8 @@ def _page_data(
         # 舊資料沒有分段，用單一利率和上限補成一段。
         tiers = offer.tiers or [RateTier(rate=offer.headline_rate, up_to=offer.promo_cap_amount)]
         start, end = offer.promo_start_date, offer.promo_end_date
+        tasks = offer.task_summary.split("；") if offer.task_summary else []
+        review = offer.status == OfferStatus.manual_required
         bank["offers"].append(
             {
                 "id": offer.offer_id,
@@ -200,8 +210,11 @@ def _page_data(
                 "period": offer.benefit_period,
                 "need": offer.min_balance,
                 "rule": offer.eligibility,
-                "tasks": offer.task_summary.split("；") if offer.task_summary else [],
-                "review": offer.status == OfferStatus.manual_required,
+                "tasks": tasks,
+                "review": review,
+                "tags": tags_of(
+                    offer.audience_type, tasks, restricted=offer.restricted, review=review
+                ),
                 "url": offer.source_url,
                 "quote": offer.source_quote,
                 "checked": f"{offer.source_fetched_at.astimezone(TAIPEI):%Y-%m-%d}",
