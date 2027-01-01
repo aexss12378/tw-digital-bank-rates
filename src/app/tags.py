@@ -27,6 +27,9 @@ JUST_OPENING = re.compile(r"開立|開戶|會員$|存入口袋|轉入.*子帳戶
 
 
 def _is_extra_work(task: str) -> bool:
+    # 「選做：……」不做也拿得到利率，做了只是額度比較高。
+    if "選做" in task:
+        return False
     return "推薦" in task or not JUST_OPENING.search(task)
 
 
