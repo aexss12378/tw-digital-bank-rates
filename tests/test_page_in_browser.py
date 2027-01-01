@@ -217,7 +217,7 @@ LAYOUT = """() => {
     ".earners button"].join();
   const oneLine = ["#agenda-soon", "#undo-text", "#undo-total", ".about span", ".rate", ".earn",
     ".metals", ".put", ".get", ".gain", ".extra small span", "#split-homes",
-    ".bank-name", ".spare .muted", ".tag", ".coin span"].join();
+    ".bank-name", ".spare .muted", ".tag", ".coin span", ".calc-open span"].join();
   const whole = [oneLine, ".spare small"].join();
   const wrong = new Set(), root = document.documentElement;
   const seen = node => node.checkVisibility({ opacityProperty: true });
@@ -1205,3 +1205,17 @@ def test_no_blank_band_under_the_pig_before_the_first_coin(show: Open) -> None:
       return bottom(hero) - bottom(hero.firstElementChild);
     }""")
     assert blank <= 48
+
+
+def test_calculator_label_and_jar_amount_cue_are_visible(show: Open) -> None:
+    page = show(1200, MINE)
+    label = page.locator("#calc-open span")
+    assert label.is_visible() and label.inner_text() == "分錢"
+    assert (
+        page.locator(".jar .amount label").first.evaluate(
+            "el => getComputedStyle(el).borderBottomStyle"
+        )
+        == "dotted"
+    )
+    page.click("#calc-open")
+    assert not label.is_visible()
