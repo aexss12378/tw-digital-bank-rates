@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//tw-digital-account-rates//ZH
+BEGIN:VEVENT
+UID:landbank--new.ics@tw-digital-account-rates
+DTSTAMP:20270101T160208Z
+DTSTART;VALUE=DATE:20271231
+DTEND;VALUE=DATE:20280101
+SUMMARY:土地銀行 土銀數位帳戶 2.215% 活存優惠到期
+DESCRIPTION:到期日可能變動，請以官網為準：https://www.landb
+ ank.com.tw/Bulletin/Detail/4827b4f2-618c-436c-968d-ac9200a45092?code=H300
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:土地銀行 土銀數位帳戶 2.215% 活存優惠到期
+TRIGGER:-P6DT15H
+END:VALARM
+END:VEVENT
+END:VCALENDAR
