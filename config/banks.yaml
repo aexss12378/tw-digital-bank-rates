@@ -10,6 +10,7 @@ banks:
         official: true
         priority: 1
         parser_id: richart_discount
+        must_contain: "優利子帳戶"
     tags: ["digital", "high-interest"]
     notes: "Richart 官方優惠頁（discount=40，若活動代碼變更需更新）"
 
@@ -18,12 +19,10 @@ banks:
     account_name: DAWHO
     enabled: true
     sources:
-      - url: "https://dawho.tw/hot/2026h2offer/"
-        must_contain: "活儲"
-      - url: "https://dawho.tw/about/saving/"
+      - url: "https://dawho.tw/hot/2027h1offer/"
         must_contain: "活儲"
     tags: ["digital", "high-interest"]
-    notes: "第一個來源是 2026 下半年公告，網址每半年會換；第二個是 2027 上半年利率"
+    notes: "網址每半年會換；https://dawho.tw/about/saving/ 會先寫下一期的利率"
 
   - bank_id: obank
     display_name: 王道銀行
@@ -78,13 +77,11 @@ banks:
     account_name: 將來銀行
     enabled: true
     sources:
-      - url: "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1190"
-        must_contain: "16.8%"
       - url: "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1273"
         must_contain: "活期儲蓄存款"
       - url: "https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797/event1274"
         must_contain: "活期儲蓄存款"
-    notes: "活動編號每期會換"
+    notes: "活動編號每期會換，從 https://www.nextbank.com.tw/announcement/45c1e31fa40000000285cadc56793797 找"
 
   - bank_id: fubon
     display_name: 台北富邦
@@ -128,9 +125,7 @@ banks:
     sources:
       - url: "https://apply.scsb.com.tw/content/cloudbank/index.html"
         must_contain: "台幣活存優惠利率"
-      - url: "https://www.scsb.com.tw/content/dig/dig27_a.html"
-        must_contain: "臺幣活存優惠利率"
-    notes: "兩頁是同一個優惠；第二頁寫 2027/1/1 到 6/30，2027/1/1 起刪掉第一頁。銀行不接受 GitHub 的電腦連線"
+    notes: "銀行不接受 GitHub 的電腦連線"
 
   - bank_id: tbb
     display_name: 臺灣企銀
