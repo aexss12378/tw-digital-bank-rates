@@ -1,0 +1,28 @@
+{
+  "offers": [
+    {
+      "label": "臺幣高利活存 2%",
+      "audience": "all",
+      "tiers": [
+        {"rate_percent": 2, "up_to_twd": 150000, "quotes": ["15萬元(含)內享2%高利活存，每月(當月最後一個營業日)付息一次"]}
+      ],
+      "start_date": null,
+      "end_date": "2027-12-31",
+      "join_by": null,
+      "date_quotes": ["優惠期間：即日起~2027/12/31"],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null,
+      "restricted": false,
+      "eligibility": "本國人且滿7歲以上的 iLEO 數位帳戶客戶",
+      "eligibility_quote": "目前本行數位帳戶僅開放本國人且滿7歲以上之自然人辦理，暫不接受法人、外國人開戶",
+      "tasks": ["開立 iLEO 數位帳戶"],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "unclear": null,
+      "unclear_quotes": []
+    }
+  ]
+}

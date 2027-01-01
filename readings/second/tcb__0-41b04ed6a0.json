@@ -1,0 +1,7 @@
+{"offers":[{"label":"新臺幣數位存款活儲專案 1.5%（12 萬元內）","audience":"all",
+"tiers":[{"rate_percent":1.5,"up_to_twd":120000,"quotes":["專案利率：年利率1.5%。","專案適用金額：新臺幣12萬元整"]}],
+"start_date":"2027-01-01","end_date":"2027-12-31","join_by":null,
+"date_quotes":["2027-01-01~2027-12-31"],
+"benefit_days":null,"benefit_period":null,"benefit_quote":null,"benefit_starts":null,"benefit_ends":null,
+"restricted":false,"eligibility":"本行數位存款帳戶","eligibility_quote":"本行數位存款帳戶。",
+"tasks":["開立本行數位存款帳戶"],"min_balance_twd":null,"min_balance_quote":null,"unclear":null,"unclear_quotes":[]}]}

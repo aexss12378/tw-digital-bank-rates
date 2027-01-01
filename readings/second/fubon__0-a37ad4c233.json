@@ -1,0 +1,29 @@
+{
+  "offers": [
+    {
+      "label": "開立數位帳戶享最高8%（台幣高利活儲）",
+      "audience": "new",
+      "tiers": [
+        {"rate_percent": 1, "up_to_twd": 150000, "quotes": ["全新存戶開戶即享15萬元(含)以內1%"]},
+        {"rate_percent": 8, "up_to_twd": 200000, "quotes": ["15萬~20萬(含)", "8%"]}
+      ],
+      "start_date": "2026-05-28",
+      "end_date": "2027-01-20",
+      "join_by": null,
+      "date_quotes": ["活動期間：115/5/28~116/1/20"],
+      "benefit_days": 180,
+      "benefit_period": "開戶成功當日起算180天",
+      "benefit_quote": "開戶成功當日起算 180 天",
+      "benefit_starts": "joined",
+      "benefit_ends": "days",
+      "restricted": false,
+      "eligibility": "從未持有任何富邦存款帳戶的全新存戶",
+      "eligibility_quote": "適用對象：「從未持有」任何台北富邦有效存款帳戶之客戶",
+      "tasks": ["開立富邦數位帳戶"],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "unclear": null,
+      "unclear_quotes": []
+    }
+  ]
+}

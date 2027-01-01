@@ -1,0 +1,45 @@
+{
+  "offers": [
+    {
+      "label": "Karry新戶臺幣活儲",
+      "audience": "new",
+      "tiers": [
+        {
+          "rate_percent": 9,
+          "up_to_twd": 50000,
+          "quotes": [
+            "【新戶限定】5 萬元(含)：9%"
+          ]
+        }
+      ],
+      "start_date": "2027-01-01",
+      "end_date": "2027-06-29",
+      "join_by": null,
+      "date_quotes": [
+        "116 年 1 月 1 日至 116 年 6 月 29 日。"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null,
+      "restricted": false,
+      "eligibility": "滿18歲本國人，未持有凱基有效存款帳戶",
+      "eligibility_quote": "年滿 18 歲之本國自然人且未持有凱基銀行有效存款帳戶者",
+      "tasks": [
+        "開立臺外幣數位帳戶",
+        "以下 6 選 1（每月達成）",
+        "他行單筆轉入滿2萬元",
+        "設為凱基證券交割戶",
+        "換匯累積滿5千元",
+        "自動扣繳一筆卡費",
+        "成功扣款一筆保費",
+        "首次填投資屬性問卷"
+      ],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "unclear": null,
+      "unclear_quotes": []
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "offers": [
+    {
+      "label": "存款專案A",
+      "audience": "all",
+      "tiers": [
+        {
+          "rate_percent": 0.875,
+          "up_to_twd": 50000,
+          "quotes": [
+            "0～50,000元\n專案優惠\n固定利率0.875%"
+          ]
+        },
+        {
+          "rate_percent": 1.6,
+          "up_to_twd": 2000000,
+          "quotes": [
+            "50,001～2,000,000元\n專案優惠\n固定利率1.6%"
+          ]
+        },
+        {
+          "rate_percent": 1.435,
+          "up_to_twd": null,
+          "quotes": [
+            "超過新臺幣二百萬元部分，\n以固定利率1.435%計息"
+          ]
+        }
+      ],
+      "start_date": "2026-12-15",
+      "end_date": "2027-03-31",
+      "date_quotes": [
+        "2026年12月15日至2027年3月31日"
+      ],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "eligibility": null,
+      "eligibility_quote": null,
+      "tasks": [],
+      "join_by": null,
+      "restricted": false,
+      "benefit_starts": null,
+      "benefit_ends": null
+    }
+  ]
+}

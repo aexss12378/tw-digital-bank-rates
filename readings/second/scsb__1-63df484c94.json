@@ -1,0 +1,8 @@
+{"offers":[{"label":"台幣優利專案（限額 20 萬，符合條件加碼到 30 萬）","audience":"all",
+"tiers":[{"rate_percent":2.21,"up_to_twd":200000,"quotes":["臺幣活存優惠利率2.21%(限額NT20萬，條件加碼至NTD30萬)"]}],
+"start_date":"2026-01-01","end_date":"2027-06-30","join_by":null,
+"date_quotes":["活動期間：115年01月01日至116年06月30日"],
+"benefit_days":null,"benefit_period":null,"benefit_quote":null,"benefit_starts":null,"benefit_ends":null,
+"restricted":false,"eligibility":"本行之數位存款帳戶","eligibility_quote":"適用對象：本行之數位存款帳戶",
+"tasks":["加碼到30萬須：登入網銀/行動APP","以下 1 選 1","前月最後營業日：設定數位帳戶代扣繳本行信用卡款","前月最後營業日：數位帳戶美金活存 USD1,000 元以上"],
+"min_balance_twd":null,"min_balance_quote":null,"unclear":null,"unclear_quotes":[]}]}

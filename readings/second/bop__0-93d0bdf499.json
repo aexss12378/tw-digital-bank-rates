@@ -1,0 +1,17 @@
+{"offers":[
+{"label":"全新客戶 3%（開戶後前 3 個月）","audience":"new",
+"tiers":[{"rate_percent":3,"up_to_twd":100000,"quotes":["全新客戶開戶成功後，前三個月享有高利活存利3%","額度上限為新臺幣10萬元(含)"]}],
+"start_date":null,"end_date":"2027-06-30","join_by":null,
+"date_quotes":["專案期間：即日起至116/06/30"],
+"benefit_days":90,"benefit_period":"開戶後前 3 個月，最晚到 116/06/30","benefit_quote":"全新客戶開戶成功後，前三個月享有高利活存利3%，並於滿3個月之最後一個營業日為基準，計算是否達成舊戶指定任務，優惠至116/06/30止","benefit_starts":"joined","benefit_ends":"months",
+"restricted":false,"eligibility":"從未持有本行任何有效存款帳戶者","eligibility_quote":"「從未持有」本行任何有效存款帳戶",
+"tasks":["線上開立數位存款帳戶"],"min_balance_twd":null,"min_balance_quote":null,"unclear":null,"unclear_quotes":[]},
+{"label":"舊戶優利活儲 3%（每月達成任務）","audience":"existing",
+"tiers":[{"rate_percent":3,"up_to_twd":100000,"quotes":["活存利率3%*","額度上限為新臺幣10萬元(含)"]}],
+"start_date":null,"end_date":"2027-06-30","join_by":null,
+"date_quotes":["專案期間：即日起至116/06/30"],
+"benefit_days":null,"benefit_period":null,"benefit_quote":null,"benefit_starts":null,"benefit_ends":null,
+"restricted":false,"eligibility":"舊戶（非新戶）","eligibility_quote":"舊戶將於每月最後一個營業日進行條件檢核，並於次月第一個營業日起享有優利活儲優惠，任務如下：",
+"tasks":["臺幣數位存款平均餘額達 3 萬元以上","外幣數位存款平均餘額達 1 仟美元以上","數位帳戶綁定台灣Pay或街口，當月消費累計 3 仟元以上"],
+"min_balance_twd":null,"min_balance_quote":null,
+"unclear":"三項任務要全部達成，還是任一項？","unclear_quotes":["舊戶將於每月最後一個營業日進行條件檢核，並於次月第一個營業日起享有優利活儲優惠，任務如下："]}]}

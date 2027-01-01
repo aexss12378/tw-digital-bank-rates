@@ -1,0 +1,30 @@
+{
+  "offers": [
+    {
+      "label": "將來存款專案A（2026/12/15起的利率）",
+      "audience": "all",
+      "tiers": [
+        {"rate_percent": 0.875, "up_to_twd": 50000, "quotes": ["新臺幣五萬元以內部分，以固定利率0.875%計息"]},
+        {"rate_percent": 1.6, "up_to_twd": 2000000, "quotes": ["超過新臺幣五萬元至二百萬元以內部分，以固定利率1.6%計息"]},
+        {"rate_percent": 1.435, "up_to_twd": null, "quotes": ["超過新臺幣二百萬元部分，以固定利率1.435%計息"]}
+      ],
+      "start_date": "2026-12-15",
+      "end_date": "2027-03-31",
+      "join_by": null,
+      "date_quotes": ["2026年12月15日至2027年3月31日"],
+      "benefit_days": null,
+      "benefit_period": null,
+      "benefit_quote": null,
+      "benefit_starts": null,
+      "benefit_ends": null,
+      "restricted": false,
+      "eligibility": "本行新臺幣活期儲蓄存款帳戶之存戶",
+      "eligibility_quote": "本行新臺幣活期儲蓄存款帳戶之存戶",
+      "tasks": [],
+      "min_balance_twd": null,
+      "min_balance_quote": null,
+      "unclear": null,
+      "unclear_quotes": []
+    }
+  ]
+}
