@@ -155,7 +155,8 @@
     /* 字小，手指按得到的範圍要大一點。 */
     .meta button:enabled::before, .meta a::before { content: ""; position: absolute; inset: -8px -6px -12px; }
     .amount { display: flex; align-items: center; gap: 8px; }
-    .amount label { display: flex; align-items: baseline; gap: 2px; padding: 7px 0; cursor: text; }
+    .amount label { display: flex; align-items: baseline; gap: 2px; margin: 4px 0; padding: 3px 0 2px; border-bottom: 2px dotted #cdbb7c; cursor: text; }
+    .amount label:hover { border-bottom-color: var(--ink); }
     .amount small { color: var(--muted); font-size: .84rem; }
     .amount input {
       min-width: 1ch; max-width: 6em; padding: 0; border: 0; background: none; color: var(--ink);
@@ -163,7 +164,7 @@
     }
     .amount input::-webkit-inner-spin-button { appearance: none; }
     .amount input:focus { outline: none; }
-    .amount label:has(input:focus-visible) { box-shadow: 0 2px var(--money); }
+    .amount label:has(input:focus-visible) { border-bottom-style: solid; border-bottom-color: var(--money); }
     .step {
       display: none; place-items: center; position: relative; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
       background: #ffefb8; font-size: 1.1rem; line-height: 1; touch-action: manipulation; user-select: none; -webkit-user-select: none;
@@ -251,10 +252,11 @@
     .keys button:hover { background: #fff; }
     .keys button:active { translate: 0 2px; }
     .keys [data-key="="] { background: var(--sun); }
-    .calc-open { position: fixed; z-index: 4; right: 16px; bottom: 20px; padding: 0; border: 0; background: none; transition: translate .15s; }
-    .calc-open svg { display: block; width: 62px; height: 73px; }
+    .calc-open { position: fixed; z-index: 4; right: 16px; bottom: 16px; display: grid; justify-items: center; gap: 3px; padding: 0; border: 0; background: none; transition: translate .15s; }
+    .calc-open svg { display: block; width: 54px; height: 63px; }
+    .calc-open span { padding: 1px 8px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); font-size: .8rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
     .calc-open .shut { display: none; width: 52px; height: 52px; padding: 14px; border-radius: 50%; background: var(--ink); color: #fff; }
-    .calc-open[aria-expanded=true] svg:first-child { display: none; }
+    .calc-open[aria-expanded=true] > :not(.shut) { display: none; }
     .calc-open[aria-expanded=true] .shut { display: block; }
     .homes { display: block; color: var(--muted); font-size: .9rem; white-space: nowrap; }
     .calc-open:hover { translate: 0 -3px; }
@@ -746,6 +748,7 @@
 <button type="button" class="calc-open" id="calc-open" title="算算每家該放多少" aria-label="算算每家該放多少" aria-controls="split" aria-expanded="false">
   <svg viewBox="0 0 46 54" aria-hidden="true"><rect x="2" y="2" width="42" height="50" rx="9" fill="#ff9d96"/><rect x="8" y="8" width="30" height="12" rx="4" fill="#fffaf0"/><text id="calc-shows" x="34.500" y="17.700" text-anchor="end" font-size="9.500" fill="#241c05">0</text>
 <rect x="8" y="25" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="19" y="25" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="30" y="25" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="8" y="33" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="19" y="33" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="30" y="33" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="8" y="41" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="19" y="41" width="8" height="5.500" rx="2" fill="#fff4ef"/><rect x="30" y="41" width="8" height="5.500" rx="2" fill="#ffcb2e"/>  </svg>
+  <span>分錢</span>
   <svg class="shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
 </button>
 <nav class="tabs" id="tabs" aria-label="分頁">
