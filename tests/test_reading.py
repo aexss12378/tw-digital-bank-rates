@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import re
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from app.commands.agent_flow import cmd_finish
 from app.commands.extract import _extract_bank, _parse_source
 from app.config import BankConfig, SourceConfig
 from app.fetchers.http_fetcher import chinese_strings
+from app.models import AudienceType
 from app.paths import reading_path
 from app.readers.page_text import page_text
 from app.readers.reading import (
@@ -22,6 +24,7 @@ from app.readers.reading import (
     find_problems,
     to_parsed_fields,
 )
+from app.tags import tags_of
 
 PAGE = (
     "專案期間：2026年7月2日至2027年4月1日 一元至一萬元內 10% 1萬元以內年利率10%；"
@@ -126,6 +129,13 @@ def test_the_example_in_the_skill_passes_its_own_checks() -> None:
     quotes = [quote for tier in offer.tiers for quote in tier.quotes] + offer.date_quotes
     page = "\n".join([*quotes, offer.benefit_quote or "", offer.eligibility_quote or ""])
     assert find_problems(offer, page) == []
+
+
+def test_the_skill_tells_agents_how_to_write_optional_tasks() -> None:
+    # 標籤靠「選做」這兩個字分辨（src/app/tags.py），說明沒寫，agent 就不會這樣寫。
+    skill = Path(".agents/skills/update-rates/SKILL.md").read_text(encoding="utf-8")
+    [example] = re.findall(r"例如「(選做：[^」]+)」", skill)
+    assert tags_of(AudienceType.unclear, [example], restricted=False, review=False) == []
 
 
 def test_json_source_keeps_each_chinese_text_once() -> None:
