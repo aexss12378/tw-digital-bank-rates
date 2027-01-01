@@ -4,15 +4,7 @@
 
 ## 使用者想更新或查看利率時
 
-照 `.agents/skills/update-rates/SKILL.md` 的步驟做（你的工具不支援 skill 時，直接讀這個檔案）。簡單說：
-
-```bash
-uv sync                # 第一次才需要；沒有 uv 就先照 SKILL.md 的「安裝 uv」裝好
-uv run rates prepare   # 抓網頁，列出要你讀的檔案
-# 你讀 data/pages/*.txt，寫 data/readings/*.json
-uv run rates finish    # 核對並產生網頁
-uv run rates open      # 打開網頁
-```
+照 `.agents/skills/update-rates/SKILL.md` 的步驟做（你的工具不支援 skill 時，直接讀這個檔案）。
 
 ## 修改程式時
 
@@ -21,11 +13,9 @@ uv run rates open      # 打開網頁
 - 改完執行 `uv run ruff format src tests`，再執行 `scripts/check.sh`（需要 Node.js 和 Google Chrome）。它檢查寫法、型別和所有測試，也會用 Chrome 打開網頁，把每個按鈕按過。GitHub 跑同一支，沒過就不會更新線上的網頁。
 - 檢查沒過就修程式，不要放寬檢查。修錯誤時，先加一個會因為這個錯誤而沒過的測試；畫面和操作的測試放在 `tests/test_page_in_browser.py`。
 - 給網頁的欄位寫在 `site/build_site.py` 的 `PageOffer`、`PageBank`。`site/page-data.d.ts` 是測試依這些欄位和樣板的 id 產生的，不要手改；改了欄位或 id 後，第一次檢查會更新它並顯示沒過，再跑一次就好。每個優惠的 `tags`（新戶、舊戶、要做任務……）是固定的代碼，規則只寫在 `src/app/tags.py`，要篩選就用它。
-- 網頁程式分成 `site/logic.js`（日期、分錢、排名的計算）和 `site/page/`（畫面，一個功能一個檔案，第一行寫著負責什麼）。它們依 `page.html.j2` 裡的順序放進同一個 `<script>`，所以不用 `import`，名稱也不能重複；新增檔案時要寫進樣板，放在 `start.js` 前面。
+- 網頁程式分成 `site/logic.js`（日期、分錢、排名的計算）和 `site/page/`（畫面，一個功能一個檔案，第一行寫著負責什麼）。它們依 `page.html.j2` 裡的順序放進同一個 `<script>`，所以不用 `import`，名稱也不能重複；新增檔案時要寫進樣板，放在 `start.js` 前面。改樣式前，先看樣板裡 `<style>` 開頭的樣式規則。
 - 引用核對（`src/app/readers/reading.py`）是資料可信的關鍵，不要為了讓資料通過而放寬。
 - 到期日和分錢（`site/logic.js`）改動後，`tests/test_correctness.py` 一定要過：日期用銀行官網自己的範例核對，分錢和「所有放法試一遍」的結果比對。新的起算方式要連同官網範例一起加進測試。
-- 網頁的卡片不使用左側粗色裝飾線（`border-left`、`border-l-*`，或用陰影、偽元素畫出的同樣效果）。
-- 網頁不使用紫藍漸層，也不使用發光的圓角按鈕（按鈕外圍加光暈或彩色陰影）。按鈕用單色底或細框。
 
 ### 資料怎麼流動
 
