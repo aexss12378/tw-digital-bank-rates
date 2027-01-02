@@ -80,6 +80,7 @@ jobs:
       - id: check
         if: needs.read.result == 'success'
         run: |
+          set -o pipefail
           tar -xf read.tar
           uv run rates finish --keep-last | tee finish.txt || echo "problems=true" >> "$GITHUB_OUTPUT"
           grep -E "^\[(warning|沿用)\]" finish.txt >> "$GITHUB_STEP_SUMMARY" || true
