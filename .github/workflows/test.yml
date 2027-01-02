@@ -1,10 +1,8 @@
 name: Test
 
 on:
-  push:
-    branches: [main]
   pull_request:
-  # update.yml 發布網頁前也會先跑。
+  # update.yml 推上 main 和定期更新發布網頁前都會先呼叫這支，這裡不重複監聽 push。
   workflow_call:
 
 permissions:
@@ -16,4 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
       - run: scripts/check.sh
