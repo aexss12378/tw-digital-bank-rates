@@ -46,9 +46,11 @@ function makeCard(bank) {
     const gift = more.querySelector(".gift");
     if (gift) gift.open = true;
   });
+  const rankBadge = el("span", "rank num");
+  rankBadge.setAttribute("aria-hidden", "true");
   const card = el("li", "bank",
     el("div", "sheet",
-      el("div", "main", mark, el("div", "facts", el("h3", "", open), el("p", "about muted num")), el("p", "rate num"), coin),
+      el("div", "main", rankBadge, mark, el("div", "facts", el("h3", "", open), el("p", "about muted num")), el("p", "rate num"), coin),
       more),
     ticket);
   return card;
@@ -166,11 +168,15 @@ function offerDetail(o, folded, nextRound, kind = "") {
 /** @type {(o: PageOffer) => (Node | string)[]} */
 const rateText = o => [o.tiers.length > 1 ? el("small", "", "最高 ") : "", percent(topRate(o)), el("small", "", "%")];
 
-/** @type {(card: HTMLLIElement, row: Row) => void} */
-function fillCard(card, { bank, old, gift, soon }) {
+/** @type {(card: HTMLLIElement, row: Row, place: number) => void} */
+function fillCard(card, { bank, old, gift, soon }, place) {
   const owned = Boolean(mine[bank.id]);
   card.classList.toggle("in", owned);
   card.classList.toggle("soon", Boolean(soon));
+  const badge = /** @type {HTMLElement} */ (card.querySelector(".rank"));
+  badge.textContent = String(place);
+  if (place <= 3) badge.dataset.top = String(place);
+  else delete badge.dataset.top;
   card.querySelector(".coin input").checked = owned;
   card.querySelector(".coin").title = owned ? "從撲滿拿出來" : "放進撲滿";
   const bankName = bankNameOf(bank);
@@ -226,7 +232,7 @@ function renderRanking() {
     }
     if (!cards.has(row.bank.id)) cards.set(row.bank.id, makeCard(row.bank));
     const card = cards.get(row.bank.id);
-    fillCard(card, row);
+    fillCard(card, row, i + 1);
     return [card];
   });
   $("ranking").querySelector("ol").replaceChildren(...shown);
