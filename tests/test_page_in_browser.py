@@ -217,7 +217,7 @@ LAYOUT = """() => {
     ".earners button"].join();
   const oneLine = ["#agenda-soon", "#undo-text", "#undo-total", ".about span", ".rate", ".earn",
     ".metals", ".put", ".get", ".gain", ".extra small span", "#split-homes",
-    ".bank-name", ".spare .muted", ".tag", ".coin span", ".calc-open span"].join();
+    ".bank-name", ".spare .muted", ".tag", ".coin span", ".calc-open span", ".rank"].join();
   const whole = [oneLine, ".spare small"].join();
   const wrong = new Set(), root = document.documentElement;
   const seen = node => node.checkVisibility({ opacityProperty: true });
@@ -1219,3 +1219,23 @@ def test_calculator_label_and_jar_amount_cue_are_visible(show: Open) -> None:
     )
     page.click("#calc-open")
     assert not label.is_visible()
+
+
+@pytest.mark.parametrize("width", [390, 1200])
+def test_ranking_is_single_column_with_clear_rank_numbers(show: Open, width: int) -> None:
+    page = show(width)
+    ranks = page.locator("#ranking .bank .rank")
+    assert ranks.count() == 20
+    assert ranks.all_inner_texts()[:5] == ["1", "2", "3", "4", "5"]
+    assert [ranks.nth(i).get_attribute("data-top") for i in range(4)] == ["1", "2", "3", None]
+    # 每張卡片都在上一張下面，不會在兩欄之間留下空洞，閱讀順序也一目了然。
+    boxes = page.locator("#ranking .bank").evaluate_all(
+        "all => all.slice(0, 6).map(x => x.getBoundingClientRect())"
+    )
+    assert all(abs(box["left"] - boxes[0]["left"]) <= 1 for box in boxes)
+    assert all(b["top"] >= a["bottom"] - 1 for a, b in zip(boxes, boxes[1:], strict=False))
+    # 展開全部後，名次會一路連續排下去。
+    page.click("#more-banks")
+    all_ranks = page.locator("#ranking .bank .rank").all_inner_texts()
+    assert all_ranks == [str(i) for i in range(1, len(all_ranks) + 1)]
+    assert _look(page) == []
