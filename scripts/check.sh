@@ -32,7 +32,7 @@ check "Python 排版（ruff format）" "${run[@]}" ruff format --check src tests
 check "Python 型別（mypy）" "${run[@]}" mypy
 check "網頁程式型別（tsc）" npx --yes --package typescript@7.1.2 tsc
 check "測試" "${run[@]}" pytest --ignore tests/test_page_in_browser.py --ignore tests/test_yearly.py
-check "打開網頁測試" "${run[@]}" pytest tests/test_page_in_browser.py
+check "打開網頁測試" "${run[@]}" pytest -n 2 --dist worksteal tests/test_page_in_browser.py
 
 failed=0
 for i in "${!pids[@]}"; do
